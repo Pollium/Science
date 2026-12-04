@@ -1,0 +1,33 @@
+export type ReviewKind = 'paper' | 'question' | 'claim' | 'figure';
+
+export type ReviewState = 'waiting' | 'approved' | 'changes' | 'rejected';
+
+export interface Claim{
+    id: string;
+    text: string;
+    evidence: string;
+    strength: 'strong' | 'moderate' | 'weak';
+}
+
+export interface ReviewItem{
+    id: string;
+    pipelineId: string;
+    kind: ReviewKind;
+    title: string;
+    summary: string;
+    state: ReviewState;
+    claims: Claim[];
+    requestedAt: string;
+}
+
+export type CommentAuthor = 'editor' | 'reviewer' | 'figures' | 'citations';
+
+export interface PaperComment{
+    id: string;
+    pipelineId: string;
+    author: CommentAuthor;
+    anchor: string;
+    source: string;
+    body: string;
+    proposal: string;
+}
