@@ -1,0 +1,16 @@
+{
+    "id": "nature",
+    "name": "Springer Nature",
+    "main": "main.tex",
+    "class": "sn-jnl",
+    "engine": "pdflatex",
+    "columns": 1,
+    "bibliography": "sn-nature",
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ]
+}

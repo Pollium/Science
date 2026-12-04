@@ -1,0 +1,29 @@
+\section{Results}
+\label{sec:results}
+
+Bulk accuracy tells the reader almost nothing about the fault.
+Every classifier keeps more than 93\% of bulk atoms correct up to $0.95\,T_\mathrm{m}$ (\cref{fig:accuracy}a), yet above $0.7\,T_\mathrm{m}$ polyhedral template matching and adaptive common neighbour analysis label most fault atoms as fcc (\cref{fig:accuracy}b).
+The joint classifier keeps the fault visible at $0.9\,T_\mathrm{m}$, and \cref{tab:accuracy} shows that the price is one extra neighbour query per atom.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig1.pdf}
+    \caption{Bulk accuracy hides the fault. (a) Fraction of bulk atoms labelled fcc by three common classifiers and by the joint-template classifier. (b) Fraction of the two fault layers labelled hcp in the same snapshots, on the same axis. Shaded bands are 95\% bootstrap intervals over 400 snapshots per temperature.}
+    \label{fig:accuracy}
+\end{figure*}
+
+\begin{table}[t]
+    \centering
+    \caption{Fault-layer accuracy at $0.9\,T_\mathrm{m}$ and cost per atom.}
+    \label{tab:accuracy}
+    \begin{tabular}{lcc}
+        \toprule
+        Classifier & Accuracy (\%) & Neighbour queries \\
+        \midrule
+        PTM & 33 & 1 \\
+        Adaptive CNA & 30 & 1 \\
+        CNA & 22 & 1 \\
+        Joint template & 88 & 2 \\
+        \bottomrule
+    \end{tabular}
+\end{table}

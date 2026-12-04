@@ -1,0 +1,28 @@
+\documentclass[pdflatex,sn-nature]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Title of the paper}
+
+\author*[1]{\fnm{First} \sur{Author}}\email{first@example.org}
+\affil*[1]{\orgname{Affiliation}}
+
+\abstract{\input{sections/abstract}}
+
+\maketitle
+
+\input{sections/introduction}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/discussion}
+
+\bibliography{references}
+
+\end{document}

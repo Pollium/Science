@@ -1,0 +1,16 @@
+{
+    "id": "revtex",
+    "name": "REVTeX 4.2",
+    "main": "main.tex",
+    "class": "revtex4-2",
+    "engine": "pdflatex",
+    "columns": 2,
+    "bibliography": "apsrev4-2",
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ]
+}

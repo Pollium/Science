@@ -1,0 +1,16 @@
+{
+    "id": "neurips",
+    "name": "NeurIPS 2025",
+    "main": "main.tex",
+    "class": "article + neurips_2025",
+    "engine": "pdflatex",
+    "columns": 1,
+    "bibliography": "unsrtnat",
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ]
+}

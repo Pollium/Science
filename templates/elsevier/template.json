@@ -1,0 +1,16 @@
+{
+    "id": "elsevier",
+    "name": "Elsevier",
+    "main": "main.tex",
+    "class": "elsarticle",
+    "engine": "pdflatex",
+    "columns": 1,
+    "bibliography": "elsarticle-num",
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ]
+}

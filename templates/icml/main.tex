@@ -1,0 +1,41 @@
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage[accepted]{icml2026}
+\usepackage{amsmath,amssymb}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+
+\icmltitlerunning{Title of the paper}
+
+\begin{document}
+
+\twocolumn[
+    \icmltitle{Title of the paper}
+    \begin{icmlauthorlist}
+        \icmlauthor{First Author}{aff}
+    \end{icmlauthorlist}
+    \icmlaffiliation{aff}{Affiliation}
+    \icmlcorrespondingauthor{First Author}{first@example.org}
+    \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/introduction}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/discussion}
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+\end{document}

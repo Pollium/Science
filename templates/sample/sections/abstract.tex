@@ -1,0 +1,5 @@
+Structure classifiers for atomistic simulations are validated on bulk crystals, where a misclassified atom is a small error in a large count.
+At a stacking fault the same error erases the defect.
+We measured how often five common classifiers label the hcp layers of an intrinsic stacking fault in Cu as fcc, from room temperature up to 0.95 of the melting point, using single snapshots with no time or neighbour averaging.
+Polyhedral template matching and adaptive common neighbour analysis keep the fault above 90\% accuracy up to $0.7\,T_\mathrm{m}$ and then lose it quickly, while their bulk accuracy hardly moves.
+The loss comes from the second neighbour shell, which thermal motion pushes across the distance that separates the two stackings, and a classifier that matches the first shell against both templates jointly with its neighbours along the fault normal keeps the fault visible at $0.9\,T_\mathrm{m}$ for one extra neighbour query per atom.

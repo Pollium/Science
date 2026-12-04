@@ -1,0 +1,16 @@
+{
+    "id": "icml",
+    "name": "ICML 2026",
+    "main": "main.tex",
+    "class": "article + icml2026",
+    "engine": "pdflatex",
+    "columns": 2,
+    "bibliography": "icml2026",
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ]
+}

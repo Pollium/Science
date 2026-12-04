@@ -1,0 +1,32 @@
+\documentclass[preprint,12pt]{elsarticle}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+
+\journal{Computational Materials Science}
+
+\begin{document}
+
+\begin{frontmatter}
+\title{Title of the paper}
+\author[aff]{First Author}
+\affiliation[aff]{organization={Affiliation}}
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+\end{frontmatter}
+
+\input{sections/introduction}
+\input{sections/methods}
+\input{sections/results}
+\input{sections/discussion}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

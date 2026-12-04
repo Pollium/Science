@@ -1,0 +1,16 @@
+{
+    "id": "ieee",
+    "name": "IEEE Transactions",
+    "main": "main.tex",
+    "class": "IEEEtran",
+    "engine": "pdflatex",
+    "columns": 2,
+    "bibliography": "IEEEtran",
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ]
+}

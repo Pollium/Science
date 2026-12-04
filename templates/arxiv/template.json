@@ -3,6 +3,14 @@
     "name": "arXiv preprint",
     "main": "main.tex",
     "engine": "pdflatex",
-    "columns": 1,
-    "sections": ["abstract", "introduction", "methods", "results", "discussion"]
+    "sections": [
+        "abstract",
+        "introduction",
+        "methods",
+        "results",
+        "discussion"
+    ],
+    "class": "article",
+    "bibliography": "unsrtnat",
+    "columns": 1
 }

@@ -1,0 +1,14 @@
+\section{Simulations}
+\label{sec:simulations}
+
+We built a Cu slab of 40~nm along the fault normal with an intrinsic stacking fault at its centre and periodic boundaries in the fault plane, using the embedded-atom potential of Mishin and coworkers.
+The slab was held at eight temperatures between 300~K and $0.95\,T_\mathrm{m}$, and from each run we kept 400 snapshots separated by more than the decorrelation time of the layer positions.
+Ground truth comes from the position of the fault at 0~K, which we follow through each run by the centre of mass of every (111) layer, so no classifier decides what the right answer is.
+
+A classifier labels an atom from the positions of its neighbours, and at a stacking fault the first shell of an hcp atom differs from that of an fcc atom only in how its upper and lower triangles are rotated.
+The joint-template classifier scores the first shell of an atom against both templates together with the two neighbours along the fault normal, and takes the label that minimises the summed deviation
+\begin{equation}
+    \label{eq:joint}
+    \ell_i = \arg\min_{s \in \{\mathrm{fcc},\,\mathrm{hcp}\}} \sum_{j \in \{i\} \cup \mathcal{N}_\perp(i)} \mathrm{RMSD}_s(j),
+\end{equation}
+where $\mathcal{N}_\perp(i)$ holds the nearest atoms above and below $i$ along the fault normal.
