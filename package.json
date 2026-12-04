@@ -1,0 +1,12 @@
+{
+  "name": "science",
+  "private": true,
+  "scripts": {
+    "infra": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "dev": "pnpm infra && pnpm --filter @science/web dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present --workspace-concurrency=1 test",
+    "build": "pnpm -r --if-present build"
+  }
+}
