@@ -1,6 +1,5 @@
 import { toast } from '@heroui/react';
 import { CommentAuthor, PaperComment } from '@science/contracts/reviews/domain';
-import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface CommentCardProps{
@@ -24,8 +23,13 @@ const DECISION_LABEL: Record<Decision, string> = {
     rejected: 'Rejected'
 };
 
+const PILL = 'flex h-8 items-center rounded-full px-3.5 text-[12.5px] transition-colors motion-reduce:transition-none';
+
+const fileOf = (source: string): string => source.split('/').at(-1) ?? source;
+
 const CommentCard = ({ comment, isActive, onFocus }: CommentCardProps) => {
     const [decision, setDecision] = useState<Decision>('open');
+    const [isReading, setReading] = useState(false);
 
     const decide = (next: Decision) => {
         setDecision(next);
@@ -33,26 +37,23 @@ const CommentCard = ({ comment, isActive, onFocus }: CommentCardProps) => {
     };
 
     return (
-        <article onMouseEnter={onFocus} className={`flex flex-col gap-2 rounded-lg border bg-raised p-3 transition-colors ${isActive ? 'border-foreground/30' : 'border-line'} ${decision === 'open' ? '' : 'opacity-60'}`}>
-            <header className='flex items-center gap-2 text-[12px]'>
+        <article onMouseEnter={onFocus} className={`flex flex-col gap-3 rounded-[1.25rem] bg-panel p-4 transition-shadow motion-reduce:transition-none ${isActive ? 'shadow-[0_0_0_1px_var(--line),0_6px_20px_rgba(0,0,0,0.06)]' : ''} ${decision === 'open' ? '' : 'opacity-60'}`}>
+            <header className='flex items-baseline gap-2 text-[12.5px]'>
                 <span className='font-medium text-foreground'>{AUTHOR[comment.author]}</span>
-                {decision === 'open' ? null : <span className='text-muted'>· {DECISION_LABEL[decision]}</span>}
-                <span className='ms-auto truncate text-[11.5px] text-faint'>{comment.source}</span>
+                <span className='truncate text-faint'>{fileOf(comment.source)}</span>
+                {decision === 'open' ? null : <span className='ms-auto shrink-0 text-muted'>{DECISION_LABEL[decision]}</span>}
             </header>
-            <p className='text-[12.5px] leading-[1.5] text-foreground/85'>{comment.body}</p>
+            <p className='text-[13px] leading-[1.55] text-foreground/85'>{comment.body}</p>
             {comment.proposal === '' ? null : (
                 <>
-                    <p className='rounded-md border-s-2 border-live bg-band px-2.5 py-2 text-[12.5px] leading-[1.55] text-foreground'>{comment.proposal}</p>
+                    <button type='button' aria-expanded={isReading} onClick={() => setReading(!isReading)} className='flex flex-col gap-1 rounded-2xl bg-foreground/[0.04] px-3.5 py-3 text-left transition-colors hover:bg-foreground/[0.06]'>
+                        <span className='text-[12px] text-muted'>Suggested rewrite</span>
+                        <span className={`text-[13px] leading-[1.6] text-foreground ${isReading ? '' : 'line-clamp-3'}`}>{comment.proposal}</span>
+                    </button>
                     {decision === 'open' ? (
                         <div className='flex items-center gap-1'>
-                            <button type='button' onClick={() => decide('accepted')} className='flex h-7 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-[12px] font-medium text-panel hover:opacity-90'>
-                                <Check className='size-3.5' aria-hidden='true' />
-                                Accept
-                            </button>
-                            <button type='button' onClick={() => decide('rejected')} className='flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] text-muted hover:bg-hover hover:text-foreground'>
-                                <X className='size-3.5' aria-hidden='true' />
-                                Reject
-                            </button>
+                            <button type='button' onClick={() => decide('accepted')} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>Accept</button>
+                            <button type='button' onClick={() => decide('rejected')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-foreground`}>Reject</button>
                         </div>
                     ) : null}
                 </>

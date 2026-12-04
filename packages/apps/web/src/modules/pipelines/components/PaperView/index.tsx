@@ -51,7 +51,7 @@ const PaperView = ({ draft, comments, templateName }: PaperViewProps) => {
                 </article>
             </div>
             <aside aria-label='Comments from the fleet' className='flex shrink-0 flex-col gap-3 px-3 pb-6 sm:px-6 xl:w-[22rem] xl:py-6 xl:ps-0'>
-                <h3 className='text-[12.5px] font-medium text-muted'>{comments.length === 0 ? 'No open comments' : `${comments.length} comments from the fleet`}</h3>
+                <h3 className='text-[12.5px] font-medium text-muted'>{comments.length === 0 ? 'No open comments' : `${comments.length} comments`}</h3>
                 {comments.map((comment) => (
                     <CommentCard key={comment.id} comment={comment} isActive={activeAnchor === comment.anchor} onFocus={() => setActiveAnchor(comment.anchor)} />
                 ))}

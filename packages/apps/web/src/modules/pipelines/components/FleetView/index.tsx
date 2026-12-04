@@ -20,6 +20,7 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
     const list = useRef<HTMLUListElement>(null);
     const selected = agents.find((agent) => agent.id === selectedId);
     const feed = messages.slice(-FEED);
+    const lead = agents.find((agent) => agent.role === 'lead');
 
     useEffect(() => {
         const element = list.current;
@@ -45,7 +46,7 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
                             {feed.map((message, index) => <MessageRow key={message.id} message={message} agents={agents} isFresh={index >= feed.length - freshCount} />)}
                         </ul>
                         <div className='shrink-0 border-t border-line p-3'>
-                            <Composer placeholder='Message the lead…' recipient='the lead' />
+                            <Composer placeholder='Message the fleet…' recipient={lead?.name ?? 'Lead'} recipients={agents.filter((agent) => agent.status !== 'planned').map((agent) => agent.name)} />
                         </div>
                     </>
                 ) : (

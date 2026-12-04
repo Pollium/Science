@@ -1,4 +1,4 @@
-import { AgentRole, AgentStatus } from '@science/contracts/agents/domain';
+import { AgentRole, AgentStatus, MessageKind } from '@science/contracts/agents/domain';
 import { QuestionVerdict } from '@science/contracts/literature/domain';
 import { PipelineKind, PipelineStatus, StageId } from '@science/contracts/pipelines/domain';
 import { StatusTone } from '@/shared/components/StatusText';
@@ -85,4 +85,12 @@ export const QUESTION_VERDICT: Record<QuestionVerdict, { label: string; tone: st
     open: { label: 'Open', tone: 'text-live' },
     answered: { label: 'Answered', tone: 'text-muted' },
     partial: { label: 'Partly answered', tone: 'text-wait' }
+};
+
+export const MESSAGE_VERB: Record<MessageKind, string> = {
+    finding: 'tells',
+    question: 'asks',
+    objection: 'objects to',
+    handoff: 'hands off to',
+    artifact: 'shares with'
 };

@@ -48,7 +48,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                 </div>
             </div>
             <div className='shrink-0 border-t border-line p-3'>
-                <Composer placeholder={`Tell ${agent.name} something…`} recipient={agent.name} />
+                <Composer placeholder={`Message ${agent.name}…`} recipient={agent.name} />
             </div>
         </aside>
     );
