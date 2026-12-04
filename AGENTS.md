@@ -12,7 +12,7 @@ the researcher can watch and step in. pnpm monorepo:
 | `packages/apps/web` (`@science/web`) | the console (React + Vite + HeroUI + `@pollium/readable-react`): home, review, pipelines with the fleet graph, workspace, paper and literature, clusters, gateways, templates, settings | 5181 |
 | `packages/shared/contracts` (`@science/contracts`) | every domain and wire type, one folder per domain | — |
 | `deploy/workspace` | the Ubuntu 24.04 image every workspace runs: code-server, TeX Live, Python, root through sudo | 8443 |
-| `templates/` | paper templates copied into a workspace when a pipeline starts; `arxiv` is the default | — |
+| `templates/` | the paper templates copied into a workspace when a pipeline starts: arXiv (default), REVTeX 4.2, Springer Nature, NeurIPS 2025, ICML 2026, IEEE and Elsevier, plus the sample paper their previews are built from | — |
 | `craft/` | the writing and figure standards the agents are held to, and the checks that enforce them | — |
 
 **Today the web is an interface mockup.** Its data comes from `src/mock/`, typed by the contracts, and
@@ -44,6 +44,7 @@ pnpm dev                                      # infra + web (http://localhost:51
 pnpm typecheck && pnpm lint                   # the gates a change must pass
 pnpm --filter @science/web build              # tsc --noEmit && vite build
 python3 craft/prose_lint.py paper/sections/*.tex
+docker cp templates science-dev-workspace-1:/tmp/templates && docker exec science-dev-workspace-1 bash /tmp/templates/render-previews.sh /tmp/previews && docker cp science-dev-workspace-1:/tmp/previews/. packages/apps/web/public/templates/
 ```
 
 This file is a router, not a manual. Read the file that matches your task before writing code.
@@ -64,6 +65,10 @@ This file is a router, not a manual. Read the file that matches your task before
   `http://localhost:8443/?folder=/workspace` when unset.
 - **The web runs on plain http in dev.** An https page cannot frame an http code-server, so the Vite
   server has no TLS until the api proxies workspaces on the same origin.
+- **Some template files are vendored.** REVTeX, IEEEtran and elsarticle come from TeX Live in the
+  image. `neurips_2025.sty` (neurips.cc), `icml2026.sty` and `.bst` (icml.cc) and `sn-jnl.cls` with
+  `sn-nature.bst` (springernature.com) are copied as their publishers distribute them; replace them
+  with the new year's files rather than editing them.
 - **The dev session is a sample.** `/sign-in` stores a demo token in `localStorage` (`science.session`)
   and nothing checks it; real sign-in goes through Omni.
 
