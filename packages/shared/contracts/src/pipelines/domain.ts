@@ -31,7 +31,6 @@ export interface Pipeline{
     workspaceId: string;
     seedIds: string[];
     spend: Spend;
-    color: string;
     createdAt: string;
     updatedAt: string;
 }

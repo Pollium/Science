@@ -2,7 +2,7 @@ import Dialog from '@/shared/components/Dialog';
 import Keys from '@/shared/components/Keys';
 import { everyPlace } from '@/app/navigation/places';
 import { pipelines } from '@/mock/pipelines';
-import { FileUp, LucideIcon, Search, Server, Sparkles, Boxes } from 'lucide-react';
+import { Boxes, FileUp, LucideIcon, Search, Server, Sparkles, Workflow } from 'lucide-react';
 import { KeyboardEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -16,17 +16,16 @@ interface Command{
     group: string;
     label: string;
     detail: string;
-    icon: LucideIcon | null;
-    dot: string;
+    icon: LucideIcon;
     keys: string[];
     to: string;
 }
 
 const ACTIONS: Command[] = [
-    { id: 'frontier', group: 'Start', label: 'Research an open question', detail: 'Frontier research', icon: Sparkles, dot: '', keys: [], to: '/pipelines/new?kind=frontier' },
-    { id: 'methods', group: 'Start', label: 'Write a methods paper', detail: 'A new method against published ones', icon: Boxes, dot: '', keys: [], to: '/pipelines/new?kind=methods' },
-    { id: 'revision', group: 'Start', label: 'Import a paper to improve', detail: 'Folder or .zip with .tex', icon: FileUp, dot: '', keys: [], to: '/pipelines/new?kind=revision' },
-    { id: 'connect', group: 'Start', label: 'Connect a machine', detail: 'Linux, macOS or Windows', icon: Server, dot: '', keys: [], to: '/clusters?connect=1' }
+    { id: 'frontier', group: 'Start', label: 'Research an open question', detail: 'Frontier research', icon: Sparkles, keys: [], to: '/pipelines/new?kind=frontier' },
+    { id: 'methods', group: 'Start', label: 'Write a methods paper', detail: 'A new method against published ones', icon: Boxes, keys: [], to: '/pipelines/new?kind=methods' },
+    { id: 'revision', group: 'Start', label: 'Import a paper to improve', detail: 'Folder or .zip with .tex', icon: FileUp, keys: [], to: '/pipelines/new?kind=revision' },
+    { id: 'connect', group: 'Start', label: 'Connect a machine', detail: 'Linux, macOS or Windows', icon: Server, keys: [], to: '/clusters?connect=1' }
 ];
 
 const CommandMenu = ({ isOpen, onClose }: CommandMenuProps) => {
@@ -37,8 +36,8 @@ const CommandMenu = ({ isOpen, onClose }: CommandMenuProps) => {
 
     const every: Command[] = [
         ...ACTIONS,
-        ...pipelines.map((pipeline) => ({ id: pipeline.id, group: 'Pipelines', label: pipeline.title, detail: pipeline.area, icon: null, dot: pipeline.color, keys: [], to: `/pipelines/${pipeline.id}` })),
-        ...everyPlace.map((place) => ({ id: place.to, group: 'Go to', label: place.label, detail: '', icon: place.icon, dot: '', keys: place.keys, to: place.to }))
+        ...pipelines.map((pipeline) => ({ id: pipeline.id, group: 'Pipelines', label: pipeline.title, detail: pipeline.area, icon: Workflow, keys: [], to: `/pipelines/${pipeline.id}` })),
+        ...everyPlace.map((place) => ({ id: place.to, group: 'Go to', label: place.label, detail: '', icon: place.icon, keys: place.keys, to: place.to }))
     ];
     const commands = every.filter((command) => needle === '' || `${command.label} ${command.detail}`.toLowerCase().includes(needle));
     const groups = [...new Set(commands.map((command) => command.group))];
@@ -101,8 +100,7 @@ const CommandMenu = ({ isOpen, onClose }: CommandMenuProps) => {
                                     onClick={() => run(command)}
                                     className={`flex h-10 items-center gap-3 rounded-md px-2.5 text-left text-[13.5px] ${index === current ? 'bg-pressed text-foreground' : 'text-foreground/85'}`}
                                 >
-                                    {Icon === null ? null : <Icon className='size-4 shrink-0 text-muted' aria-hidden='true' />}
-                                    {command.dot === '' ? null : <span className='grid size-4 shrink-0 place-items-center' aria-hidden='true'><span className='size-2 rounded-[3px]' style={{ backgroundColor: command.dot }} /></span>}
+                                    <Icon className='size-4 shrink-0 text-muted' aria-hidden='true' />
                                     <span className='truncate'>{command.label}</span>
                                     {command.detail === '' ? null : <span className='truncate text-[12.5px] text-muted'>{command.detail}</span>}
                                     {command.keys.length === 0 ? null : <span className='ms-auto'><Keys keys={command.keys} /></span>}

@@ -22,10 +22,7 @@ const AppPanel = ({ isActive }: { isActive: boolean }) => {
                     <ChevronDown className={`size-3 transition-transform ${isResearchOpen ? '' : '-rotate-90'}`} aria-hidden='true' />
                 </button>
                 {isResearchOpen ? open.map((pipeline) => (
-                    <NavLink key={pipeline.id} to={`/pipelines/${pipeline.id}`} className='flex h-7 items-center gap-2 rounded-md px-2 text-[13px] text-foreground/80 transition-colors hover:bg-hover'>
-                        <span className='grid size-4 shrink-0 place-items-center' aria-hidden='true'>
-                            <span className='size-2 rounded-[3px]' style={{ backgroundColor: pipeline.color }} />
-                        </span>
+                    <NavLink key={pipeline.id} to={`/pipelines/${pipeline.id}`} className='flex h-7 items-center rounded-md pe-2 ps-8 text-[13px] text-foreground/80 transition-colors hover:bg-hover'>
                         <span className='truncate'>{pipeline.title}</span>
                     </NavLink>
                 )) : null}

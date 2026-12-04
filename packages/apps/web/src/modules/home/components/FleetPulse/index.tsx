@@ -1,4 +1,3 @@
-import PipelineSwatch from '@/shared/components/PipelineSwatch';
 import { agents } from '@/mock/agents';
 import { liveMessages, messages } from '@/mock/messages';
 import { pipelineById } from '@/mock/pipelines';
@@ -27,8 +26,7 @@ const FleetPulse = () => {
 
                     return (
                         <li key={message.id} className={live.some((entry) => entry.id === message.id) ? 'animate-enter' : ''}>
-                            <Link to={`/pipelines/${pipeline.id}`} className='flex h-11 items-center gap-2 border-b border-line px-4 text-[13px] transition-colors hover:bg-hover'>
-                                <PipelineSwatch color={pipeline.color} title={pipeline.title} />
+                            <Link to={`/pipelines/${pipeline.id}`} title={pipeline.title} className='flex h-11 items-center gap-2 border-b border-line px-4 text-[13px] transition-colors hover:bg-hover'>
                                 <span className={`shrink-0 font-medium ${message.kind === 'objection' ? 'text-stop' : 'text-foreground'}`}>{from.name}</span>
                                 <span className='min-w-0 flex-1 truncate text-muted'>{message.body}</span>
                                 <span className='w-8 shrink-0 text-right text-[12px] text-faint tabular-nums'>{elapsed(message.at)}</span>

@@ -1,11 +1,10 @@
 import { agentsOf } from '@/mock/agents';
 import { foundFor } from '@/mock/literature';
-import { messagesOf } from '@/mock/messages';
 import { reviewsOf } from '@/mock/reviews';
 import { Pipeline } from '@science/contracts/pipelines/domain';
-import { BookOpen, ClipboardCheck, FileText, LucideIcon, MessagesSquare, Network, SquareTerminal } from 'lucide-react';
+import { BookOpen, ClipboardCheck, FileText, LucideIcon, Network, SquareTerminal } from 'lucide-react';
 
-export type PipelineTab = 'fleet' | 'workspace' | 'paper' | 'literature' | 'discussion' | 'review';
+export type PipelineTab = 'fleet' | 'workspace' | 'paper' | 'literature' | 'review';
 
 export interface PipelineSection{
     id: PipelineTab;
@@ -14,7 +13,7 @@ export interface PipelineSection{
     count: number;
 }
 
-const TABS: PipelineTab[] = ['fleet', 'workspace', 'paper', 'literature', 'discussion', 'review'];
+const TABS: PipelineTab[] = ['fleet', 'workspace', 'paper', 'literature', 'review'];
 
 export const isPipelineTab = (value: string | null): value is PipelineTab => TABS.some((tab) => tab === value);
 
@@ -31,6 +30,5 @@ export const sectionsOf = (pipeline: Pipeline): PipelineSection[] => [
     { id: 'workspace', label: 'Workspace', icon: SquareTerminal, count: 0 },
     { id: 'paper', label: 'Paper', icon: FileText, count: 0 },
     { id: 'literature', label: 'Literature', icon: BookOpen, count: pipeline.seedIds.length + foundFor(pipeline.id).length },
-    { id: 'discussion', label: 'Discussion', icon: MessagesSquare, count: messagesOf(pipeline.id).length },
     { id: 'review', label: 'Review', icon: ClipboardCheck, count: reviewsOf(pipeline.id).filter((item) => item.state === 'waiting').length }
 ];

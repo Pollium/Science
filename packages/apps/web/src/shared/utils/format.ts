@@ -38,7 +38,7 @@ export const elapsed = (iso: string): string => {
 
 export const shortDay = (iso: string): string => dayFormat.format(new Date(iso));
 
-export const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+export const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
 
 export const compact = (value: number): string => {
     if(value >= MILLION) return `${(value / MILLION).toFixed(1)}M`;

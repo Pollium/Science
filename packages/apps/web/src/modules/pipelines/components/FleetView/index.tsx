@@ -1,8 +1,9 @@
 import AgentGraph from '@/modules/pipelines/components/AgentGraph';
 import AgentPeek from '@/modules/pipelines/components/AgentPeek';
+import Composer from '@/modules/pipelines/components/Composer';
 import MessageRow from '@/modules/pipelines/components/MessageRow';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface FleetViewProps{
     agents: Agent[];
@@ -12,12 +13,18 @@ interface FleetViewProps{
     isLive: boolean;
 }
 
-const FEED = 12;
+const FEED = 30;
 
 const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewProps) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const list = useRef<HTMLUListElement>(null);
     const selected = agents.find((agent) => agent.id === selectedId);
-    const feed = messages.slice(-FEED).reverse();
+    const feed = messages.slice(-FEED);
+
+    useEffect(() => {
+        const element = list.current;
+        if(element !== null) element.scrollTop = element.scrollHeight;
+    }, [feed.length, selected]);
 
     return (
         <div className='flex flex-col lg:min-h-0 lg:flex-1 lg:flex-row'>
@@ -33,11 +40,13 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
                         <div className='flex h-11 shrink-0 items-center gap-2 border-b border-line px-4'>
                             <span className='text-[13px] font-medium'>Messages</span>
                             {isLive ? <span className='text-[12px] text-live'>Live</span> : null}
-                            <span className='ms-auto text-[12px] text-faint'>Newest first</span>
                         </div>
-                        <ul className='divide-y divide-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto'>
-                            {feed.map((message, index) => <MessageRow key={message.id} message={message} agents={agents} isFresh={index < freshCount} />)}
+                        <ul ref={list} className='divide-y divide-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto'>
+                            {feed.map((message, index) => <MessageRow key={message.id} message={message} agents={agents} isFresh={index >= feed.length - freshCount} />)}
                         </ul>
+                        <div className='shrink-0 border-t border-line p-3'>
+                            <Composer placeholder='Message the lead…' recipient='the lead' />
+                        </div>
                     </>
                 ) : (
                     <AgentPeek agent={selected} agents={agents} messages={messages} onClose={() => setSelectedId(null)} />

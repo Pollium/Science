@@ -1,5 +1,4 @@
 import Bar from '@/shared/components/Bar';
-import DiscussionView from '@/modules/pipelines/components/DiscussionView';
 import Empty from '@/shared/components/Empty';
 import FleetView from '@/modules/pipelines/components/FleetView';
 import LiteratureView from '@/modules/pipelines/components/LiteratureView';
@@ -9,7 +8,6 @@ import ReviewTab from '@/modules/pipelines/components/ReviewTab';
 import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
 import ViewTabs from '@/shared/components/ViewTabs';
-import WaitingBanner from '@/modules/pipelines/components/WaitingBanner';
 import WorkspaceView from '@/modules/pipelines/components/WorkspaceView';
 import { STATUS_LABEL, STATUS_TONE } from '@/modules/pipelines/utils/labels';
 import { agentsOf, lanesOf } from '@/mock/agents';
@@ -24,7 +22,7 @@ import { workspaceById } from '@/mock/workspaces';
 import { useReplay } from '@/shared/hooks/use-replay';
 import { PipelineTab, sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
 import { toast } from '@heroui/react';
-import { ChevronRight, Pause } from 'lucide-react';
+import { ChevronRight, ExternalLink, Pause } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 const LIVE_PIPELINE = 'ptm-thermal';
@@ -46,7 +44,6 @@ const PipelinePage = () => {
     const messages = [...messagesOf(pipeline.id), ...live];
     const draft = draftOf(pipeline.id);
     const reviews = reviewsOf(pipeline.id);
-    const waiting = reviews.find((item) => item.state === 'waiting');
     const templateName = templateById(pipeline.templateId)?.name ?? pipeline.templateId;
     const open = (next: PipelineTab) => void navigate(tabLink(pipeline.id, next));
     const options = sectionsOf(pipeline).map((section) => ({ id: section.id, label: section.label, count: section.count === 0 ? undefined : String(section.count) }));
@@ -55,6 +52,12 @@ const PipelinePage = () => {
         <div className='flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden'>
             <Bar actions={(
                 <>
+                    {tab === 'workspace' ? (
+                        <a href={workspace.editorUrl} target='_blank' rel='noreferrer' title={`${workspace.image} on ${cluster.name}, ${workspace.cpuLimit} cores and ${workspace.memoryGb} GB`} className='me-1 flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] text-muted transition-colors hover:bg-hover hover:text-foreground'>
+                            <span className='hidden md:inline'>{cluster.name}</span>
+                            <ExternalLink className='size-[15px]' aria-hidden='true' />
+                        </a>
+                    ) : null}
                     <span className='me-2 hidden text-[12px] sm:inline'><StatusText tone={STATUS_TONE[pipeline.status]}>{STATUS_LABEL[pipeline.status]}</StatusText></span>
                     <Tool icon={Pause} label='Pause' hint='Pause every agent and stop the containers' onPress={() => toast('Paused. The containers keep their files and resume where they stopped.')} />
                 </>
@@ -63,17 +66,15 @@ const PipelinePage = () => {
                 <ChevronRight className='size-3.5 shrink-0 text-faint' aria-hidden='true' />
                 <h1 className='truncate text-[13px] font-medium'>{pipeline.title}</h1>
             </Bar>
-            {waiting === undefined || tab === 'review' ? null : <WaitingBanner title={waiting.title} onOpen={() => open('review')} />}
-            {tab === 'fleet' || tab === 'literature' ? <PipelineHeader pipeline={pipeline} /> : null}
+            {tab === 'fleet' ? <PipelineHeader pipeline={pipeline} /> : null}
             <div className='flex h-10 shrink-0 items-center border-b border-line px-3 sm:px-4 lg:hidden'>
                 <ViewTabs value={tab} options={options} onChange={open} />
             </div>
             {tab === 'fleet' ? <FleetView agents={agents} lanes={lanesOf(pipeline.id)} messages={messages} freshCount={live.length === 0 ? 0 : 1} isLive={pipeline.status === 'running'} /> : null}
-            {tab === 'workspace' ? <WorkspaceView workspace={workspace} cluster={cluster} /> : null}
+            {tab === 'workspace' ? <WorkspaceView workspace={workspace} /> : null}
             {tab === 'paper' && draft !== undefined ? <PaperView draft={draft} comments={commentsOf(pipeline.id)} templateName={templateName} /> : null}
             {tab === 'paper' && draft === undefined ? <Empty>The writer has not started. It begins once the first results are in.</Empty> : null}
             {tab === 'literature' ? <LiteratureView seeds={papersOf(pipeline.seedIds)} found={foundFor(pipeline.id)} questions={questionsOf(pipeline.id)} /> : null}
-            {tab === 'discussion' ? <DiscussionView agents={agents} messages={messages} /> : null}
             {tab === 'review' ? <ReviewTab items={reviews} /> : null}
         </div>
     );

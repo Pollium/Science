@@ -1,48 +1,33 @@
+import Dossier from '@/modules/pipelines/components/Dossier';
 import Meter from '@/shared/components/Meter';
-import { papersOf } from '@/mock/literature';
-import { CandidateQuestion, QuestionVerdict } from '@science/contracts/literature/domain';
+import { QUESTION_VERDICT } from '@/modules/pipelines/utils/labels';
+import { CandidateQuestion } from '@science/contracts/literature/domain';
+import { ChevronDown } from 'lucide-react';
 
-const verdictLabel = (question: CandidateQuestion): string => {
-    if(question.verdict === 'answered') return 'Answered in prior work';
-    if(question.verdict === 'partial') return 'Partly answered';
-
-    return `Unanswered in ${question.dossier.sources.length} sources`;
-};
-
-const VERDICT_TONE: Record<QuestionVerdict, string> = {
-    open: 'text-live',
-    answered: 'text-muted',
-    partial: 'text-wait'
-};
+const PERCENT = 100;
 
 const QuestionCard = ({ question }: { question: CandidateQuestion }) => (
-    <li className={`flex flex-col gap-2 rounded-lg border p-4 ${question.isChosen ? 'border-foreground/35 bg-band' : 'border-line'}`}>
-        <div className='flex items-center gap-2'>
-            <span className={`text-[12px] font-medium ${VERDICT_TONE[question.verdict]}`}>{verdictLabel(question)}</span>
-            {question.isChosen ? <span className='text-[12px] text-muted'>· Chosen</span> : null}
-            <span className='ms-auto text-[12px] text-faint'>{question.papersRead} papers read</span>
+    <article className='flex flex-col rounded-xl border border-line bg-panel'>
+        <div className='flex flex-col gap-3 px-5 pb-4 pt-5'>
+            <span className='flex items-baseline gap-2 text-[12px]'>
+                <span className={`font-medium ${QUESTION_VERDICT[question.verdict].tone}`}>{QUESTION_VERDICT[question.verdict].label}</span>
+                <span className='text-muted'>The question the fleet is answering</span>
+            </span>
+            <p className='text-balance text-[17px] font-medium leading-[1.45] tracking-[-0.01em] text-foreground'>{question.text}</p>
+            <p className='text-[13px] leading-[1.55] text-muted'>{question.evidence}</p>
         </div>
-        <p className='text-[14px] font-medium leading-[1.5] text-foreground'>{question.text}</p>
-        <p className='text-[12.5px] leading-[1.5] text-muted'>{question.evidence}</p>
-        <details className='group mt-1 rounded-md border border-line bg-panel'>
-            <summary className='flex cursor-pointer list-none items-center gap-3 px-3 py-2 text-[12px] text-muted'>
-                <span className='font-medium text-foreground'>Novelty dossier</span>
-                <span>{question.dossier.searches} searches</span>
-                <span className='flex w-28 items-center gap-2'><Meter value={question.dossier.coverage} label='Estimated coverage of the literature' /></span>
-                <span className='tabular-nums'>{Math.round(question.dossier.coverage * 100)}% coverage</span>
-                <span className='ms-auto text-faint group-open:hidden'>Show</span>
+        <details className='group border-t border-line'>
+            <summary className='flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3 text-[12.5px] text-muted hover:text-foreground'>
+                <span className='whitespace-nowrap tabular-nums'>{question.papersRead} papers read · {question.dossier.searches} searches</span>
+                <span className='flex items-center gap-2 whitespace-nowrap'>
+                    <span className='w-24'><Meter value={question.dossier.coverage} label='Estimated coverage of the literature' /></span>
+                    <span className='tabular-nums'>{Math.round(question.dossier.coverage * PERCENT)}% coverage</span>
+                </span>
+                <ChevronDown className='ms-auto size-4 shrink-0 text-faint transition-transform group-open:rotate-180' aria-hidden='true' />
             </summary>
-            <div className='flex flex-col gap-3 border-t border-line px-3 py-3 text-[12.5px]'>
-                <p className='text-muted'>Searched {question.dossier.sources.join(', ')}. Coverage is estimated from how fast new relevant papers stopped appearing as the searches widened.{question.dossier.unreadable === 0 ? '' : ` ${question.dossier.unreadable} paywalled papers could not be read in full and are listed in the workspace.`}</p>
-                <div className='flex flex-col gap-1'>
-                    <span className='text-foreground'>Closest prior work</span>
-                    <ul className='flex flex-col gap-1 text-muted'>
-                        {papersOf(question.dossier.closestIds).map((paper) => <li key={paper.id}>{paper.authors} ({paper.year}), <span className='italic'>{paper.title}</span></li>)}
-                    </ul>
-                </div>
-            </div>
+            <div className='px-5 pb-5'><Dossier dossier={question.dossier} /></div>
         </details>
-    </li>
+    </article>
 );
 
 export default QuestionCard;

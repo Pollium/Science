@@ -27,7 +27,6 @@ export const pipelines: Pipeline[] = [
         workspaceId: 'ws-ptm',
         seedIds: ['larsen2016', 'stukowski2012', 'ackland2006', 'lazar2015', 'chung2022'],
         spend: { tokens: 18_400_000, costUsd: 212.4, computeHours: 61 },
-        color: '#0072B2',
         createdAt: ago(60 * 52),
         updatedAt: ago(2)
     },
@@ -45,7 +44,6 @@ export const pipelines: Pipeline[] = [
         workspaceId: 'ws-hea',
         seedIds: ['cantor2004', 'laplanche2016', 'choi2018'],
         spend: { tokens: 6_100_000, costUsd: 71.9, computeHours: 0 },
-        color: '#D55E00',
         createdAt: ago(60 * 9),
         updatedAt: ago(14)
     },
@@ -63,7 +61,6 @@ export const pipelines: Pipeline[] = [
         workspaceId: 'ws-wre',
         seedIds: ['byggmastar2019', 'thompson2015', 'bartok2010'],
         spend: { tokens: 9_800_000, costUsd: 118.2, computeHours: 7 },
-        color: '#009E73',
         createdAt: ago(60 * 30),
         updatedAt: ago(38)
     },
@@ -81,7 +78,6 @@ export const pipelines: Pipeline[] = [
         workspaceId: 'ws-gb',
         seedIds: ['olmsted2009', 'frolov2013', 'suzuki2005'],
         spend: { tokens: 2_300_000, costUsd: 24.6, computeHours: 0 },
-        color: '#CC79A7',
         createdAt: ago(95),
         updatedAt: ago(1)
     },
@@ -99,7 +95,6 @@ export const pipelines: Pipeline[] = [
         workspaceId: 'ws-mlip',
         seedIds: ['batzner2022', 'musaelian2023', 'batatia2022'],
         spend: { tokens: 31_700_000, costUsd: 366.0, computeHours: 140 },
-        color: '#E69F00',
         createdAt: ago(60 * 24 * 11),
         updatedAt: ago(60 * 24 * 2)
     }

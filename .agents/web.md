@@ -19,9 +19,14 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   a link back to every pipeline. Both panels share one grid cell and cross-fade, so the incoming panel
   waits for the outgoing one to leave. A section is `?tab=` on the pipeline's url, and phones get the
   same sections as a tab row.
-- Rows are one line. A colour square stands for the pipeline a row belongs to (`PipelineSwatch`, with
-  the title for screen readers), so a row does not repeat the pipeline's name. Ages are compact
-  (`elapsed`: `6m`, `2h`). Stat tiles carry a label and a number, nothing under them.
+- Rows are one line with no markers in front of them, and ages are compact (`elapsed`: `6m`, `2h`).
+  Stat tiles carry a label and a number, nothing under them. Pipelines have no colour of their own.
+- A pipeline shows its question, kind and stage once, in the header of the fleet tab. The stage track
+  names only the current stage, coloured by the pipeline's status, and the bar on top carries the
+  status and Pause. The workspace tab is the editor alone, with the machine it runs on as a link to
+  open it in a tab. Agents talk in the message panel beside the graph, oldest first, and the researcher
+  writes to the lead from the box under it. Literature opens on the chosen question and its novelty
+  dossier, with the questions that were set aside folded into rows.
 - `Dialog` opens centred or, with `placement='right'`, as a side panel (Gateways' model for each role).
 - **Data is sample data in `src/mock/`.** Each file exports typed fixtures and the lookups pages use
   (`pipelineById`, `agentsOf`, `messagesOf`…). When the api lands, a page swaps a lookup for

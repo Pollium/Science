@@ -13,7 +13,7 @@ const Composer = ({ placeholder, recipient }: ComposerProps) => {
     const send = (event: FormEvent) => {
         event.preventDefault();
         if(text.trim() === '') return;
-        toast(`Sent to ${recipient}. It will answer in the discussion.`);
+        toast(`Sent to ${recipient}. The answer arrives with the other messages.`);
         setText('');
     };
 

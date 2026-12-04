@@ -3,7 +3,7 @@ import MessageRow from '@/modules/pipelines/components/MessageRow';
 import Row from '@/shared/components/Row';
 import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
-import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, ROLE_DUTY, ROLE_LABEL } from '@/modules/pipelines/utils/labels';
+import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, ROLE_DUTY } from '@/modules/pipelines/utils/labels';
 import { count } from '@/shared/utils/format';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
 import { X } from 'lucide-react';
@@ -28,11 +28,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                 <span className='ms-auto'><Tool icon={X} hint='Close' onPress={onClose} /></span>
             </div>
             <div className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-6 pt-4'>
-                <div className='flex flex-col gap-1.5 px-4'>
-                    <span className='text-[17px] font-semibold tracking-[-0.01em]'>{agent.name}</span>
-                    <span className='text-[12.5px] text-muted'>{ROLE_LABEL[agent.role]}</span>
-                    <p className='pt-1 text-[13px] leading-[1.5] text-foreground/85'>{ROLE_DUTY[agent.role]}</p>
-                </div>
+                <p className='px-4 text-[13px] leading-[1.5] text-muted'>{ROLE_DUTY[agent.role]}</p>
                 <div className='flex flex-col gap-0.5 px-4'>
                     <Row label='Status'>
                         <StatusText tone={AGENT_STATUS_TONE[agent.status]}>{AGENT_STATUS_LABEL[agent.status]}</StatusText>
@@ -46,7 +42,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                     <h3 className='px-4 text-[13px] font-medium'>Recent messages</h3>
                     {own.length === 0 ? <p className='px-4 text-[12.5px] text-muted'>No messages yet.</p> : (
                         <ul className='divide-y divide-line'>
-                            {own.slice(-RECENT).reverse().map((message) => <MessageRow key={message.id} message={message} agents={agents} />)}
+                            {own.slice(-RECENT).map((message) => <MessageRow key={message.id} message={message} agents={agents} />)}
                         </ul>
                     )}
                 </div>

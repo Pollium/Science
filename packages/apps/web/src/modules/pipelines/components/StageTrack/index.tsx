@@ -1,47 +1,55 @@
+import { StatusTone } from '@/shared/components/StatusText';
 import { stageLabel } from '@/modules/pipelines/utils/labels';
 import { PipelineKind, Stage } from '@science/contracts/pipelines/domain';
 
 interface StageTrackProps{
     kind: PipelineKind;
     stages: Stage[];
+    tone: StatusTone;
     isCompact?: boolean;
 }
 
-const BAR: Record<Stage['state'], string> = {
-    done: 'bg-foreground/45',
-    active: 'bg-foreground animate-pulse-dot',
-    next: 'bg-pressed'
+const ACTIVE_BAR: Record<StatusTone, string> = {
+    live: 'bg-live',
+    wait: 'bg-wait',
+    stop: 'bg-stop',
+    idle: 'bg-muted',
+    done: 'bg-foreground/55'
 };
 
-const LABEL: Record<Stage['state'], string> = {
-    done: 'text-muted',
-    active: 'font-medium text-foreground',
-    next: 'text-faint'
+const ACTIVE_LABEL: Record<StatusTone, string> = {
+    live: 'text-live',
+    wait: 'text-wait',
+    stop: 'text-stop',
+    idle: 'text-muted',
+    done: 'text-muted'
 };
 
-const StageTrack = ({ kind, stages, isCompact = false }: StageTrackProps) => {
-    const active = stages.find((stage) => stage.state === 'active');
+const barOf = (stage: Stage, tone: StatusTone): string => {
+    if(stage.state === 'done') return 'bg-foreground/55';
 
-    if(isCompact){
-        return (
-            <span className='flex items-center gap-2' aria-label={active === undefined ? 'Complete' : `Stage ${stageLabel(kind, active.id)}`}>
-                <span className='flex items-center gap-[3px]' aria-hidden='true'>
-                    {stages.map((stage) => <span key={stage.id} className={`h-1 w-3 rounded-full ${BAR[stage.state]}`} />)}
-                </span>
-                <span className='w-[6.5rem] truncate text-[12px] text-muted'>{active === undefined ? 'Complete' : stageLabel(kind, active.id)}</span>
-            </span>
-        );
-    }
+    return stage.state === 'active' ? ACTIVE_BAR[tone] : 'bg-pressed';
+};
+
+const StageTrack = ({ kind, stages, tone, isCompact = false }: StageTrackProps) => {
+    const position = stages.findIndex((stage) => stage.state === 'active');
+    const active = stages[position];
+    const label = active === undefined ? 'Complete' : stageLabel(kind, active.id);
 
     return (
-        <ol className='grid grid-cols-7 gap-1.5' aria-label='Stages'>
-            {stages.map((stage) => (
-                <li key={stage.id} aria-current={stage.state === 'active' ? 'step' : undefined} className='flex min-w-0 flex-col gap-1.5'>
-                    <span className={`h-1 rounded-full ${BAR[stage.state]}`} aria-hidden='true' />
-                    <span className={`truncate text-[11.5px] ${LABEL[stage.state]}`}>{stageLabel(kind, stage.id)}</span>
-                </li>
-            ))}
-        </ol>
+        <span className='flex items-center gap-2.5'>
+            <ol className='flex items-center gap-[3px]' aria-label='Stages'>
+                {stages.map((stage) => (
+                    <li key={stage.id} title={stageLabel(kind, stage.id)} aria-current={stage.state === 'active' ? 'step' : undefined} className={`h-1 rounded-full ${isCompact ? 'w-3' : 'w-7'} ${barOf(stage, tone)}`}>
+                        <span className='sr-only'>{stageLabel(kind, stage.id)}</span>
+                    </li>
+                ))}
+            </ol>
+            <span className={`truncate text-[12px] ${isCompact ? 'w-[6.5rem] text-muted' : 'font-medium'}`}>
+                <span className={isCompact ? '' : ACTIVE_LABEL[tone]}>{label}</span>
+                {isCompact || active === undefined ? null : <span className='font-normal text-faint'> · {position + 1} of {stages.length}</span>}
+            </span>
+        </span>
     );
 };
 
