@@ -1,0 +1,139 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\title{Ligament size alone sets the strength of nanoporous gold}
+\author{Pollium Science}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Nanoporous gold with 40 nm ligaments yields at stresses four times higher than foam scaling laws
+predict from the strength of bulk gold, and the usual explanation, that each ligament is far
+stronger than bulk metal, has never been tested on ligaments inside a deforming network. We
+compressed 18 simulated nanoporous gold samples with ligament diameters from 3 to 40 nm and recorded
+the stress carried by every ligament as the network yielded. Individual ligaments follow the
+size--strength law measured for isolated gold nanowires, with strength rising as the diameter to the
+power $-0.61$. Inserted into Gibson--Ashby scaling, that law reproduces the yield stress of the whole
+network within 15\% across the full range of sizes, with no fitted parameter. The strength anomaly
+of nanoporous gold is therefore a size effect in its ligaments.
+\end{abstract}
+
+\section{Introduction}
+
+Nanoporous gold is stronger than its ligament size should allow. Bulk gold yields at about 50 MPa,
+yet compression tests on nanoporous samples with 40 nm ligaments give values near
+200 MPa~\cite{hodge2007}, and the Gibson--Ashby scaling that describes most open-cell foams accounts
+for the difference only if each ligament is several times stronger than bulk gold~\cite{gibson1997}.
+That assumption is plausible, because gold nanowires of similar diameter are known to be that
+strong~\cite{volkert2006}, but nobody has checked it on ligaments that sit inside a network.
+
+Checking it is harder than it sounds. A single ligament cannot be loaded in isolation, and when the
+network is compressed its ligaments bend, twist and densify at the same time, so the stress that any
+one of them carries cannot be read off the applied load. Earlier simulations measured the strength of
+the whole network~\cite{sun2013} and found the same anomaly as experiments did, but they did not
+resolve how the load was shared among ligaments, which is the quantity the explanation depends on.
+
+We therefore simulated the compression of 18 nanoporous gold samples with ligament diameters from
+3 to 40 nm, each large enough to contain several hundred ligaments, and tracked the stress in every
+ligament while the network yielded. The ligaments follow the size--strength law of isolated gold
+nanowires. Inserted into Gibson--Ashby scaling, that law reproduces the measured network strength
+within 15\% over the whole range, so the anomaly needs no explanation beyond the size of the
+ligaments.
+
+\section{Methods}
+
+We generated the samples by spinodal decomposition of a binary mixture on a lattice, which yields a
+bicontinuous structure with the topology of dealloyed gold, and then removed one phase to leave a
+gold network at a relative density of 0.30. Interatomic forces came from the embedded-atom potential
+of Grochola et al.~\cite{grochola2005}, which reproduces the stacking-fault energy of gold within 5\%.
+That property matters most here, because it controls how easily dislocations nucleate at surfaces.
+
+Each sample was equilibrated at 300 K for 100 ps and then compressed uniaxially at a strain rate of
+$10^{8}\,\mathrm{s}^{-1}$ with a time step of 2 fs. This rate is far above experimental rates, and we
+return to its consequences in the discussion. We computed the stress in each ligament from the
+per-atom virial,
+\begin{equation}
+  \sigma_\ell = \frac{1}{V_\ell}\sum_{i\in\ell}\left( m_i v_i \otimes v_i
+  + \tfrac{1}{2}\sum_j r_{ij}\otimes f_{ij} \right),
+\end{equation}
+where the sum runs over the atoms of ligament $\ell$ and $V_\ell$ is its volume, which we obtained by
+% segmentation follows the skeleton of the network, cut at nodes of degree three or more
+cutting the network skeleton at its nodes. Table~\ref{tab:samples} lists the size of every sample.
+
+\begin{table}[t]
+  \centering
+  \caption{Simulated samples: ligament diameter, edge length and number of atoms.}
+  \label{tab:samples}
+  \begin{tabular}{lll}
+    $d$ (nm) & $L$ (nm) & atoms \\
+    3 & 40 & 2.1M \\
+    40 & 520 & 61M \\
+  \end{tabular}
+\end{table}
+
+\section{Results}
+
+\subsection{Ligaments inside the network are as strong as free nanowires}
+
+If the network shared its load evenly, every ligament would yield at the same applied strain, and
+the stress at which it yields would depend only on its diameter. Both hold to good approximation. In
+every sample the ligaments yield within a strain window of 0.02 around the network yield point
+(Fig.~\ref{fig:strength}a), and their yield stress rises from 0.9 GPa at 40 nm to 3.4 GPa at 3 nm. A
+power law with exponent $-0.61 \pm 0.04$ fits these values, close to the exponent of $-0.6$ measured
+in compression of isolated gold nanowires~\cite{volkert2006}. Ligaments in the network are neither
+weakened by their junctions nor strengthened by their neighbours.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{strength.pdf}
+  \caption{Ligament strength sets network strength. (a) Yield stress of individual ligaments against
+  diameter in all 18 samples; the line is the nanowire law. (b) Network yield stress against the
+  Gibson--Ashby prediction with the ligament law (filled) and with bulk strength (open).}
+  \label{fig:strength}
+\end{figure}
+
+\subsection{The ligament law predicts the network strength}
+
+The Gibson--Ashby relation predicts the yield stress of an open-cell foam from the yield stress of
+its struts and from its relative density $\rho$, as $\sigma_y = C\,\sigma_s\,\rho^{3/2}$ with
+$C \approx 0.3$. When we set $\sigma_s$ to the measured ligament strength instead of the bulk value,
+the relation reproduces the network yield stress of all 18 samples within 15\%
+(Fig.~\ref{fig:strength}b), without any adjustable parameter. With the bulk value it underestimates
+the strength by a factor that grows from 3 at 40 nm to 11 at 3 nm, which is the anomaly that
+experiments report.
+
+The remaining discrepancy is not random. It is largest in the samples with the thinnest ligaments,
+where the nodes take up a larger share of the volume and carry part of the load that the strut model
+assigns to the ligaments.
+
+\section{Discussion}
+
+The strength of nanoporous gold, long treated as an anomaly, follows from the strength of its
+ligaments. Each ligament behaves like a free nanowire of the same diameter, and the foam scaling that
+fails with the bulk strength succeeds with the ligament strength, so the network contributes through
+its relative density and through little else. This settles a question that experiments could not
+reach, because they measure only the response of the whole network~\cite{hodge2007}.
+
+Our conclusion rests on simulations at a strain rate eight orders of magnitude above experiment, and
+the rate matters because dislocation nucleation at surfaces is thermally activated. Higher rates
+raise the nucleation stress, so our absolute strengths are upper bounds. The comparison that carries
+the argument is relative, between ligaments and nanowires simulated at the same rate, and the
+nanowire exponent changes by less than 0.05 between $10^{7}$ and $10^{9}\,\mathrm{s}^{-1}$
+\cite{weinberger2012}. We expect the agreement to hold at lower rates as well, but only simulations
+with accelerated dynamics, or experiments that resolve the strain in single ligaments, can confirm it.
+
+If ligament size alone sets the strength, then coarsening during annealing should weaken nanoporous
+gold along the nanowire law with an unchanged exponent. In situ annealing experiments can test that
+prediction directly.
+
+\begin{thebibliography}{9}
+\bibitem{gibson1997} L. J. Gibson and M. F. Ashby, Cellular Solids: Structure and Properties;
+Cambridge University Press, 1997.
+\bibitem{hodge2007} A. M. Hodge et al., Acta Materialia 55: 1343--1349, 2007.
+\bibitem{volkert2006} C. A. Volkert and E. T. Lilleodden, Philosophical Magazine 86: 5567, 2006.
+\bibitem{sun2013} X.-Y. Sun et al., Acta Materialia 61: 1--10, 2013.
+\bibitem{grochola2005} G. Grochola et al., Journal of Chemical Physics 123: 204719, 2005.
+\bibitem{weinberger2012} C. R. Weinberger and W. Cai, Journal of Materials Chemistry 22: 3277, 2012.
+\end{thebibliography}
+
+\end{document}

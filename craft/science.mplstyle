@@ -1,0 +1,116 @@
+figure.figsize: 3.504, 2.362
+figure.dpi: 150
+figure.facecolor: white
+figure.edgecolor: white
+figure.constrained_layout.use: True
+figure.constrained_layout.h_pad: 0.02
+figure.constrained_layout.w_pad: 0.02
+figure.constrained_layout.hspace: 0.04
+figure.constrained_layout.wspace: 0.04
+
+font.family: sans-serif
+font.sans-serif: Arial, Helvetica, Liberation Sans, DejaVu Sans
+font.size: 7
+text.color: black
+text.usetex: False
+
+mathtext.fontset: custom
+mathtext.rm: sans
+mathtext.it: sans:italic
+mathtext.bf: sans:bold
+mathtext.sf: sans
+mathtext.cal: sans:italic
+mathtext.tt: monospace
+mathtext.default: it
+
+axes.facecolor: white
+axes.edgecolor: black
+axes.linewidth: 0.6
+axes.labelsize: 7
+axes.labelcolor: black
+axes.labelpad: 2.5
+axes.titlesize: 7
+axes.titleweight: normal
+axes.titlepad: 3
+axes.spines.top: False
+axes.spines.right: False
+axes.grid: False
+axes.axisbelow: True
+axes.xmargin: 0.04
+axes.ymargin: 0.04
+axes.unicode_minus: True
+axes.formatter.useoffset: False
+axes.formatter.use_mathtext: True
+axes.formatter.limits: -3, 4
+axes.prop_cycle: cycler('color', ['0072B2', 'D55E00', '009E73', 'E69F00', 'CC79A7', '56B4E9', '000000'])
+
+xtick.labelsize: 6
+ytick.labelsize: 6
+xtick.color: black
+ytick.color: black
+xtick.direction: out
+ytick.direction: out
+xtick.top: False
+ytick.right: False
+xtick.major.size: 3
+ytick.major.size: 3
+xtick.minor.size: 1.75
+ytick.minor.size: 1.75
+xtick.major.width: 0.6
+ytick.major.width: 0.6
+xtick.minor.width: 0.5
+ytick.minor.width: 0.5
+xtick.major.pad: 2
+ytick.major.pad: 2
+xtick.minor.visible: False
+ytick.minor.visible: False
+
+lines.linewidth: 1.0
+lines.markersize: 3.0
+lines.markeredgewidth: 0.5
+lines.solid_capstyle: round
+lines.dash_capstyle: butt
+
+patch.linewidth: 0.6
+patch.edgecolor: black
+hatch.linewidth: 0.5
+
+errorbar.capsize: 1.5
+
+scatter.marker: o
+scatter.edgecolors: face
+
+boxplot.boxprops.linewidth: 0.6
+boxplot.whiskerprops.linewidth: 0.6
+boxplot.capprops.linewidth: 0.6
+boxplot.medianprops.linewidth: 1.0
+boxplot.medianprops.color: black
+boxplot.flierprops.markersize: 2.5
+boxplot.flierprops.markeredgewidth: 0.5
+
+legend.frameon: False
+legend.fontsize: 6
+legend.title_fontsize: 6
+legend.handlelength: 1.6
+legend.handleheight: 0.7
+legend.handletextpad: 0.5
+legend.borderpad: 0.2
+legend.borderaxespad: 0.4
+legend.labelspacing: 0.3
+legend.columnspacing: 1.2
+legend.numpoints: 1
+legend.scatterpoints: 1
+
+image.cmap: viridis
+image.interpolation: nearest
+
+pdf.fonttype: 42
+ps.fonttype: 42
+svg.fonttype: none
+
+savefig.dpi: 600
+savefig.format: pdf
+savefig.bbox: standard
+savefig.pad_inches: 0.02
+savefig.facecolor: white
+savefig.transparent: False
