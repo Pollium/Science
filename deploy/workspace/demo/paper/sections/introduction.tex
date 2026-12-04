@@ -1,0 +1,16 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Much of what atomistic simulation tells us about plasticity is read off a coloured snapshot.
+A dislocation is a line of atoms the structure classifier did not call fcc, and a stacking fault is a ribbon of atoms it called hcp.
+The classifier is therefore not a detail of post-processing.
+It decides which defects the simulation is said to contain.
+
+Classifiers have been validated where validation is easiest.
+Ackland and Jones tested their bond-angle method on perfect and thermally perturbed lattices~\cite{ackland2006}, Stukowski compared adaptive common neighbour analysis with its predecessors in the same way~\cite{stukowski2012}, and Larsen and coworkers showed that polyhedral template matching tolerates strong thermal noise in bulk crystals~\cite{larsen2016}.
+Each of these tests counts the atoms labelled correctly in a crystal that has no defects.
+Because a defect holds a few atoms in a million, a test of this kind cannot tell whether the defect survives.
+
+The gap matters most near the melting point, where thermal displacements approach the difference between the fcc and hcp neighbour shells and where many studies of creep, recrystallisation and premelting take their snapshots.
+Neighbour averaging restores the structure, as Lechner and Dellago showed~\cite{lechner2008}, but it also widens every defect by a shell and blurs the fault it is meant to find.
+We therefore ask how well the classifiers in common use see a stacking fault when they are given a single snapshot and nothing else.

@@ -1,0 +1,13 @@
+{
+    "image": "ghcr.io/pollium/science-workspace:24.04",
+    "installed_by": "environment agent",
+    "tools": [
+        { "name": "lammps", "version": "29Aug2024", "source": "conda-forge", "reason": "Runs the stacking-fault slabs at eight temperatures" },
+        { "name": "ovito", "version": "3.12.0", "source": "pip", "reason": "Reference PTM, adaptive CNA, CNA and bond-angle classifiers" },
+        { "name": "numpy", "version": "2.3.1", "source": "pip", "reason": "Per-layer accuracy and bootstrap intervals" },
+        { "name": "scipy", "version": "1.16.0", "source": "pip", "reason": "Two-phase melting point fit" },
+        { "name": "pandas", "version": "2.3.0", "source": "pip", "reason": "Accuracy tables" },
+        { "name": "pyarrow", "version": "21.0.0", "source": "pip", "reason": "Accuracy tables written as Parquet" },
+        { "name": "matplotlib", "version": "3.10.3", "source": "pip", "reason": "Figures through craft/figkit at print width" }
+    ]
+}
