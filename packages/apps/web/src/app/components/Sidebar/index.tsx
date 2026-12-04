@@ -1,19 +1,24 @@
-import SidebarEntry from '@/app/components/SidebarEntry';
+import AppPanel from '@/app/components/AppPanel';
+import PipelinePanel from '@/app/components/PipelinePanel';
 import ThemeMenu from '@/app/components/ThemeMenu';
-import { mainPlaces, resourcePlaces, settingsPlace } from '@/app/navigation/places';
-import { pipelines } from '@/mock/pipelines';
+import { pipelineById } from '@/mock/pipelines';
 import { session } from '@pollium/readable-react/session/session';
-import { ChevronDown, LogOut, Search, SquarePen } from 'lucide-react';
+import { LogOut, Search, SquarePen } from 'lucide-react';
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, matchPath, useLocation } from 'react-router-dom';
 
 interface SidebarProps{
     onSearch: () => void;
 }
 
+const PIPELINE_PATH = '/pipelines/:pipelineId';
+
 const Sidebar = ({ onSearch }: SidebarProps) => {
-    const [isResearchOpen, setResearchOpen] = useState(true);
-    const open = pipelines.filter((pipeline) => pipeline.status !== 'done');
+    const { pathname } = useLocation();
+    const openId = matchPath(PIPELINE_PATH, pathname)?.params.pipelineId;
+    const insideId = openId !== undefined && pipelineById(openId) !== undefined ? openId : null;
+    const [lastId, setLastId] = useState(insideId);
+    if(insideId !== null && insideId !== lastId) setLastId(insideId);
 
     return (
         <aside className='hidden w-[236px] shrink-0 flex-col gap-4 px-2 pb-2 pt-2 lg:flex'>
@@ -30,35 +35,10 @@ const Sidebar = ({ onSearch }: SidebarProps) => {
                 </NavLink>
             </div>
 
-            <nav aria-label='Science' className='flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto'>
-                <div className='flex flex-col gap-px'>
-                    {mainPlaces.map((place) => <SidebarEntry key={place.to} place={place} />)}
-                </div>
-
-                <div className='flex flex-col gap-px'>
-                    <button type='button' aria-expanded={isResearchOpen} onClick={() => setResearchOpen(!isResearchOpen)} className='flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-muted hover:bg-hover'>
-                        Research
-                        <ChevronDown className={`size-3 transition-transform ${isResearchOpen ? '' : '-rotate-90'}`} aria-hidden='true' />
-                    </button>
-                    {isResearchOpen ? open.map((pipeline) => (
-                        <NavLink key={pipeline.id} to={`/pipelines/${pipeline.id}`} className={({ isActive }) => `flex h-7 items-center gap-2 rounded-md px-2 text-[13px] transition-colors ${isActive ? 'bg-pressed font-medium text-foreground' : 'text-foreground/80 hover:bg-hover'}`}>
-                            <span className='grid size-4 shrink-0 place-items-center' aria-hidden='true'>
-                                <span className='size-2 rounded-[3px]' style={{ backgroundColor: pipeline.color }} />
-                            </span>
-                            <span className='truncate'>{pipeline.title}</span>
-                        </NavLink>
-                    )) : null}
-                </div>
-
-                <div className='flex flex-col gap-px'>
-                    <span className='flex h-7 items-center px-2 text-[12px] font-medium text-muted'>{resourcePlaces.title}</span>
-                    {resourcePlaces.places.map((place) => <SidebarEntry key={place.to} place={place} />)}
-                </div>
-
-                <div className='mt-auto flex flex-col gap-px'>
-                    <SidebarEntry place={settingsPlace} />
-                </div>
-            </nav>
+            <div className='grid min-h-0 flex-1'>
+                <AppPanel isActive={insideId === null} />
+                {lastId === null ? null : <PipelinePanel pipelineId={lastId} isActive={insideId !== null} />}
+            </div>
 
             <div className='flex items-center gap-2 px-1.5'>
                 <span className='grid size-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#56B4E9] to-[#009E73] text-[9px] font-semibold text-white' aria-hidden='true'>R</span>

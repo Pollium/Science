@@ -124,8 +124,32 @@ body {
     stroke-opacity: 0.55;
 }
 
-.react-flow__edge.is-dim .react-flow__edge-path {
-    stroke-opacity: 0.18;
+.react-flow__edge .edge-arrow {
+    fill: var(--faint);
+}
+
+.react-flow__edge .edge-dot {
+    fill: var(--foreground);
+}
+
+.react-flow__edge.is-flowing .edge-arrow {
+    fill: var(--foreground);
+    fill-opacity: 0.6;
+}
+
+.react-flow__edge.is-dim .react-flow__edge-path,
+.react-flow__edge.is-dim .edge-arrow {
+    stroke-opacity: 0.15;
+    fill-opacity: 0.15;
+}
+
+.react-flow__edge.is-focus .edge-arrow {
+    fill: var(--foreground);
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+    stroke: var(--foreground);
+    stroke-opacity: 0.7;
 }
 
 .react-flow__edge.is-focus .react-flow__edge-path {
@@ -187,9 +211,152 @@ body {
     .animate-enter {
         animation: enter 280ms var(--ease-emphasized) both;
     }
+
+    .animate-sheet {
+        animation: sheet 340ms var(--ease-emphasized) both;
+    }
+}
+
+.sidebar-panel {
+    grid-area: 1 / 1;
+    transition: opacity 300ms var(--ease-emphasized) 110ms, transform 300ms var(--ease-emphasized) 110ms, filter 300ms var(--ease-emphasized) 110ms;
+}
+
+.sidebar-panel > * {
+    transition: opacity 300ms var(--ease-emphasized) calc(110ms + var(--sidebar-item-delay, 0ms));
+}
+
+.sidebar-panel > :nth-child(2) { --sidebar-item-delay: 40ms; }
+.sidebar-panel > :nth-child(3) { --sidebar-item-delay: 80ms; }
+.sidebar-panel > :nth-child(4) { --sidebar-item-delay: 120ms; }
+
+.sidebar-panel[data-state="idle"] {
+    opacity: 0;
+    pointer-events: none;
+    transition-duration: 140ms;
+    transition-delay: 0ms;
+}
+
+.sidebar-panel[data-state="idle"] > * {
+    opacity: 0;
+    transition-duration: 140ms;
+    transition-delay: 0ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sidebar-panel[data-state="idle"] {
+        transform: translateX(8px);
+        filter: blur(4px);
+    }
+
+    .sidebar-panel--app[data-state="idle"] {
+        transform: translateX(-8px);
+    }
+}
+
+@keyframes spot-progress {
+    from { width: 0; }
+    to { width: 100%; }
+}
+
+@keyframes spot-drift {
+    from { transform: rotate(28deg) translateX(-3%); }
+    to { transform: rotate(28deg) translateX(3%); }
+}
+
+.spot-progress {
+    animation-name: spot-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+.spot-backdrop {
+    opacity: 0;
+    transform: scale(1.08);
+    transition: opacity 1100ms var(--ease-emphasized), transform 1600ms var(--ease-emphasized);
+}
+
+.spot-backdrop.is-shown {
+    opacity: 1;
+    transform: none;
+}
+
+.spot-rise,
+.spot-back,
+.spot-front {
+    transition: opacity 560ms var(--ease-emphasized), transform 900ms var(--ease-emphasized), filter 640ms var(--ease-emphasized);
+}
+
+[data-phase="waiting"] .spot-rise,
+[data-phase="waiting"] .spot-back,
+[data-phase="waiting"] .spot-front {
+    opacity: 0;
+    transition-duration: 0ms;
+}
+
+[data-phase="leaving"] .spot-rise,
+[data-phase="leaving"] .spot-back,
+[data-phase="leaving"] .spot-front {
+    opacity: 0;
+    transition-duration: 420ms;
+}
+
+[data-phase="shown"] .spot-rise {
+    transition-delay: var(--delay, 0ms);
+}
+
+[data-phase="shown"] .spot-back {
+    transition-delay: 80ms;
+}
+
+[data-phase="shown"] .spot-front {
+    transition-delay: 200ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .spot-streaks {
+        animation: spot-drift 14s ease-in-out infinite alternate;
+    }
+
+    [data-phase="waiting"] .spot-rise {
+        transform: translateY(14px);
+        filter: blur(10px);
+    }
+
+    [data-phase="leaving"] .spot-rise {
+        transform: translateY(-10px);
+        filter: blur(8px);
+    }
+
+    [data-phase="waiting"] .spot-back {
+        transform: translate(64px, 12px) rotate(9deg);
+    }
+
+    [data-phase="waiting"] .spot-front {
+        transform: translate(28px, 44px) rotate(-7deg) scale(0.92);
+    }
+
+    [data-phase="leaving"] .spot-back {
+        transform: translate(-36px, -8px) rotate(-5deg);
+    }
+
+    [data-phase="leaving"] .spot-front {
+        transform: translate(-48px, -14px) rotate(4deg) scale(0.96);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spot-backdrop {
+        transform: none;
+    }
 }
 
 @keyframes enter {
     from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes sheet {
+    from { opacity: 0; transform: translateX(24px); }
     to { opacity: 1; transform: none; }
 }

@@ -27,11 +27,11 @@ const ClustersPage = () => {
                 <span className='text-[12.5px] text-faint'>{clusters.length}</span>
             </Bar>
             <div className='min-h-0 flex-1 overflow-y-auto'>
-                <div className='grid grid-cols-2 border-b border-line md:grid-cols-4'>
-                    <Stat label='Online' value={`${online.length} of ${clusters.length}`} detail='machines calling in now' />
-                    <Stat label='GPUs' value={String(gpuCount)} detail='on machines that are online' />
-                    <Stat label='Cores' value={String(cores)} detail='available to workspaces' />
-                    <Stat label='Workspaces' value={String(workspaces)} detail='Ubuntu containers running' />
+                <div className='grid grid-cols-2 gap-px border-b border-line bg-line md:grid-cols-4'>
+                    <Stat label='Online' value={String(online.length)} total={String(clusters.length)} />
+                    <Stat label='GPUs online' value={String(gpuCount)} />
+                    <Stat label='Cores' value={String(cores)} />
+                    <Stat label='Workspaces running' value={String(workspaces)} />
                 </div>
                 <ul>{clusters.map((cluster) => <ClusterRow key={cluster.id} cluster={cluster} />)}</ul>
             </div>

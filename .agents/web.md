@@ -14,6 +14,15 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
 - Pages are discovered from `src/modules/*/pages/{guest,protected}/**/index.tsx`; the folder is the
   path. Every protected page is framed by `app/layouts/ScienceLayout` (sidebar, ⌘K, `G` + letter, `N`
   for a new pipeline, toasts).
+- The sidebar works as Pollium's does. Inside `/pipelines/:id` the app's places give way to the
+  pipeline's own sections (`PipelinePanel`, built from `sectionsOf` in `pipelines/utils/tabs.ts`), under
+  a link back to every pipeline. Both panels share one grid cell and cross-fade, so the incoming panel
+  waits for the outgoing one to leave. A section is `?tab=` on the pipeline's url, and phones get the
+  same sections as a tab row.
+- Rows are one line. A colour square stands for the pipeline a row belongs to (`PipelineSwatch`, with
+  the title for screen readers), so a row does not repeat the pipeline's name. Ages are compact
+  (`elapsed`: `6m`, `2h`). Stat tiles carry a label and a number, nothing under them.
+- `Dialog` opens centred or, with `placement='right'`, as a side panel (Gateways' model for each role).
 - **Data is sample data in `src/mock/`.** Each file exports typed fixtures and the lookups pages use
   (`pipelineById`, `agentsOf`, `messagesOf`…). When the api lands, a page swaps a lookup for
   `useQuery(<domain>Routes.<endpoint>)` and the fixture file goes away; the components already take
@@ -21,16 +30,20 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   says the agents write.
 - `useReplay` reveals scripted messages over time so the fleet looks alive in a demo. It is the stand-in
   for `useChannel` on the api's `/live` gateway and goes with the mocks.
-- The fleet graph is `@xyflow/react`. Agents sit in lanes (`lane`, `row` in the fixtures, scaled by
-  `LANE_WIDTH` and `ROW_HEIGHT`), edges are folded from messages, the last few animate, planned agents
-  are dashed, and selecting an agent dims every edge it is not on.
+- The fleet graph is `@xyflow/react` drawn on a grid. Each agent takes a `lane` and a `row` in the
+  fixtures, and `utils/routing.ts` turns those slots into positions and orthogonal paths. A path runs
+  only through the corridors between lanes and the gaps between rows, and wires that share a corridor
+  get their own track. Messages fold into one edge per pair of agents, with an arrow at each end that
+  receives. The last few messages run a dot along their edge, planned agents are dashed, and selecting
+  an agent dims every edge it is not on. xyflow 13 reads `fitView` padding as pixels, not as a fraction.
 - The workspace tab frames `VITE_WORKSPACE_URL`, by default the code-server from `pnpm infra`.
 - Paper figures are SVGs in `public/figures/`, drawn with `craft/figkit.py` from the scripts in
   `scripts/figures/`; `fig1.py` also writes the PDF the template previews use.
 - Template previews in `public/templates/` are the first two pages of the sample paper built with each
   real template. Regenerate them after changing a template (see `AGENTS.md`).
-- Home opens on `Spotlight`, which rotates every 6.5 s through what waits for review, a live pipeline and
-  a start prompt, each with its own backdrop; hovering or focusing it holds the slide.
+- Home opens on `Spotlight`, which rotates every 6.5 s through what the product does, one slide per
+  feature, each with its own grained backdrop and a preview card. A slide is a title and a link, and the
+  title alone has to carry the message. Hovering or focusing the carousel holds the slide.
 
 Gates before calling a change done: `pnpm --filter @science/web typecheck`, `lint`, `build`, and the
 pages you touched seen in a browser in light and dark, at desktop and phone width.

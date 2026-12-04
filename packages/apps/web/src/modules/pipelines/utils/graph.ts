@@ -1,6 +1,6 @@
+import { LANE_WIDTH, Link, Point, Slot, route, slotPosition } from '@/modules/pipelines/utils/routing';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
-import { LANE_WIDTH } from '@/mock/agents';
-import { Edge, MarkerType, Node } from '@xyflow/react';
+import { Edge, Node } from '@xyflow/react';
 
 export type AgentNodeData = {
     agent: Agent;
@@ -15,8 +15,30 @@ export type LaneNodeData = {
 
 export type LaneFlowNode = Node<LaneNodeData, 'lane'>;
 
-const LANE_LABEL_OFFSET = 44;
+export type Flow = 'forward' | 'backward' | 'none';
 
+export type RoutedEdgeData = {
+    points: Point[];
+    isToTarget: boolean;
+    isToSource: boolean;
+    flow: Flow;
+    count: number;
+};
+
+export type RoutedFlowEdge = Edge<RoutedEdgeData, 'routed'>;
+
+interface Pair{
+    id: string;
+    source: string;
+    target: string;
+    isToTarget: boolean;
+    isToSource: boolean;
+    count: number;
+    isPlanned: boolean;
+    last: AgentMessage | null;
+}
+
+const LANE_LABEL_OFFSET = 44;
 const FLOWING_COUNT = 4;
 
 export const laneNodesOf = (lanes: string[]): LaneFlowNode[] => lanes.map((label, index) => ({
@@ -31,53 +53,62 @@ export const laneNodesOf = (lanes: string[]): LaneFlowNode[] => lanes.map((label
 export const nodesOf = (agents: Agent[], latest: AgentMessage | undefined, selectedId: string | null): AgentFlowNode[] => agents.map((agent) => ({
     id: agent.id,
     type: 'agent',
-    position: agent.position,
+    position: slotPosition(agent),
     selected: agent.id === selectedId,
     data: { agent, isLatest: latest !== undefined && (latest.fromId === agent.id || latest.toId === agent.id) }
 }));
 
-const plannedEdgesOf = (agents: Agent[]): Edge[] => {
-    const lead = agents.find((agent) => agent.role === 'lead');
-    if(lead === undefined) return [];
+const keyOf = (first: string, second: string): string => [first, second].sort().join('~');
 
-    return agents.filter((agent) => agent.status === 'planned').map((agent) => ({
-        id: `${lead.id}~${agent.id}`,
-        source: lead.id,
-        target: agent.id,
-        className: 'is-planned'
-    }));
-};
-
-const focusOf = (source: string, target: string, selectedId: string | null): string => {
-    if(selectedId === null) return '';
-
-    return source === selectedId || target === selectedId ? 'is-focus' : 'is-dim';
-};
-
-export const edgesOf = (agents: Agent[], messages: AgentMessage[], selectedId: string | null): Edge[] => {
-    const recent = new Set(messages.slice(-FLOWING_COUNT).map((message) => `${message.fromId}>${message.toId}`));
-    const pairs = new Map<string, number>();
+const pairsOf = (agents: Agent[], messages: AgentMessage[]): Pair[] => {
+    const pairs = new Map<string, Pair>();
     for(const message of messages){
-        const key = `${message.fromId}>${message.toId}`;
-        pairs.set(key, (pairs.get(key) ?? 0) + 1);
+        const key = keyOf(message.fromId, message.toId);
+        const pair = pairs.get(key) ?? { id: key, source: message.fromId, target: message.toId, isToTarget: false, isToSource: false, count: 0, isPlanned: false, last: null };
+        const isForward = message.fromId === pair.source;
+        pairs.set(key, { ...pair, isToTarget: pair.isToTarget || isForward, isToSource: pair.isToSource || !isForward, count: pair.count + 1, last: message });
+    }
+    const lead = agents.find((agent) => agent.role === 'lead');
+    for(const agent of agents.filter((entry) => entry.status === 'planned')){
+        if(lead === undefined) continue;
+        const key = keyOf(lead.id, agent.id);
+        if(!pairs.has(key)) pairs.set(key, { id: key, source: lead.id, target: agent.id, isToTarget: true, isToSource: false, count: 0, isPlanned: true, last: null });
     }
 
-    const spoken = [...pairs.entries()].map(([key, total]) => {
-        const [source, target] = key.split('>');
-        const isFlowing = recent.has(key);
+    return [...pairs.values()];
+};
 
-        return {
-            id: key,
-            source,
-            target,
-            animated: isFlowing,
-            className: `${isFlowing ? 'is-flowing' : ''} ${focusOf(source, target, selectedId)}`,
-            label: total > 1 ? String(total) : undefined,
-            labelStyle: { fontSize: 10, fill: 'var(--muted)' },
-            labelBgStyle: { fill: 'var(--panel)' },
-            markerEnd: { type: MarkerType.ArrowClosed, width: 14, height: 14, color: 'var(--faint)' }
-        };
+const flowOf = (pair: Pair, flowing: Set<string>): Flow => {
+    if(pair.last === null || !flowing.has(pair.last.id)) return 'none';
+
+    return pair.last.fromId === pair.source ? 'forward' : 'backward';
+};
+
+const focusOf = (pair: Pair, selectedId: string | null): string => {
+    if(selectedId === null) return '';
+
+    return pair.source === selectedId || pair.target === selectedId ? 'is-focus' : 'is-dim';
+};
+
+export const edgesOf = (agents: Agent[], messages: AgentMessage[], selectedId: string | null): RoutedFlowEdge[] => {
+    const pairs = pairsOf(agents, messages);
+    const slots = new Map<string, Slot>(agents.map((agent) => [agent.id, agent]));
+    const links: Link[] = pairs.map((pair) => ({ id: pair.id, from: pair.source, to: pair.target }));
+    const paths = route(links, slots);
+    const flowing = new Set(messages.slice(-FLOWING_COUNT).map((message) => message.id));
+
+    return pairs.flatMap((pair) => {
+        const points = paths.get(pair.id);
+        if(points === undefined) return [];
+        const flow = flowOf(pair, flowing);
+
+        return [{
+            id: pair.id,
+            type: 'routed',
+            source: pair.source,
+            target: pair.target,
+            className: [pair.isPlanned ? 'is-planned' : '', flow === 'none' ? '' : 'is-flowing', focusOf(pair, selectedId)].join(' '),
+            data: { points, isToTarget: pair.isToTarget, isToSource: pair.isToSource, flow, count: pair.count }
+        }];
     });
-
-    return [...spoken, ...plannedEdgesOf(agents)];
 };

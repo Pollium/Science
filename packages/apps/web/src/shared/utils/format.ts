@@ -24,6 +24,18 @@ export const relative = (iso: string): string => {
     return dayFormat.format(new Date(iso));
 };
 
+export const elapsed = (iso: string): string => {
+    const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / MINUTE_MS));
+    if(minutes < 1) return 'now';
+    if(minutes < HOUR_MINUTES) return `${minutes}m`;
+    const hours = Math.round(minutes / HOUR_MINUTES);
+    if(hours < DAY_HOURS) return `${hours}h`;
+    const days = Math.round(hours / DAY_HOURS);
+    if(days < WEEK_DAYS) return `${days}d`;
+
+    return dayFormat.format(new Date(iso));
+};
+
 export const shortDay = (iso: string): string => dayFormat.format(new Date(iso));
 
 export const clock = (iso: string): string => new Date(iso).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });

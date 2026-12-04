@@ -22,21 +22,18 @@ import { commentsOf, reviewsOf } from '@/mock/reviews';
 import { templateById } from '@/mock/templates';
 import { workspaceById } from '@/mock/workspaces';
 import { useReplay } from '@/shared/hooks/use-replay';
+import { PipelineTab, sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
 import { toast } from '@heroui/react';
 import { ChevronRight, Pause } from 'lucide-react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-type Tab = 'fleet' | 'workspace' | 'paper' | 'literature' | 'discussion' | 'review';
-
-const TABS: Tab[] = ['fleet', 'workspace', 'paper', 'literature', 'discussion', 'review'];
 const LIVE_PIPELINE = 'ptm-thermal';
 const LIVE_EVERY_MS = 6_000;
 
-const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab === value);
-
 const PipelinePage = () => {
     const { pipelineId = '' } = useParams();
-    const [params, setParams] = useSearchParams();
+    const { search } = useLocation();
+    const navigate = useNavigate();
     const live = useReplay(pipelineId === LIVE_PIPELINE ? liveMessages : [], LIVE_EVERY_MS);
     const pipeline = pipelineById(pipelineId);
     const workspace = workspaceById(pipeline?.workspaceId ?? '');
@@ -44,24 +41,15 @@ const PipelinePage = () => {
 
     if(pipeline === undefined || workspace === undefined || cluster === undefined) return <Empty>This pipeline does not exist.</Empty>;
 
-    const requested = params.get('tab');
-    const tab: Tab = isTab(requested) ? requested : 'fleet';
+    const tab = tabOf(search);
     const agents = agentsOf(pipeline.id);
     const messages = [...messagesOf(pipeline.id), ...live];
     const draft = draftOf(pipeline.id);
     const reviews = reviewsOf(pipeline.id);
     const waiting = reviews.find((item) => item.state === 'waiting');
     const templateName = templateById(pipeline.templateId)?.name ?? pipeline.templateId;
-    const open = (next: Tab) => setParams(next === 'fleet' ? {} : { tab: next });
-
-    const options = [
-        { id: 'fleet' as const, label: 'Fleet', count: String(agents.length) },
-        { id: 'workspace' as const, label: 'Workspace' },
-        { id: 'paper' as const, label: 'Paper' },
-        { id: 'literature' as const, label: 'Literature', count: String(pipeline.seedIds.length + foundFor(pipeline.id).length) },
-        { id: 'discussion' as const, label: 'Discussion', count: String(messages.length) },
-        { id: 'review' as const, label: 'Review', count: String(reviews.filter((item) => item.state === 'waiting').length) }
-    ];
+    const open = (next: PipelineTab) => void navigate(tabLink(pipeline.id, next));
+    const options = sectionsOf(pipeline).map((section) => ({ id: section.id, label: section.label, count: section.count === 0 ? undefined : String(section.count) }));
 
     return (
         <div className='flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden'>
@@ -77,7 +65,7 @@ const PipelinePage = () => {
             </Bar>
             {waiting === undefined || tab === 'review' ? null : <WaitingBanner title={waiting.title} onOpen={() => open('review')} />}
             {tab === 'fleet' || tab === 'literature' ? <PipelineHeader pipeline={pipeline} /> : null}
-            <div className='flex h-10 shrink-0 items-center border-b border-line px-3 sm:px-4'>
+            <div className='flex h-10 shrink-0 items-center border-b border-line px-3 sm:px-4 lg:hidden'>
                 <ViewTabs value={tab} options={options} onChange={open} />
             </div>
             {tab === 'fleet' ? <FleetView agents={agents} lanes={lanesOf(pipeline.id)} messages={messages} freshCount={live.length === 0 ? 0 : 1} isLive={pipeline.status === 'running'} /> : null}

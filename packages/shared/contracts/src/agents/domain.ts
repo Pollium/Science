@@ -23,12 +23,8 @@ export interface Agent{
     status: AgentStatus;
     task: string;
     tokens: number;
-    position: AgentPosition;
-}
-
-export interface AgentPosition{
-    x: number;
-    y: number;
+    lane: number;
+    row: number;
 }
 
 export type MessageKind = 'finding' | 'question' | 'objection' | 'handoff' | 'artifact';

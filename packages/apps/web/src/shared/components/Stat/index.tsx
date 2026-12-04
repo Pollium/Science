@@ -1,14 +1,16 @@
 interface StatProps{
     label: string;
     value: string;
-    detail: string;
+    total?: string;
 }
 
-const Stat = ({ label, value, detail }: StatProps) => (
-    <div className='flex min-w-0 flex-col gap-1 border-line px-4 py-4 sm:px-6 [&:not(:last-child)]:border-e'>
+const Stat = ({ label, value, total = '' }: StatProps) => (
+    <div className='flex min-w-0 flex-col justify-between gap-5 bg-panel px-4 py-4 sm:px-6'>
         <span className='text-[12.5px] text-muted'>{label}</span>
-        <span className='text-[22px] font-medium tracking-[-0.02em] text-foreground tabular-nums'>{value}</span>
-        <span className='truncate text-[12px] text-faint'>{detail}</span>
+        <span className='flex items-baseline gap-1.5 tabular-nums'>
+            <span className='text-[28px] font-medium leading-none tracking-[-0.03em] text-foreground'>{value}</span>
+            {total === '' ? null : <span className='text-[14px] text-faint'>/ {total}</span>}
+        </span>
     </div>
 );
 

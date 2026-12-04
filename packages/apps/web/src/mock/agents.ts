@@ -11,8 +11,6 @@ interface Seat{
     row: number;
 }
 
-export const LANE_WIDTH = 232;
-export const ROW_HEIGHT = 112;
 
 const OPUS = 'claude-opus-5-5';
 const SONNET = 'claude-sonnet-5-5';
@@ -41,7 +39,8 @@ const fleet = (pipelineId: string, seats: Seat[]): Agent[] => seats.map((seat) =
     status: seat.status,
     task: seat.task,
     tokens: seat.tokens,
-    position: { x: seat.lane * LANE_WIDTH, y: seat.row * ROW_HEIGHT }
+    lane: seat.lane,
+    row: seat.row
 }));
 
 const ptm = fleet('ptm-thermal', [
@@ -50,12 +49,12 @@ const ptm = fleet('ptm-thermal', [
     { id: 'survey-3', role: 'surveyor', name: 'Surveyor 3', status: 'done', task: 'Searched learned classifiers tested above 0.8 Tm', tokens: 1_100_000, lane: 0, row: 2 },
     { id: 'novelty', role: 'novelty', name: 'Novelty', status: 'idle', task: 'Question confirmed open across 47 papers and 3 preprint servers', tokens: 2_200_000, lane: 0, row: 3 },
     { id: 'method', role: 'methodologist', name: 'Methodologist', status: 'waiting', task: 'Waiting on the first accuracy curve before fixing the joint-template cutoff', tokens: 900_000, lane: 1, row: 0 },
-    { id: 'lead', role: 'lead', name: 'Lead', status: 'working', task: 'Deciding whether the 0.9 Tm runs need a larger fault area', tokens: 1_600_000, lane: 1, row: 1.5 },
-    { id: 'env', role: 'environment', name: 'Environment', status: 'done', task: 'Installed LAMMPS, OVITO 3.12 and TeX Live; image pinned', tokens: 400_000, lane: 1, row: 3 },
-    { id: 'exp-1', role: 'experimenter', name: 'Experimenter 1', status: 'working', task: 'Cu fault slab, 0.85 Tm, snapshot 140 of 400', tokens: 700_000, lane: 2, row: 0 },
-    { id: 'exp-2', role: 'experimenter', name: 'Experimenter 2', status: 'working', task: 'Cu fault slab, 0.90 Tm, snapshot 62 of 400', tokens: 650_000, lane: 2, row: 1 },
-    { id: 'analyst', role: 'analyst', name: 'Analyst', status: 'working', task: 'Per-layer accuracy for PTM, a-CNA, CNA, BAA and the joint classifier', tokens: 1_300_000, lane: 2, row: 2 },
-    { id: 'figures', role: 'figures', name: 'Figures', status: 'working', task: 'Figure 1, bulk and fault accuracy against T/Tm, full width', tokens: 500_000, lane: 2, row: 3 },
+    { id: 'lead', role: 'lead', name: 'Lead', status: 'working', task: 'Deciding whether the 0.9 Tm runs need a larger fault area', tokens: 1_600_000, lane: 1, row: 1 },
+    { id: 'env', role: 'environment', name: 'Environment', status: 'done', task: 'Installed LAMMPS, OVITO 3.12 and TeX Live; image pinned', tokens: 400_000, lane: 1, row: 2 },
+    { id: 'exp-1', role: 'experimenter', name: 'Experimenter 1', status: 'working', task: 'Cu fault slab, 0.85 Tm, snapshot 140 of 400', tokens: 700_000, lane: 2, row: 2 },
+    { id: 'exp-2', role: 'experimenter', name: 'Experimenter 2', status: 'working', task: 'Cu fault slab, 0.90 Tm, snapshot 62 of 400', tokens: 650_000, lane: 2, row: 3 },
+    { id: 'analyst', role: 'analyst', name: 'Analyst', status: 'working', task: 'Per-layer accuracy for PTM, a-CNA, CNA, BAA and the joint classifier', tokens: 1_300_000, lane: 2, row: 1 },
+    { id: 'figures', role: 'figures', name: 'Figures', status: 'working', task: 'Figure 1, bulk and fault accuracy against T/Tm, full width', tokens: 500_000, lane: 2, row: 0 },
     { id: 'writer', role: 'writer', name: 'Writer', status: 'working', task: 'Drafting the introduction around the gap the survey found', tokens: 2_100_000, lane: 3, row: 0 },
     { id: 'editor', role: 'editor', name: 'Editor', status: 'working', task: 'Second pass on the abstract, rhythm and stress positions', tokens: 800_000, lane: 3, row: 1 },
     { id: 'reviewer', role: 'reviewer', name: 'Reviewer 2', status: 'blocked', task: 'Objects that one alloy is not enough for a methods paper', tokens: 600_000, lane: 3, row: 2 },
@@ -66,12 +65,12 @@ const hea = fleet('hea-cryo', [
     { id: 'survey-1', role: 'surveyor', name: 'Surveyor 1', status: 'done', task: 'Experimental twinning stresses in CrMnFeCoNi, 77 K to 293 K', tokens: 1_200_000, lane: 0, row: 0 },
     { id: 'survey-2', role: 'surveyor', name: 'Surveyor 2', status: 'done', task: 'Short-range order in CrCoNi and CrMnFeCoNi, simulation and experiment', tokens: 1_300_000, lane: 0, row: 1 },
     { id: 'survey-3', role: 'surveyor', name: 'Surveyor 3', status: 'done', task: 'Interatomic potentials fitted for the Cantor alloy and their stacking fault energies', tokens: 900_000, lane: 0, row: 2 },
-    { id: 'novelty', role: 'novelty', name: 'Novelty', status: 'done', task: 'Two of three candidate questions are answered; one is open', tokens: 1_700_000, lane: 1, row: 0.5 },
-    { id: 'lead', role: 'lead', name: 'Lead', status: 'waiting', task: 'Waiting for you to approve the question before compute is spent', tokens: 800_000, lane: 1, row: 1.5 },
-    { id: 'method', role: 'methodologist', name: 'Methodologist', status: 'idle', task: 'Drafted a plan, hybrid MC/MD to equilibrate order, then shear at 77 K', tokens: 200_000, lane: 2, row: 0.5 },
-    { id: 'env', role: 'environment', name: 'Environment', status: 'planned', task: 'Will install LAMMPS with the MC package once the question is approved', tokens: 0, lane: 2, row: 1.5 },
-    { id: 'exp-1', role: 'experimenter', name: 'Experimenter 1', status: 'planned', task: 'Hybrid MC/MD, three order states, five seeds', tokens: 0, lane: 3, row: 0.5 },
-    { id: 'writer', role: 'writer', name: 'Writer', status: 'planned', task: 'Starts when the first shear curves are in', tokens: 0, lane: 3, row: 1.5 }
+    { id: 'novelty', role: 'novelty', name: 'Novelty', status: 'done', task: 'Two of three candidate questions are answered; one is open', tokens: 1_700_000, lane: 1, row: 0 },
+    { id: 'lead', role: 'lead', name: 'Lead', status: 'waiting', task: 'Waiting for you to approve the question before compute is spent', tokens: 800_000, lane: 1, row: 1 },
+    { id: 'method', role: 'methodologist', name: 'Methodologist', status: 'idle', task: 'Drafted a plan, hybrid MC/MD to equilibrate order, then shear at 77 K', tokens: 200_000, lane: 2, row: 0 },
+    { id: 'env', role: 'environment', name: 'Environment', status: 'planned', task: 'Will install LAMMPS with the MC package once the question is approved', tokens: 0, lane: 2, row: 1 },
+    { id: 'exp-1', role: 'experimenter', name: 'Experimenter 1', status: 'planned', task: 'Hybrid MC/MD, three order states, five seeds', tokens: 0, lane: 3, row: 0 },
+    { id: 'writer', role: 'writer', name: 'Writer', status: 'planned', task: 'Starts when the first shear curves are in', tokens: 0, lane: 3, row: 1 }
 ]);
 
 const wre = fleet('wre-revision', [
@@ -80,23 +79,23 @@ const wre = fleet('wre-revision', [
     { id: 'editor', role: 'editor', name: 'Editor', status: 'done', task: 'Rewrote 18 paragraphs; the argument now runs through the introduction', tokens: 2_600_000, lane: 2, row: 0 },
     { id: 'reviewer', role: 'reviewer', name: 'Reviewer 2', status: 'done', task: 'Found one claim the data do not support; the abstract now says less', tokens: 1_400_000, lane: 2, row: 1 },
     { id: 'figures', role: 'figures', name: 'Figures', status: 'done', task: 'Re-rendered 4 of 6 figures from the original data', tokens: 800_000, lane: 2, row: 2 },
-    { id: 'citations', role: 'citations', name: 'Citations', status: 'done', task: 'Checked 52 references; 2 did not support the sentence citing them', tokens: 600_000, lane: 3, row: 1.5 },
-    { id: 'writer', role: 'writer', name: 'Writer', status: 'done', task: 'Applied the accepted proposals to the .tex sources', tokens: 1_900_000, lane: 3, row: 0.5 }
+    { id: 'citations', role: 'citations', name: 'Citations', status: 'done', task: 'Checked 52 references; 2 did not support the sentence citing them', tokens: 600_000, lane: 3, row: 1 },
+    { id: 'writer', role: 'writer', name: 'Writer', status: 'done', task: 'Applied the accepted proposals to the .tex sources', tokens: 1_900_000, lane: 3, row: 0 }
 ]);
 
 const gb = fleet('gb-diffusion', [
     { id: 'survey-1', role: 'surveyor', name: 'Surveyor 1', status: 'working', task: 'Reading Frolov et al. (2013) and the 64 papers that cite it', tokens: 800_000, lane: 0, row: 0 },
     { id: 'survey-2', role: 'surveyor', name: 'Surveyor 2', status: 'working', task: 'Tracer diffusion measurements in Ni boundaries, 1960s to now', tokens: 700_000, lane: 0, row: 1 },
     { id: 'survey-3', role: 'surveyor', name: 'Surveyor 3', status: 'working', task: 'Simulation studies of diffusion above the roughening temperature', tokens: 500_000, lane: 0, row: 2 },
-    { id: 'novelty', role: 'novelty', name: 'Novelty', status: 'planned', task: 'Starts when the surveyors propose candidate questions', tokens: 0, lane: 1, row: 0.5 },
-    { id: 'lead', role: 'lead', name: 'Lead', status: 'working', task: 'Keeping the three surveys from overlapping', tokens: 200_000, lane: 1, row: 1.5 }
+    { id: 'novelty', role: 'novelty', name: 'Novelty', status: 'planned', task: 'Starts when the surveyors propose candidate questions', tokens: 0, lane: 1, row: 0 },
+    { id: 'lead', role: 'lead', name: 'Lead', status: 'working', task: 'Keeping the three surveys from overlapping', tokens: 200_000, lane: 1, row: 1 }
 ]);
 
 const mlip = fleet('mlip-uq', [
     { id: 'lead', role: 'lead', name: 'Lead', status: 'done', task: 'Paper approved and exported', tokens: 3_100_000, lane: 1, row: 1 },
     { id: 'exp-1', role: 'experimenter', name: 'Experimenter', status: 'done', task: 'Trained 1 evidential and 5 ensemble models on 4 datasets', tokens: 4_800_000, lane: 0, row: 1 },
-    { id: 'writer', role: 'writer', name: 'Writer', status: 'done', task: 'Final draft, 11 pages', tokens: 6_200_000, lane: 2, row: 0.5 },
-    { id: 'reviewer', role: 'reviewer', name: 'Reviewer 2', status: 'done', task: 'Signed off after the calibration curves moved to the main text', tokens: 2_300_000, lane: 2, row: 1.5 }
+    { id: 'writer', role: 'writer', name: 'Writer', status: 'done', task: 'Final draft, 11 pages', tokens: 6_200_000, lane: 2, row: 0 },
+    { id: 'reviewer', role: 'reviewer', name: 'Reviewer 2', status: 'done', task: 'Signed off after the calibration curves moved to the main text', tokens: 2_300_000, lane: 2, row: 1 }
 ]);
 
 export const agents: Agent[] = [...ptm, ...hea, ...wre, ...gb, ...mlip];
