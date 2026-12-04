@@ -1,5 +1,6 @@
 import Bar from '@/shared/components/Bar';
 import FleetPulse from '@/modules/home/components/FleetPulse';
+import Group from '@/shared/components/Group';
 import PipelineRow from '@/modules/pipelines/components/PipelineRow';
 import ReviewRow from '@/modules/review/components/ReviewRow';
 import Spotlight from '@/modules/home/components/Spotlight';
@@ -36,14 +37,12 @@ const HomePage = () => {
                 </div>
                 <div className='grid grid-cols-[minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_26rem]'>
                     <div className='flex min-w-0 flex-col border-line xl:border-e'>
-                        <section>
-                            <h2 className='flex h-11 items-center gap-2 border-b border-line px-4 text-[13px] font-medium'>Waiting for you <span className='font-normal text-faint'>{waiting.length}</span></h2>
+                        <Group title='Waiting for you' count={waiting.length} tone='wait'>
                             <ul>{waiting.map((item) => <ReviewRow key={item.id} item={item} isSelected={false} onSelect={() => void navigate('/review')} />)}</ul>
-                        </section>
-                        <section>
-                            <h2 className='flex h-11 items-center gap-2 border-b border-line px-4 text-[13px] font-medium'>In progress <span className='font-normal text-faint'>{running.length}</span></h2>
+                        </Group>
+                        <Group title='In progress' count={running.length} tone='live'>
                             {running.map((pipeline) => <PipelineRow key={pipeline.id} pipeline={pipeline} />)}
-                        </section>
+                        </Group>
                     </div>
                     <FleetPulse />
                 </div>

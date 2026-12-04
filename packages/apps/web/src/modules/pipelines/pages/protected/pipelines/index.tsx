@@ -1,7 +1,9 @@
 import Bar from '@/shared/components/Bar';
+import Group from '@/shared/components/Group';
 import PipelineRow from '@/modules/pipelines/components/PipelineRow';
 import ViewTabs from '@/shared/components/ViewTabs';
 import { pipelines } from '@/mock/pipelines';
+import { StatusTone } from '@/shared/components/StatusText';
 import { PipelineStatus } from '@science/contracts/pipelines/domain';
 import { Plus, Workflow } from 'lucide-react';
 import { useState } from 'react';
@@ -9,15 +11,16 @@ import { Link } from 'react-router-dom';
 
 type View = 'open' | 'all' | 'done';
 
-interface Group{
+interface StatusGroup{
     title: string;
+    tone: StatusTone;
     statuses: PipelineStatus[];
 }
 
-const GROUPS: Group[] = [
-    { title: 'Needs you', statuses: ['waiting', 'review'] },
-    { title: 'Running', statuses: ['running', 'paused'] },
-    { title: 'Done', statuses: ['done'] }
+const GROUPS: StatusGroup[] = [
+    { title: 'Needs you', tone: 'wait', statuses: ['waiting', 'review'] },
+    { title: 'Running', tone: 'live', statuses: ['running', 'paused'] },
+    { title: 'Done', tone: 'done', statuses: ['done'] }
 ];
 
 const VIEW_GROUPS: Record<View, string[]> = {
@@ -49,13 +52,9 @@ const PipelinesPage = () => {
                     if(members.length === 0) return null;
 
                     return (
-                        <section key={group.title}>
-                            <h2 className='flex h-9 items-center gap-2 border-b border-line bg-band px-4 text-[13px] font-medium'>
-                                {group.title}
-                                <span className='font-normal text-faint'>{members.length}</span>
-                            </h2>
+                        <Group key={group.title} title={group.title} count={members.length} tone={group.tone}>
                             {members.map((pipeline) => <PipelineRow key={pipeline.id} pipeline={pipeline} />)}
-                        </section>
+                        </Group>
                     );
                 })}
             </div>
