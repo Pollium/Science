@@ -12,7 +12,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates curl git sudo build-essential \
         python3 python3-venv python3-pip pipx \
-        latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-science lmodern \
+        latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-science texlive-publishers lmodern poppler-utils \
         less nano htop unzip jq \
     && rm -rf /var/lib/apt/lists/*
 
