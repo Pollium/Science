@@ -1,0 +1,14 @@
+import { IdeaTurn } from '@science/contracts/ideas/domain';
+
+const ResearcherMessage = ({ turn }: { turn: IdeaTurn }) => (
+    <li className='flex flex-col items-end gap-1.5'>
+        {turn.files.length === 0 ? null : (
+            <ul className='flex max-w-[78%] flex-wrap justify-end gap-1.5'>
+                {turn.files.map((file) => <li key={file.name} className='flex h-7 max-w-full items-center rounded-full bg-foreground/[0.06] px-3 text-[12px] text-muted'><span className='truncate'>{file.name}</span></li>)}
+            </ul>
+        )}
+        {turn.text === '' ? null : <p className='max-w-[78%] whitespace-pre-wrap break-words rounded-2xl bg-foreground/[0.06] px-4 py-2.5 text-[15px] leading-relaxed text-foreground'>{turn.text}</p>}
+    </li>
+);
+
+export default ResearcherMessage;

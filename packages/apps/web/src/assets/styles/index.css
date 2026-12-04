@@ -254,103 +254,6 @@ body {
     }
 }
 
-@keyframes spot-progress {
-    from { width: 0; }
-    to { width: 100%; }
-}
-
-@keyframes spot-drift {
-    from { transform: rotate(28deg) translateX(-3%); }
-    to { transform: rotate(28deg) translateX(3%); }
-}
-
-.spot-progress {
-    animation-name: spot-progress;
-    animation-timing-function: linear;
-    animation-fill-mode: forwards;
-}
-
-.spot-backdrop {
-    opacity: 0;
-    transform: scale(1.08);
-    transition: opacity 1100ms var(--ease-emphasized), transform 1600ms var(--ease-emphasized);
-}
-
-.spot-backdrop.is-shown {
-    opacity: 1;
-    transform: none;
-}
-
-.spot-rise,
-.spot-back,
-.spot-front {
-    transition: opacity 560ms var(--ease-emphasized), transform 900ms var(--ease-emphasized), filter 640ms var(--ease-emphasized);
-}
-
-[data-phase="waiting"] .spot-rise,
-[data-phase="waiting"] .spot-back,
-[data-phase="waiting"] .spot-front {
-    opacity: 0;
-    transition-duration: 0ms;
-}
-
-[data-phase="leaving"] .spot-rise,
-[data-phase="leaving"] .spot-back,
-[data-phase="leaving"] .spot-front {
-    opacity: 0;
-    transition-duration: 420ms;
-}
-
-[data-phase="shown"] .spot-rise {
-    transition-delay: var(--delay, 0ms);
-}
-
-[data-phase="shown"] .spot-back {
-    transition-delay: 80ms;
-}
-
-[data-phase="shown"] .spot-front {
-    transition-delay: 200ms;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .spot-streaks {
-        animation: spot-drift 14s ease-in-out infinite alternate;
-    }
-
-    [data-phase="waiting"] .spot-rise {
-        transform: translateY(14px);
-        filter: blur(10px);
-    }
-
-    [data-phase="leaving"] .spot-rise {
-        transform: translateY(-10px);
-        filter: blur(8px);
-    }
-
-    [data-phase="waiting"] .spot-back {
-        transform: translate(64px, 12px) rotate(9deg);
-    }
-
-    [data-phase="waiting"] .spot-front {
-        transform: translate(28px, 44px) rotate(-7deg) scale(0.92);
-    }
-
-    [data-phase="leaving"] .spot-back {
-        transform: translate(-36px, -8px) rotate(-5deg);
-    }
-
-    [data-phase="leaving"] .spot-front {
-        transform: translate(-48px, -14px) rotate(4deg) scale(0.96);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .spot-backdrop {
-        transform: none;
-    }
-}
-
 @keyframes enter {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
@@ -359,4 +262,44 @@ body {
 @keyframes sheet {
     from { opacity: 0; transform: translateX(24px); }
     to { opacity: 1; transform: none; }
+}
+
+.text-shimmer {
+    background-image: linear-gradient(100deg, var(--muted) 20%, color-mix(in oklab, var(--muted) 25%, var(--panel)) 40%, var(--muted) 60%);
+    background-size: 220% 100%;
+    background-repeat: repeat-x;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: text-shimmer 1.6s linear infinite;
+}
+
+@keyframes text-shimmer {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+}
+
+@keyframes heading-reveal {
+    from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+    to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .heading-reveal {
+        -webkit-mask-image: linear-gradient(to right, #000 33%, transparent 66%);
+        mask-image: linear-gradient(to right, #000 33%, transparent 66%);
+        -webkit-mask-size: 300% 100%;
+        mask-size: 300% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        animation: heading-reveal 900ms var(--ease-emphasized) both;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .text-shimmer {
+        background-image: none;
+        color: var(--muted);
+        animation: none;
+    }
 }

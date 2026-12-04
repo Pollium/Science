@@ -1,8 +1,9 @@
 import AgentGraph from '@/modules/pipelines/components/AgentGraph';
 import AgentPeek from '@/modules/pipelines/components/AgentPeek';
-import Composer from '@/modules/pipelines/components/Composer';
+import Composer from '@/shared/components/Composer';
 import MessageRow from '@/modules/pipelines/components/MessageRow';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
+import { toast } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 
 interface FleetViewProps{
@@ -21,6 +22,8 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
     const selected = agents.find((agent) => agent.id === selectedId);
     const feed = messages.slice(-FEED);
     const lead = agents.find((agent) => agent.role === 'lead');
+    const [recipient, setRecipient] = useState(lead?.name ?? 'Lead');
+    const recipients = agents.filter((agent) => agent.status !== 'planned').map((agent) => agent.name);
 
     useEffect(() => {
         const element = list.current;
@@ -46,7 +49,7 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
                             {feed.map((message, index) => <MessageRow key={message.id} message={message} agents={agents} isFresh={index >= feed.length - freshCount} />)}
                         </ul>
                         <div className='shrink-0 border-t border-line p-3'>
-                            <Composer placeholder='Message the fleet…' recipient={lead?.name ?? 'Lead'} recipients={agents.filter((agent) => agent.status !== 'planned').map((agent) => agent.name)} />
+                            <Composer placeholder='Message the fleet…' choice={{ label: 'Send to', value: recipient, options: recipients, onChange: setRecipient }} onSend={() => toast(`Sent to ${recipient}.`)} />
                         </div>
                     </>
                 ) : (

@@ -46,9 +46,22 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   `scripts/figures/`; `fig1.py` also writes the PDF the template previews use.
 - Template previews in `public/templates/` are the first two pages of the sample paper built with each
   real template. Regenerate them after changing a template (see `AGENTS.md`).
-- Home opens on `Spotlight`, which rotates every 6.5 s through what the product does, one slide per
-  feature, each with its own grained backdrop and a preview card. A slide is a title and a link, and the
-  title alone has to carry the message. Hovering or focusing the carousel holds the slide.
+- Home follows Pollium's home. It asks what the researcher wants to research above the composer, with a
+  card to continue where they left off, a card for the week's inference and the counts under them.
+- Sending from Home opens an idea (`modules/ideas`, `/ideas/:id`), Pollium's chat aimed at starting a
+  pipeline. Each reply first asks a small model for one search query, reads the Brave results and then
+  streams the lead's answer with those results in its prompt, so it cites only what it found. When the
+  plan is clear the lead ends a reply with a fenced `pipeline` block (`PipelineDraft` in
+  `contracts/ideas`), which the page hides and turns into a card. Starting the pipeline opens
+  `/pipelines/new?idea=` filled from that draft, and the whole conversation, its files and its sources
+  go to the fleet as context. Ideas live in `localStorage` (`science.ideas`) until the api stores them.
+- **Ideas talk to the real gateway.** The Vite dev server proxies `/gateway/*` to `GATEWAY_URL` and adds
+  `GATEWAY_KEY` from the root `.env` on the way out, so the key never reaches the browser. Without a
+  key, replies fail with a retry. JSON from the gateway is parsed with typia through `parsed`, which
+  turns a malformed chunk into `null` instead of an exception.
+- `shared/components/Composer` is Pollium's composer, a tinted field that grows, an attach button, an
+  optional pill (`choice`) for the model or the recipient and a send button that appears with text. It
+  is the only text box that talks to an agent.
 
 Gates before calling a change done: `pnpm --filter @science/web typecheck`, `lint`, `build`, and the
 pages you touched seen in a browser in light and dark, at desktop and phone width.

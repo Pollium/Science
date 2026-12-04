@@ -1,4 +1,4 @@
-import Composer from '@/modules/pipelines/components/Composer';
+import Composer from '@/shared/components/Composer';
 import MessageRow from '@/modules/pipelines/components/MessageRow';
 import Row from '@/shared/components/Row';
 import StatusText from '@/shared/components/StatusText';
@@ -6,6 +6,7 @@ import Tool from '@/shared/components/Tool';
 import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, ROLE_DUTY } from '@/modules/pipelines/utils/labels';
 import { count } from '@/shared/utils/format';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
+import { toast } from '@heroui/react';
 import { X } from 'lucide-react';
 
 interface AgentPeekProps{
@@ -48,7 +49,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                 </div>
             </div>
             <div className='shrink-0 border-t border-line p-3'>
-                <Composer placeholder={`Message ${agent.name}…`} recipient={agent.name} />
+                <Composer placeholder={`Message ${agent.name}…`} onSend={() => toast(`Sent to ${agent.name}.`)} />
             </div>
         </aside>
     );
