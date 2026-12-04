@@ -9,4 +9,5 @@ export interface PaperTemplate{
     columns: 1 | 2;
     isDefault: boolean;
     description: string;
+    previews: string[];
 }

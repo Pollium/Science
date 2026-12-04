@@ -4,7 +4,6 @@ import FormBlock from '@/modules/pipelines/components/FormBlock';
 import ImportDrop from '@/modules/pipelines/components/ImportDrop';
 import SeedPapers from '@/modules/pipelines/components/SeedPapers';
 import Toggle from '@/modules/pipelines/components/Toggle';
-import { KIND_ICON } from '@/modules/pipelines/utils/labels';
 import { clusters } from '@/mock/clusters';
 import { gateways } from '@/mock/gateways';
 import { templates } from '@/mock/templates';
@@ -59,7 +58,7 @@ const NewPipelinePage = () => {
                 <div className='mx-auto w-full max-w-[60rem] px-4 sm:px-8'>
                     <FormBlock step={1} title='What should the fleet do?' note='Each kind starts a different pipeline of agents.'>
                         {KINDS.map((option) => (
-                            <Choice key={option.id} name='kind' value={option.id} isChecked={kind === option.id} onSelect={() => setKind(option.id)} icon={KIND_ICON[option.id]} title={option.title} detail={option.detail} />
+                            <Choice key={option.id} name='kind' value={option.id} isChecked={kind === option.id} onSelect={() => setKind(option.id)} title={option.title} detail={option.detail} />
                         ))}
                     </FormBlock>
 
@@ -86,7 +85,16 @@ const NewPipelinePage = () => {
                     <FormBlock step={3} title='Template' note={isRevision ? 'Detected from your sources. Change it to move the paper to another venue.' : 'arXiv by default. The writer follows its page limits and reference style.'}>
                         <div className='grid gap-2 sm:grid-cols-2'>
                             {templates.map((template) => (
-                                <Choice key={template.id} name='template' value={template.id} isChecked={templateId === template.id} onSelect={setTemplateId} title={template.name} detail={`${template.documentClass} · ${template.columns === 1 ? 'one column' : 'two columns'}`} />
+                                <Choice
+                                    key={template.id}
+                                    name='template'
+                                    value={template.id}
+                                    isChecked={templateId === template.id}
+                                    onSelect={setTemplateId}
+                                    title={template.name}
+                                    detail={`${template.venue} · ${template.columns === 1 ? 'one column' : 'two columns'}`}
+                                    aside={<img src={template.previews[0]} alt='' className='h-16 w-auto shrink-0 rounded-[3px] shadow-[0_0_0_1px_var(--line)]' />}
+                                />
                             ))}
                         </div>
                     </FormBlock>

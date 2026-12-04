@@ -23,13 +23,13 @@ const Dialog = ({ isOpen, onClose, label, width = 'max-w-[38rem]', children }: D
     if(!isOpen) return null;
 
     return (
-        <div className='fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-3 pt-[10vh] dark:bg-black/55' onMouseDown={onClose}>
+        <div className='fixed inset-0 z-50 flex items-start justify-center px-3 pt-[10vh]' onMouseDown={onClose}>
             <div
                 role='dialog'
                 aria-modal='true'
                 aria-label={label}
                 onMouseDown={(event) => event.stopPropagation()}
-                className={`animate-enter flex max-h-[80vh] w-full flex-col overflow-hidden rounded-xl border border-line bg-raised shadow-[0_24px_60px_rgba(0,0,0,0.22)] ${width}`}
+                className={`animate-enter flex max-h-[80vh] w-full flex-col overflow-hidden rounded-xl border border-line bg-raised/80 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-2xl backdrop-saturate-150 ${width}`}
             >
                 {children}
             </div>

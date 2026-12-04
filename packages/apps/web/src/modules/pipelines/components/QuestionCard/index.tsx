@@ -10,19 +10,19 @@ const verdictLabel = (question: CandidateQuestion): string => {
 };
 
 const VERDICT_TONE: Record<QuestionVerdict, string> = {
-    open: 'border-live/40 text-live',
-    answered: 'border-line text-muted',
-    partial: 'border-wait/40 text-wait'
+    open: 'text-live',
+    answered: 'text-muted',
+    partial: 'text-wait'
 };
 
 const QuestionCard = ({ question }: { question: CandidateQuestion }) => (
     <li className={`flex flex-col gap-2 rounded-lg border p-4 ${question.isChosen ? 'border-foreground/35 bg-band' : 'border-line'}`}>
         <div className='flex items-center gap-2'>
-            <span className={`inline-flex h-[22px] items-center rounded-full border px-2 text-[11.5px] ${VERDICT_TONE[question.verdict]}`}>{verdictLabel(question)}</span>
-            {question.isChosen ? <span className='text-[12px] font-medium text-foreground'>Chosen</span> : null}
+            <span className={`text-[12px] font-medium ${VERDICT_TONE[question.verdict]}`}>{verdictLabel(question)}</span>
+            {question.isChosen ? <span className='text-[12px] text-muted'>· Chosen</span> : null}
             <span className='ms-auto text-[12px] text-faint'>{question.papersRead} papers read</span>
         </div>
-        <p className='font-serif text-[15px] leading-[1.45] text-foreground'>{question.text}</p>
+        <p className='text-[14px] font-medium leading-[1.5] text-foreground'>{question.text}</p>
         <p className='text-[12.5px] leading-[1.5] text-muted'>{question.evidence}</p>
         <details className='group mt-1 rounded-md border border-line bg-panel'>
             <summary className='flex cursor-pointer list-none items-center gap-3 px-3 py-2 text-[12px] text-muted'>

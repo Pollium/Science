@@ -1,7 +1,6 @@
 import AgentGraph from '@/modules/pipelines/components/AgentGraph';
 import AgentPeek from '@/modules/pipelines/components/AgentPeek';
 import MessageRow from '@/modules/pipelines/components/MessageRow';
-import StatusDot from '@/shared/components/StatusDot';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
 import { useState } from 'react';
 
@@ -32,8 +31,8 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
                 {selected === undefined ? (
                     <>
                         <div className='flex h-11 shrink-0 items-center gap-2 border-b border-line px-4'>
-                            <span className='text-[13px] font-medium'>Live</span>
-                            {isLive ? <StatusDot tone='live' isPulsing /> : null}
+                            <span className='text-[13px] font-medium'>Messages</span>
+                            {isLive ? <span className='text-[12px] text-live'>Live</span> : null}
                             <span className='ms-auto text-[12px] text-faint'>Newest first</span>
                         </div>
                         <ul className='divide-y divide-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto'>

@@ -1,5 +1,3 @@
-import { CircleCheck, CircleDashed } from 'lucide-react';
-
 interface Gate{
     label: string;
     detail: string;
@@ -18,12 +16,12 @@ const GATES: Gate[] = [
 const GateList = () => (
     <ul className='flex flex-col'>
         {GATES.map((gate) => (
-            <li key={gate.label} className='flex items-start gap-2.5 border-b border-line px-4 py-2.5 last:border-b-0'>
-                {gate.isPassed ? <CircleCheck className='mt-px size-4 shrink-0 text-live' aria-label='Passed' /> : <CircleDashed className='mt-px size-4 shrink-0 text-faint' aria-label='Pending' />}
-                <span className='flex min-w-0 flex-col'>
+            <li key={gate.label} className='flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0'>
+                <span className='flex min-w-0 flex-1 flex-col'>
                     <span className='text-[13px] text-foreground'>{gate.label}</span>
                     <span className='text-[12px] text-muted'>{gate.detail}</span>
                 </span>
+                <span className={`shrink-0 text-[12px] ${gate.isPassed ? 'text-live' : 'text-wait'}`}>{gate.isPassed ? 'Passed' : 'Waiting'}</span>
             </li>
         ))}
     </ul>

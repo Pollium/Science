@@ -23,17 +23,17 @@ const PaperView = ({ draft, comments, templateName }: PaperViewProps) => {
         <div className='flex min-h-0 flex-1 flex-col overflow-y-auto bg-band xl:flex-row'>
             <div className='flex min-w-0 flex-1 justify-center px-3 py-6 sm:px-6'>
                 <article className='w-full max-w-[44rem] rounded-sm bg-paper px-6 py-10 text-ink shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_30px_rgba(0,0,0,0.06)] sm:px-14 sm:py-14'>
-                    <h1 className='text-balance text-center font-serif text-[22px] font-semibold leading-[1.25]'>{draft.title}</h1>
-                    <p className='mt-3 text-center font-serif text-[13px] italic text-ink/60'>{draft.authors}</p>
+                    <h1 className='text-balance text-center text-[22px] font-semibold leading-[1.25]'>{draft.title}</h1>
+                    <p className='mt-3 text-center text-[13px] italic text-ink/60'>{draft.authors}</p>
                     <section className='mx-auto mt-8 max-w-[34rem]'>
-                        <h2 className='text-center font-serif text-[13px] font-semibold'>Abstract</h2>
-                        <p className='mt-2 text-justify font-serif text-[13.5px] leading-[1.6] hyphens-auto'>{draft.abstract}</p>
+                        <h2 className='text-center text-[13px] font-semibold'>Abstract</h2>
+                        <p className='mt-2 text-justify text-[13.5px] leading-[1.6] hyphens-auto'>{draft.abstract}</p>
                     </section>
                     {draft.sections.map((section) => (
                         <section key={section.heading} className='mt-8'>
-                            <h2 className='font-serif text-[15px] font-semibold'>{section.heading}</h2>
+                            <h2 className='text-[15px] font-semibold'>{section.heading}</h2>
                             {section.paragraphs.map((paragraph) => (
-                                <p key={paragraph.id} onMouseEnter={() => setActiveAnchor(paragraph.id)} className={`mt-3 rounded-sm text-justify font-serif text-[14px] leading-[1.65] hyphens-auto transition-colors ${tone(paragraph.id)}`}>
+                                <p key={paragraph.id} onMouseEnter={() => setActiveAnchor(paragraph.id)} className={`mt-3 rounded-sm text-justify text-[14px] leading-[1.65] hyphens-auto transition-colors ${tone(paragraph.id)}`}>
                                     {paragraph.text}
                                 </p>
                             ))}
@@ -42,12 +42,12 @@ const PaperView = ({ draft, comments, templateName }: PaperViewProps) => {
                     {draft.figures.map((figure) => (
                         <figure key={figure.id} onMouseEnter={() => setActiveAnchor(figure.id)} className={`mt-8 rounded-sm transition-colors ${tone(figure.id)}`}>
                             <img src={`/figures/${figure.id}.svg`} alt='' className='mx-auto w-full max-w-[34rem]' />
-                            <figcaption className='mt-3 text-justify font-serif text-[12.5px] leading-[1.55]'>
+                            <figcaption className='mt-3 text-justify text-[12.5px] leading-[1.55]'>
                                 <span className='font-semibold'>{figure.label}.</span> {figure.caption}
                             </figcaption>
                         </figure>
                     ))}
-                    <p className='mt-10 text-center font-sans text-[11px] text-ink/40'>{templateName} · {count(draft.words)} words · {draft.pages} pages · built with latexmk</p>
+                    <p className='mt-10 text-center text-[11px] text-ink/40'>{templateName} · {count(draft.words)} words · {draft.pages} pages · built with latexmk</p>
                 </article>
             </div>
             <aside aria-label='Comments from the fleet' className='flex shrink-0 flex-col gap-3 px-3 pb-6 sm:px-6 xl:w-[22rem] xl:py-6 xl:ps-0'>

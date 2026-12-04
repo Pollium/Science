@@ -2,9 +2,8 @@ import Bar from '@/shared/components/Bar';
 import FleetPulse from '@/modules/home/components/FleetPulse';
 import PipelineRow from '@/modules/pipelines/components/PipelineRow';
 import ReviewRow from '@/modules/review/components/ReviewRow';
-import StartCard from '@/modules/home/components/StartCard';
+import Spotlight from '@/modules/home/components/Spotlight';
 import Stat from '@/shared/components/Stat';
-import { KIND_ICON } from '@/modules/pipelines/utils/labels';
 import { agents } from '@/mock/agents';
 import { clusters } from '@/mock/clusters';
 import { gateways } from '@/mock/gateways';
@@ -28,6 +27,7 @@ const HomePage = () => {
                 <h1 className='text-[13px] font-medium'>Home</h1>
             </Bar>
             <div className='min-h-0 flex-1 overflow-y-auto'>
+                <Spotlight />
                 <div className='grid grid-cols-2 border-b border-line lg:grid-cols-4'>
                     <Stat label='Pipelines' value={String(running.length)} detail={`${pipelines.length - running.length} finished this month`} />
                     <Stat label='Agents working' value={String(working)} detail={`of ${agents.length} across every fleet`} />
@@ -43,11 +43,6 @@ const HomePage = () => {
                         <section>
                             <h2 className='flex h-11 items-center gap-2 border-b border-line px-4 text-[13px] font-medium'>In progress <span className='font-normal text-faint'>{running.length}</span></h2>
                             {running.map((pipeline) => <PipelineRow key={pipeline.id} pipeline={pipeline} />)}
-                        </section>
-                        <section className='grid gap-3 border-b border-line p-4 sm:grid-cols-3 xl:border-b-0'>
-                            <StartCard to='/pipelines/new?kind=frontier' icon={KIND_ICON.frontier} title='Research an open question' detail='Give a few papers that describe the area. The fleet finds what nobody has answered yet.' />
-                            <StartCard to='/pipelines/new?kind=methods' icon={KIND_ICON.methods} title='Write a methods paper' detail='The fleet reproduces the published methods, then builds and benchmarks an alternative.' />
-                            <StartCard to='/pipelines/new?kind=revision' icon={KIND_ICON.revision} title='Improve a paper you wrote' detail='Import the .tex project. Every change comes back as a proposal you accept or reject.' />
                         </section>
                     </div>
                     <FleetPulse />

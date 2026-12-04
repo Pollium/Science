@@ -34,7 +34,6 @@ const ClustersPage = () => {
                     <Stat label='Workspaces' value={String(workspaces)} detail='Ubuntu containers running' />
                 </div>
                 <ul>{clusters.map((cluster) => <ClusterRow key={cluster.id} cluster={cluster} />)}</ul>
-                <p className='px-4 py-6 text-[12.5px] leading-[1.55] text-muted sm:px-6'>Each pipeline gets its own Ubuntu container on the machine you choose, with VS Code in the browser and root inside. The runner keeps the budget, the time limit and the network rules outside the container, where the agents cannot change them.</p>
             </div>
             <ConnectDialog isOpen={isConnecting} onClose={() => setParams({})} />
         </div>

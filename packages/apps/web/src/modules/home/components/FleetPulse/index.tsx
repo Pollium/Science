@@ -3,7 +3,6 @@ import { agents } from '@/mock/agents';
 import { liveMessages, messages } from '@/mock/messages';
 import { pipelineById } from '@/mock/pipelines';
 import { useReplay } from '@/shared/hooks/use-replay';
-import StatusDot from '@/shared/components/StatusDot';
 import { Link } from 'react-router-dom';
 
 const SHOWN = 6;
@@ -17,7 +16,7 @@ const FleetPulse = () => {
         <section className='flex min-h-0 flex-col'>
             <h2 className='flex h-11 shrink-0 items-center gap-2 border-b border-line px-4 text-[13px] font-medium'>
                 Across the fleet
-                <StatusDot tone='live' isPulsing />
+                <span className='text-[12px] font-normal text-live'>Live</span>
             </h2>
             <ul className='divide-y divide-line'>
                 {recent.map((message) => {
@@ -26,7 +25,6 @@ const FleetPulse = () => {
                     return (
                         <li key={message.id}>
                             <Link to={`/pipelines/${message.pipelineId}`} className='flex items-center gap-1.5 px-4 pt-3 text-[11.5px] text-faint hover:text-foreground'>
-                                <span className='size-2 rounded-[3px]' style={{ backgroundColor: pipeline?.color }} aria-hidden='true' />
                                 <span className='truncate'>{pipeline?.title}</span>
                             </Link>
                             <ul><MessageRow message={message} agents={agents} isFresh={live.some((entry) => entry.id === message.id)} /></ul>

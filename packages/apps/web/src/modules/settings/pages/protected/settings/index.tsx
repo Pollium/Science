@@ -2,7 +2,7 @@ import Bar from '@/shared/components/Bar';
 import Row from '@/shared/components/Row';
 import Section from '@/shared/components/Section';
 import Toggle from '@/modules/pipelines/components/Toggle';
-import { ChartSpline, PenLine, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useState } from 'react';
 
 const SettingsPage = () => {
@@ -20,16 +20,14 @@ const SettingsPage = () => {
                 <div className='mx-auto flex w-full max-w-[48rem] flex-col gap-8 px-4 py-6 sm:px-6'>
                     <Section title='Standards' note='What every paper is held to before it reaches you. The editor and the figure agent work against these files.'>
                         <div className='flex items-start gap-3 border-b border-line px-4 py-3.5'>
-                            <PenLine className='mt-0.5 size-4 shrink-0 text-muted' aria-hidden='true' />
                             <span className='flex min-w-0 flex-col gap-1'>
-                                <span className='text-[13px]'>Writing standard <span className='font-mono text-[11.5px] text-faint'>craft/writing.md</span></span>
+                                <span className='text-[13px]'>Writing standard <span className='text-faint'>craft/writing.md</span></span>
                                 <span className='text-[12.5px] leading-[1.5] text-muted'>Paragraphs carry one argument from what the reader knows to what is new. Lists, colons and semicolons appear only where the content is a list. prose_lint measures the mechanical tells on every build.</span>
                             </span>
                         </div>
                         <div className='flex items-start gap-3 px-4 py-3.5'>
-                            <ChartSpline className='mt-0.5 size-4 shrink-0 text-muted' aria-hidden='true' />
                             <span className='flex min-w-0 flex-col gap-1'>
-                                <span className='text-[13px]'>Figure standard <span className='font-mono text-[11.5px] text-faint'>craft/figures.md</span></span>
+                                <span className='text-[13px]'>Figure standard <span className='text-faint'>craft/figures.md</span></span>
                                 <span className='text-[12.5px] leading-[1.5] text-muted'>Figures are drawn from data in code at the venue's print width, with colour-blind safe palettes and every error bar declared. figkit check rejects the mechanical slop.</span>
                             </span>
                         </div>

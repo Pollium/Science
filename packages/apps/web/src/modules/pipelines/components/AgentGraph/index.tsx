@@ -13,7 +13,7 @@ interface AgentGraphProps{
 }
 
 const NODE_TYPES = { agent: AgentNode, lane: LaneNode };
-const FIT = { padding: 0.1 };
+const FIT = { padding: 0.1, maxZoom: 1 };
 const DOT_GAP = 20;
 
 const AgentGraph = ({ agents, lanes, messages, selectedId, onSelect }: AgentGraphProps) => (

@@ -1,18 +1,11 @@
 import { AgentRole, AgentStatus, MessageKind } from '@science/contracts/agents/domain';
 import { PipelineKind, PipelineStatus, StageId } from '@science/contracts/pipelines/domain';
-import { DotTone } from '@/shared/components/StatusDot';
-import { BookOpenText, Boxes, BrainCircuit, ChartScatter, ChartSpline, FileSearch, FlaskConical, Library, LucideIcon, PenLine, Quote, ScanSearch, Sparkles, Swords, Wrench } from 'lucide-react';
+import { StatusTone } from '@/shared/components/StatusText';
 
 export const KIND_LABEL: Record<PipelineKind, string> = {
     frontier: 'Frontier research',
     methods: 'Methods paper',
     revision: 'Revision'
-};
-
-export const KIND_ICON: Record<PipelineKind, LucideIcon> = {
-    frontier: Sparkles,
-    methods: Boxes,
-    revision: FileSearch
 };
 
 export const STATUS_LABEL: Record<PipelineStatus, string> = {
@@ -23,7 +16,7 @@ export const STATUS_LABEL: Record<PipelineStatus, string> = {
     done: 'Done'
 };
 
-export const STATUS_TONE: Record<PipelineStatus, DotTone> = {
+export const STATUS_TONE: Record<PipelineStatus, StatusTone> = {
     running: 'live',
     waiting: 'wait',
     review: 'wait',
@@ -69,21 +62,6 @@ export const ROLE_DUTY: Record<AgentRole, string> = {
     citations: 'Resolves every reference and checks it says what the sentence claims.'
 };
 
-export const ROLE_ICON: Record<AgentRole, LucideIcon> = {
-    lead: BrainCircuit,
-    surveyor: Library,
-    novelty: ScanSearch,
-    methodologist: BookOpenText,
-    environment: Wrench,
-    experimenter: FlaskConical,
-    analyst: ChartScatter,
-    figures: ChartSpline,
-    writer: PenLine,
-    editor: PenLine,
-    reviewer: Swords,
-    citations: Quote
-};
-
 export const AGENT_STATUS_LABEL: Record<AgentStatus, string> = {
     working: 'Working',
     waiting: 'Waiting',
@@ -93,12 +71,12 @@ export const AGENT_STATUS_LABEL: Record<AgentStatus, string> = {
     done: 'Done'
 };
 
-export const AGENT_STATUS_TONE: Record<AgentStatus, DotTone> = {
+export const AGENT_STATUS_TONE: Record<AgentStatus, StatusTone> = {
     working: 'live',
     waiting: 'wait',
     blocked: 'stop',
     idle: 'idle',
-    planned: 'idle',
+    planned: 'done',
     done: 'done'
 };
 

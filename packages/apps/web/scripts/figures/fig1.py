@@ -12,7 +12,8 @@ VENUE = "arxiv"
 SPAN = "full"
 HEIGHT_MM = 62.0
 DATA_PATH = Path(__file__).with_name("fig1_data.csv")
-OUTPUT_PATH = ROOT / "packages/apps/web/public/figures/fig1.svg"
+WEB_PATH = ROOT / "packages/apps/web/public/figures/fig1.svg"
+TEMPLATE_PATH = ROOT / "templates/sample/figures/fig1.pdf"
 
 CLASSIFIERS = ["PTM", "a-CNA", "CNA", "Joint"]
 COLOURS = {"PTM": "#0072B2", "a-CNA": "#009E73", "CNA": "#CC79A7", "Joint": "#000000"}
@@ -64,7 +65,8 @@ def main() -> None:
     issues = figkit.check(fig, VENUE, SPAN)
     if issues:
         raise figkit.FigureCheckError(issues)
-    fig.savefig(OUTPUT_PATH, transparent=True, metadata={"Date": None})
+    fig.savefig(WEB_PATH, transparent=True, metadata={"Date": None})
+    fig.savefig(TEMPLATE_PATH, metadata=figkit.PDF_METADATA)
 
 
 if __name__ == "__main__":

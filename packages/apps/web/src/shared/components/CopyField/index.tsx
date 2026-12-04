@@ -24,7 +24,7 @@ const CopyField = ({ value, label }: CopyFieldProps) => {
 
     return (
         <div className='flex items-start gap-2 rounded-lg border border-line bg-band p-3'>
-            <code aria-label={label} className='min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-[12px] leading-5 text-foreground'>{value}</code>
+            <code aria-label={label} className='min-w-0 flex-1 whitespace-pre-wrap break-all text-[12.5px] leading-5 text-foreground'>{value}</code>
             <button type='button' onClick={() => void copy()} aria-label={`Copy ${label}`} className='grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-foreground'>
                 {isCopied ? <Check className='size-[15px]' aria-hidden='true' /> : <Copy className='size-[15px]' aria-hidden='true' />}
             </button>

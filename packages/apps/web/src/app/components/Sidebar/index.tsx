@@ -1,4 +1,3 @@
-import DemoNotice from '@/app/components/DemoNotice';
 import SidebarEntry from '@/app/components/SidebarEntry';
 import ThemeMenu from '@/app/components/ThemeMenu';
 import { mainPlaces, resourcePlaces, settingsPlace } from '@/app/navigation/places';
@@ -19,9 +18,8 @@ const Sidebar = ({ onSearch }: SidebarProps) => {
     return (
         <aside className='hidden w-[236px] shrink-0 flex-col gap-4 px-2 pb-2 pt-2 lg:flex'>
             <div className='flex items-center gap-1'>
-                <span className='flex h-8 min-w-0 flex-1 items-center gap-2 px-1.5'>
-                    <img src='/favicon.svg' alt='' className='size-5 shrink-0 rounded-[5px]' />
-                    <span className='truncate text-[13px] font-medium'>Pollium</span>
+                <span className='flex h-8 min-w-0 flex-1 items-center gap-1.5 px-2'>
+                    <span className='truncate text-[13px] font-semibold'>Pollium</span>
                     <span className='text-[12px] text-faint'>Science</span>
                 </span>
                 <button type='button' aria-label='Search' title='⌘K' onClick={onSearch} className='grid size-7 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-foreground'>
@@ -57,8 +55,7 @@ const Sidebar = ({ onSearch }: SidebarProps) => {
                     {resourcePlaces.places.map((place) => <SidebarEntry key={place.to} place={place} />)}
                 </div>
 
-                <div className='mt-auto flex flex-col gap-2'>
-                    <DemoNotice />
+                <div className='mt-auto flex flex-col gap-px'>
                     <SidebarEntry place={settingsPlace} />
                 </div>
             </nav>

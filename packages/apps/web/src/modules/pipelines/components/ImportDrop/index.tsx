@@ -1,4 +1,3 @@
-import { FileArchive, FolderOpen } from 'lucide-react';
 import { ChangeEvent, DragEvent, useState } from 'react';
 
 interface Picked{
@@ -47,12 +46,10 @@ const ImportDrop = () => {
                 <span className='max-w-[26rem] text-[12.5px] leading-[1.5] text-muted'>Everything the paper builds from, the .tex sources, the .bib, figures and the data behind them. The fleet reads it in a fresh workspace and never touches your copy.</span>
                 <div className='flex flex-wrap justify-center gap-2'>
                     <label className='flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] hover:bg-hover'>
-                        <FolderOpen className='size-4 text-muted' aria-hidden='true' />
                         Choose a folder
                         <input type='file' className='sr-only' onChange={onPick} {...{ webkitdirectory: '' }} />
                     </label>
                     <label className='flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] hover:bg-hover'>
-                        <FileArchive className='size-4 text-muted' aria-hidden='true' />
                         Choose a .zip
                         <input type='file' accept='.zip' className='sr-only' onChange={onPick} />
                     </label>
@@ -64,9 +61,9 @@ const ImportDrop = () => {
                     {picked.tex.length === 0 ? (
                         <p className='mt-1 text-muted'>The archive is unpacked in the workspace, where the reader finds the main .tex file.</p>
                     ) : (
-                        <ul className='mt-2 flex flex-col gap-0.5 font-mono text-[11.5px] text-muted'>
+                        <ul className='mt-2 flex flex-col gap-0.5 text-[12px] text-muted'>
                             {picked.tex.slice(0, LISTED).map((path) => <li key={path}>{path}</li>)}
-                            <li className='font-sans text-faint'>{picked.tex.length > LISTED ? `${picked.tex.length - LISTED} more sources and ` : ''}{picked.others} other files</li>
+                            <li className='text-faint'>{picked.tex.length > LISTED ? `${picked.tex.length - LISTED} more sources and ` : ''}{picked.others} other files</li>
                         </ul>
                     )}
                 </div>

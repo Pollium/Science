@@ -1,8 +1,7 @@
-import AgentMark from '@/modules/pipelines/components/AgentMark';
 import Composer from '@/modules/pipelines/components/Composer';
 import MessageRow from '@/modules/pipelines/components/MessageRow';
 import Row from '@/shared/components/Row';
-import StatusDot from '@/shared/components/StatusDot';
+import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
 import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, ROLE_DUTY, ROLE_LABEL } from '@/modules/pipelines/utils/labels';
 import { count } from '@/shared/utils/format';
@@ -25,7 +24,6 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
     return (
         <aside aria-label={agent.name} className='flex min-h-0 flex-col bg-panel'>
             <div className='flex h-11 shrink-0 items-center gap-2 border-b border-line px-3'>
-                <AgentMark role={agent.role} size='sm' />
                 <span className='min-w-0 truncate text-[13px] font-medium'>{agent.name}</span>
                 <span className='ms-auto'><Tool icon={X} hint='Close' onPress={onClose} /></span>
             </div>
@@ -37,11 +35,10 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                 </div>
                 <div className='flex flex-col gap-0.5 px-4'>
                     <Row label='Status'>
-                        <StatusDot tone={AGENT_STATUS_TONE[agent.status]} isPulsing={agent.status === 'working'} />
-                        {AGENT_STATUS_LABEL[agent.status]}
+                        <StatusText tone={AGENT_STATUS_TONE[agent.status]}>{AGENT_STATUS_LABEL[agent.status]}</StatusText>
                     </Row>
                     <Row label='Doing now'><span className='leading-[1.45]'>{agent.task}</span></Row>
-                    <Row label='Model'><span className='font-mono text-[12px]'>{agent.model}</span></Row>
+                    <Row label='Model'>{agent.model}</Row>
                     <Row label='Tokens'>{count(agent.tokens)}</Row>
                     <Row label='Talks with'>{peers.length === 0 ? <span className='text-faint'>Nobody yet</span> : peers.map((id) => agents.find((peer) => peer.id === id)?.name).join(', ')}</Row>
                 </div>

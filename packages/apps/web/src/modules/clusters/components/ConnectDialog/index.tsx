@@ -2,7 +2,6 @@ import CopyField from '@/shared/components/CopyField';
 import Dialog from '@/shared/components/Dialog';
 import DialogHead from '@/shared/components/DialogHead';
 import OsTabs from '@/modules/clusters/components/OsTabs';
-import StatusDot from '@/shared/components/StatusDot';
 import { OS_STEPS, commandFor, detectOs } from '@/modules/clusters/utils/connect';
 import { ClusterOs } from '@science/contracts/clusters/domain';
 import { Spinner } from '@heroui/react';
@@ -42,10 +41,10 @@ const ConnectDialog = ({ isOpen, onClose }: ConnectDialogProps) => {
                     <p className='text-[12.5px] leading-[1.5] text-muted'>{OS_STEPS[os]}</p>
                 </div>
                 <div className='flex items-center gap-3 rounded-lg border border-line px-3 py-3'>
-                    {hasCalledIn ? <StatusDot tone='live' /> : <Spinner size='sm' />}
+                    {hasCalledIn ? null : <Spinner size='sm' />}
                     {hasCalledIn ? (
                         <span className='flex min-w-0 flex-col'>
-                            <span className='text-[13px] text-foreground'>lab-laptop called in</span>
+                            <span className='text-[13px] text-foreground'>lab-laptop <span className='text-live'>connected</span></span>
                             <span className='text-[12px] text-muted'>Ubuntu 24.04 · 16 cores · 32 GB · no GPU · Docker 29.5</span>
                         </span>
                     ) : (
@@ -59,7 +58,7 @@ const ConnectDialog = ({ isOpen, onClose }: ConnectDialogProps) => {
                     <summary className='cursor-pointer text-foreground'>Prefer Docker, or a shared cluster with Slurm?</summary>
                     <div className='mt-3 flex flex-col gap-2'>
                         <CopyField value={`docker run -d --name science-runner --restart unless-stopped -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/pollium/science-runner ${TOKEN}`} label='docker command' />
-                        <p className='leading-[1.5]'>On a cluster where you cannot run Docker, the runner submits each workspace as a Slurm job with Apptainer. Add <code className='font-mono text-[11.5px] text-foreground'>--scheduler slurm</code> to the command above.</p>
+                        <p className='leading-[1.5]'>On a cluster where you cannot run Docker, the runner submits each workspace as a Slurm job with Apptainer. Add <code className='text-foreground'>--scheduler slurm</code> to the command above.</p>
                     </div>
                 </details>
             </div>

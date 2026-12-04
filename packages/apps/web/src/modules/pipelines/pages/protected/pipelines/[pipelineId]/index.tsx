@@ -6,7 +6,7 @@ import LiteratureView from '@/modules/pipelines/components/LiteratureView';
 import PaperView from '@/modules/pipelines/components/PaperView';
 import PipelineHeader from '@/modules/pipelines/components/PipelineHeader';
 import ReviewTab from '@/modules/pipelines/components/ReviewTab';
-import StatusDot from '@/shared/components/StatusDot';
+import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
 import ViewTabs from '@/shared/components/ViewTabs';
 import WaitingBanner from '@/modules/pipelines/components/WaitingBanner';
@@ -67,20 +67,16 @@ const PipelinePage = () => {
         <div className='flex min-h-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden'>
             <Bar actions={(
                 <>
-                    <span className='me-2 hidden items-center gap-1.5 text-[12px] text-muted sm:flex'>
-                        <StatusDot tone={STATUS_TONE[pipeline.status]} isPulsing={pipeline.status === 'running'} />
-                        {STATUS_LABEL[pipeline.status]}
-                    </span>
+                    <span className='me-2 hidden text-[12px] sm:inline'><StatusText tone={STATUS_TONE[pipeline.status]}>{STATUS_LABEL[pipeline.status]}</StatusText></span>
                     <Tool icon={Pause} label='Pause' hint='Pause every agent and stop the containers' onPress={() => toast('Paused. The containers keep their files and resume where they stopped.')} />
                 </>
             )}>
-                <span className='size-2.5 shrink-0 rounded-[3px]' style={{ backgroundColor: pipeline.color }} aria-hidden='true' />
                 <Link to='/pipelines' className='text-[13px] text-muted hover:text-foreground'>Pipelines</Link>
                 <ChevronRight className='size-3.5 shrink-0 text-faint' aria-hidden='true' />
                 <h1 className='truncate text-[13px] font-medium'>{pipeline.title}</h1>
             </Bar>
             {waiting === undefined || tab === 'review' ? null : <WaitingBanner title={waiting.title} onOpen={() => open('review')} />}
-            {tab === 'fleet' || tab === 'literature' ? <PipelineHeader pipeline={pipeline} templateName={templateName} clusterName={cluster.name} /> : null}
+            {tab === 'fleet' || tab === 'literature' ? <PipelineHeader pipeline={pipeline} /> : null}
             <div className='flex h-10 shrink-0 items-center border-b border-line px-3 sm:px-4'>
                 <ViewTabs value={tab} options={options} onChange={open} />
             </div>
