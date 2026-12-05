@@ -39,4 +39,4 @@ RUN code-server --install-extension James-Yu.latex-workshop \
 
 EXPOSE 8443
 
-CMD ["code-server", "--bind-addr", "0.0.0.0:8443", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/workspace"]
+CMD ["code-server", "--bind-addr", "127.0.0.1:8443", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--disable-workspace-trust", "/workspace"]

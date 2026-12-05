@@ -34,15 +34,7 @@ services:
                 UID: ${WORKSPACE_UID:-1000}
                 GID: ${WORKSPACE_GID:-1000}
         image: science-workspace:dev
-        ports:
-            - "127.0.0.1:${WORKSPACE_PORT:-8443}:8443"
-        volumes:
-            - ./deploy/workspace/demo:/workspace
-        healthcheck:
-            test: ["CMD", "curl", "-fsS", "http://localhost:8443/healthz"]
-            interval: 5s
-            timeout: 3s
-            retries: 30
+        profiles: ["image"]
 
 volumes:
     postgres:
