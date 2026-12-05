@@ -1,8 +1,10 @@
 import Bar from '@/shared/components/Bar';
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import Empty from '@/shared/components/Empty';
+import ChatOmnibar from '@/modules/chats/components/ChatOmnibar';
 import LeadMessage from '@/modules/chats/components/LeadMessage';
 import ResearcherMessage from '@/modules/chats/components/ResearcherMessage';
+import { INTENTS, MODEL_COMMAND, intentOf } from '@/modules/chats/utils/intents';
 import { chooseModel, draftOf, retry, sendTurn } from '@/modules/chats/utils/lead';
 import { gateways } from '@/mock/gateways';
 import { chatFilesOf } from '@/shared/utils/files';
@@ -24,17 +26,17 @@ const ChatPage = () => {
 
     if(chat === undefined) return <Empty>This conversation does not exist in this browser.</Empty>;
 
-    const isBusy = last?.role === 'lead' && (last.state === 'searching' || last.state === 'writing');
+    const isBusy = last?.role === 'lead' && (last.state === 'working' || last.state === 'writing');
     const drafting = chat.turns.filter((turn) => turn.role === 'lead' && turn.state === 'done' && draftOf(turn.text) !== null).at(-1);
 
-    const send = async (turn: ComposerTurn) => sendTurn(chat.id, { text: turn.text, files: await chatFilesOf(turn.files) });
+    const send = async (turn: ComposerTurn) => sendTurn(chat.id, { text: turn.text, files: await chatFilesOf(turn.files), intent: intentOf(turn.intent) });
 
     return (
         <div className='flex min-h-0 flex-1 flex-col'>
-            <Bar actions={chat.draft === null ? null : (
+            <Bar center={<ChatOmnibar />} actions={chat.draft === null ? null : (
                 <Link to={`/pipelines/new?chat=${chat.id}`} className='flex h-7 items-center rounded-full bg-foreground px-3 text-[12.5px] font-medium text-panel transition-opacity hover:opacity-90'>Start pipeline</Link>
             )}>
-                <h1 className='truncate text-[13px] font-medium'>{chat.title}</h1>
+                <h1 className='sr-only'>{chat.title}</h1>
             </Bar>
             <div ref={scroller} className='min-h-0 flex-1 overflow-y-auto'>
                 <ol className='mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-6 pt-8'>
@@ -48,7 +50,8 @@ const ChatPage = () => {
                     placeholder='Reply to the lead'
                     isBusy={isBusy}
                     isFocused
-                    choice={{ label: 'Model', value: chat.model, options: gateways[0].models, labelOf: modelLabel, onChange: (model) => chooseModel(chat.id, model) }}
+                    intents={INTENTS}
+                    choice={{ label: 'Model', value: chat.model, options: gateways[0].models, labelOf: modelLabel, command: MODEL_COMMAND, onChange: (model) => chooseModel(chat.id, model) }}
                     onSend={(turn) => void send(turn)}
                 />
             </div>

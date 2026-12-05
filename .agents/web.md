@@ -19,7 +19,11 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   Collapsing the sidebar (`app/navigation/sidebar`, kept in `science.sidebar`) animates its width to
   zero, and anything that measures its box, like the fleet graph, refits on resize.
 - The sidebar works as Pollium's does. Inside `/chats` it lists the conversations under a link back and
-  a new chat. Inside `/pipelines/:id` the app's places give way to the
+  a new chat. Each row (`chats/components/ChatLink`) shows a ⋮ menu on hover and always on the open
+  chat, with Rename and Delete, and a double click renames it in place. Deleting asks first through
+  `shared/components/ConfirmDialog`. The chat pages put Pollium's conversation search in the centre of
+  the header (`ChatOmnibar` in the `center` slot of `Bar`), a pill with the chat's title that opens a
+  filtered list of every chat. Inside `/pipelines/:id` the app's places give way to the
   pipeline's own sections (`PipelinePanel`, built from `sectionsOf` in `pipelines/utils/tabs.ts`), under
   a link back to every pipeline. Both panels share one grid cell and cross-fade, so the incoming panel
   waits for the outgoing one to leave. A section is `?tab=` on the pipeline's url, and phones get the
@@ -115,8 +119,15 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   blue for each mode), a 2px line over a 10% wash, hairline gridlines, a crosshair and tooltip on
   hover and a screen-reader table. A metric with nothing to plot shows a faint wave and "No data".
 - Sending from Home opens a chat (`modules/chats`, `/chats/:id`), Pollium's chat aimed at starting a
-  pipeline. Each reply first asks a small model for one search query, reads the Brave results and then
-  streams the lead's answer with those results in its prompt, so it cites only what it found. When the
+  pipeline. The lead works in a loop of tool calls through the gateway (`chats/utils/tools.ts`). It
+  searches the literature through Brave, reads the researcher's pipelines, machines and templates from
+  the same lookups the pages use, and answers once it has what it needs, citing only what a search
+  returned. Every call lands in the turn's `work` (`WorkStep` in `contracts/chats`) and shows as
+  Pollium's work trace, a line that names what is running with a step count and the seconds, folding
+  into a summary such as "Worked through 6 steps · Ran 3 searches, Checked your machines" that opens on
+  a timeline with each search's sources. The gateway does not return the model's reasoning, so the
+  trace shows only real calls and the text the model wrote between them, and "Thinking" only while a
+  request is in flight. Chats stored before `work` existed load with their one search as a step. When the
   plan is clear the lead ends a reply with a fenced `pipeline` block (`PipelineDraft` in
   `contracts/chats`), which the page hides and turns into a card. Starting the pipeline opens
   `/pipelines/new?chat=` filled from that draft, and the whole conversation, its files and its sources
@@ -127,7 +138,11 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   turns a malformed chunk into `null` instead of an exception.
 - `shared/components/Composer` is Pollium's composer, a tinted field that grows, an attach button, an
   optional pill (`choice`) for the model or the recipient and a send button that appears with text. It
-  is the only text box that talks to an agent.
+  is the only text box that talks to an agent. Given `intents`, it takes Pollium's slash commands. A
+  `/` opens a picker of the pipeline kinds and, when the choice carries a `command`, "Choose the
+  model", which lists the models in the same picker. The + becomes a menu with Add files and the kinds,
+  and a chosen kind sits in the field as a token that Backspace removes. The turn carries the kind as
+  `intent`, and the lead's prompt steers toward that kind of pipeline (`INTENT_PROMPT`).
 
 - A review shows what is being approved before asking. The paper is drawn from its draft, a question
   from the chosen candidate, a figure from its SVG. The researcher signs off each claim, and the

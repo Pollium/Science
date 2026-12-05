@@ -1,5 +1,5 @@
 import ProposalCard from '@/modules/chats/components/ProposalCard';
-import SearchTrace from '@/modules/chats/components/SearchTrace';
+import WorkTrace from '@/modules/chats/components/WorkTrace';
 import Shimmer from '@/shared/components/Shimmer';
 import { proseOf } from '@/modules/chats/utils/lead';
 import { Chat, ChatTurn, PipelineDraft } from '@science/contracts/chats/domain';
@@ -16,9 +16,7 @@ const LeadMessage = ({ chat, turn, draft, onRetry }: LeadMessageProps) => {
 
     return (
         <li className='flex flex-col gap-3'>
-            {turn.state === 'searching' ? <Shimmer>Searching the literature</Shimmer> : null}
-            {turn.search === null || turn.search.sources.length === 0 ? null : <SearchTrace search={turn.search} />}
-            {turn.state === 'writing' && paragraphs.length === 0 ? <Shimmer>Thinking</Shimmer> : null}
+            {turn.work.length === 0 && turn.state !== 'working' ? null : <WorkTrace work={turn.work} isLive={turn.state === 'working'} startedAt={turn.at} />}
             {paragraphs.length === 0 ? null : (
                 <div className='flex flex-col gap-3 text-[15px] leading-relaxed text-foreground'>
                     {paragraphs.map((paragraph, index) => <p key={index} className='whitespace-pre-line break-words'>{paragraph}</p>)}

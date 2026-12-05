@@ -1,4 +1,5 @@
 import Bar from '@/shared/components/Bar';
+import ChatOmnibar from '@/modules/chats/components/ChatOmnibar';
 import NewChat from '@/modules/chats/components/NewChat';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -9,7 +10,7 @@ const ChatsPage = () => {
 
     return (
         <div className='flex min-h-0 flex-1 flex-col'>
-            <Bar />
+            <Bar center={<ChatOmnibar />} />
             <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
                 <div className='mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-10 px-4 py-10 sm:px-6 lg:pb-[12vh]'>
                     <NewChat />

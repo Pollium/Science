@@ -2,7 +2,13 @@ import { PipelineKind } from '../pipelines/domain';
 
 export type ChatRole = 'researcher' | 'lead';
 
-export type TurnState = 'searching' | 'writing' | 'done' | 'failed';
+export type TurnState = 'working' | 'writing' | 'done' | 'failed';
+
+export type ChatIntent = PipelineKind;
+
+export type ChatTool = 'literature_search' | 'pipelines_list' | 'pipeline_read' | 'clusters_list' | 'templates_list';
+
+export type ToolState = 'running' | 'done' | 'failed';
 
 export interface ChatFile{
     name: string;
@@ -15,17 +21,25 @@ export interface ChatSource{
     title: string;
 }
 
-export interface ChatSearch{
-    query: string;
+export interface ToolActivity{
+    id: string;
+    tool: ChatTool;
+    subject: string;
+    state: ToolState;
     sources: ChatSource[];
 }
+
+export type WorkStep =
+    | { kind: 'note'; text: string }
+    | { kind: 'tools'; activities: ToolActivity[] };
 
 export interface ChatTurn{
     id: string;
     role: ChatRole;
     text: string;
     files: ChatFile[];
-    search: ChatSearch | null;
+    intent: ChatIntent | null;
+    work: WorkStep[];
     state: TurnState;
     at: string;
 }

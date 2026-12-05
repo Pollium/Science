@@ -9,6 +9,7 @@ import { gateways } from '@/mock/gateways';
 import { templates } from '@/mock/templates';
 import { toast } from '@heroui/react';
 import { useChat } from '@/modules/chats/hooks/use-chats';
+import { sourcesOf } from '@/modules/chats/utils/lead';
 import { PipelineKind } from '@science/contracts/pipelines/domain';
 import { ChevronRight, Rocket } from 'lucide-react';
 import { FormEvent, useState } from 'react';
@@ -35,7 +36,7 @@ const NewPipelinePage = () => {
     const [area, setArea] = useState(draft === null ? '' : `${draft.area} ${draft.question}`);
     const [seeds, setSeeds] = useState<string[]>(draft?.seeds ?? SEED_EXAMPLE);
     const files = chat?.turns.flatMap((turn) => turn.files) ?? [];
-    const sources = chat?.turns.flatMap((turn) => turn.search?.sources ?? []) ?? [];
+    const sources = chat === undefined ? [] : sourcesOf(chat);
     const [templateId, setTemplateId] = useState('arxiv');
     const [clusterId, setClusterId] = useState('hpc-lab');
     const [budget, setBudget] = useState('400');

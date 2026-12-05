@@ -1,4 +1,5 @@
 import SidebarPanel from '@/app/components/SidebarPanel';
+import ChatLink from '@/modules/chats/components/ChatLink';
 import { ArrowLeft, SquarePen } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { useChats } from '@/modules/chats/hooks/use-chats';
@@ -22,11 +23,7 @@ const ChatsPanel = ({ isActive }: { isActive: boolean }) => {
             </div>
             <div className='flex min-h-0 flex-col gap-px'>
                 <span className='flex h-7 items-center px-2 text-[12px] font-medium text-muted'>Recent</span>
-                {chats.length === 0 ? <p className='px-2 text-[12.5px] leading-snug text-muted'>Your chats will show up here.</p> : chats.map((chat) => (
-                    <NavLink key={chat.id} to={`/chats/${chat.id}`} className={({ isActive: isCurrent }) => `${ROW} ${isCurrent ? 'bg-pressed font-medium text-foreground' : 'text-foreground/80 hover:bg-hover'}`}>
-                        <span className='truncate'>{chat.title}</span>
-                    </NavLink>
-                ))}
+                {chats.length === 0 ? <p className='px-2 text-[12.5px] leading-snug text-muted'>Your chats will show up here.</p> : chats.map((chat) => <ChatLink key={chat.id} chat={chat} />)}
             </div>
         </SidebarPanel>
     );

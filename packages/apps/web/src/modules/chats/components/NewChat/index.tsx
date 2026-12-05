@@ -2,6 +2,7 @@ import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import { chatFilesOf } from '@/shared/utils/files';
 import { gateways, roleModels } from '@/mock/gateways';
 import { modelLabel } from '@/shared/utils/models';
+import { INTENTS, MODEL_COMMAND, intentOf } from '@/modules/chats/utils/intents';
 import { startChat } from '@/modules/chats/utils/lead';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +13,7 @@ const NewChat = () => {
     const [model, setModel] = useState(roleModels.find((entry) => entry.role === 'lead')?.model ?? gateway.models[0]);
 
     const start = async (turn: ComposerTurn) => {
-        const id = startChat({ text: turn.text, files: await chatFilesOf(turn.files) }, model);
+        const id = startChat({ text: turn.text, files: await chatFilesOf(turn.files), intent: intentOf(turn.intent) }, model);
         void navigate(`/chats/${id}`);
     };
 
@@ -22,7 +23,8 @@ const NewChat = () => {
             <Composer
                 placeholder='Describe an idea or attach your papers'
                 isFocused
-                choice={{ label: 'Model', value: model, options: gateway.models, labelOf: modelLabel, onChange: setModel }}
+                intents={INTENTS}
+                choice={{ label: 'Model', value: model, options: gateway.models, labelOf: modelLabel, command: MODEL_COMMAND, onChange: setModel }}
                 onSend={(turn) => void start(turn)}
             />
         </div>

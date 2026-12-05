@@ -1,3 +1,4 @@
+import { sourcesOf } from '@/modules/chats/utils/lead';
 import { KIND_LABEL } from '@/modules/pipelines/utils/labels';
 import { Chat, PipelineDraft } from '@science/contracts/chats/domain';
 import { Link } from 'react-router-dom';
@@ -11,7 +12,7 @@ const countOf = (value: number, one: string, many: string): string => `${value} 
 
 const ProposalCard = ({ chat, draft }: ProposalCardProps) => {
     const files = chat.turns.flatMap((turn) => turn.files).length;
-    const sources = chat.turns.flatMap((turn) => turn.search?.sources ?? []).length;
+    const sources = sourcesOf(chat).length;
     const carried = [countOf(chat.turns.length, 'message', 'messages'), files === 0 ? '' : countOf(files, 'file', 'files'), sources === 0 ? '' : countOf(sources, 'source', 'sources')].filter((part) => part !== '');
 
     return (

@@ -477,3 +477,27 @@ body {
         animation: grain-drift 14s ease-in-out infinite alternate;
     }
 }
+
+.reveal {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+        opacity 150ms var(--ease-emphasized),
+        visibility 150ms allow-discrete;
+}
+
+.group:hover .reveal,
+.group:focus-within .reveal,
+.reveal[data-revealed="true"],
+.reveal:has([aria-expanded="true"]) {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal {
+        transition: none;
+    }
+}
