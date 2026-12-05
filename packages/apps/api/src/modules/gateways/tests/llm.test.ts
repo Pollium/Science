@@ -59,6 +59,7 @@ describe('llm', () => {
         const sent = JSON.parse(String(fake.mock.calls[0][1]?.body));
 
         expect(answer.text).toBe('Phonons.');
+        expect(answer.usage).toEqual({ tokens: 1_000, costUsd: 0.012 });
         expect(sent.stream_options).toEqual({ include_usage: true });
         expect(await ledgerOf(labId)).toEqual(expect.arrayContaining([
             { metric: 'requests', amount: 1, pipelineId: PIPELINE_ID, gatewayId: gateway.id },

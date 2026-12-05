@@ -25,9 +25,15 @@ export interface ToolSpec{
     function: { name: string; description: string; parameters: object };
 }
 
+export interface Spent{
+    tokens: number;
+    costUsd: number;
+}
+
 export interface Answer{
     text: string;
     calls: ToolCall[];
+    usage: Spent;
 }
 
 export interface Grounded{
@@ -70,7 +76,9 @@ interface Chunk{
     usage?: Usage | null;
 }
 
-interface Streamed extends Answer{
+interface Streamed{
+    text: string;
+    calls: ToolCall[];
     usage: Usage | null;
 }
 
@@ -163,11 +171,12 @@ export class Llm{
         if(!response.ok || response.body === null) throw new GatewayError(`The gateway answered ${response.status}`);
         const { text, calls, usage } = await read(response.body, onText);
         const tokens = usage === null ? 0 : usage.prompt_tokens + usage.completion_tokens;
-        await this.#record(pipelineId, [['requests', 1], ['tokens', tokens], ['spend', usage?.cost ?? 0]]);
+        const costUsd = usage?.cost ?? 0;
+        await this.#record(pipelineId, [['requests', 1], ['tokens', tokens], ['spend', costUsd]]);
         const made = calls.filter((call) => call.id !== '' && call.function.name !== '');
         if(text === '' && made.length === 0) throw new GatewayError('The gateway sent an empty answer');
 
-        return { text, calls: made };
+        return { text, calls: made, usage: { tokens, costUsd } };
     }
 
     async search(query: string, signal?: AbortSignal, pipelineId?: string): Promise<Grounded[]>{
