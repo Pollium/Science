@@ -1,8 +1,8 @@
 import { everyPlace } from '@/app/navigation/places';
-import { chatOf } from '@/modules/chats/utils/store';
 import { parsed } from '@/shared/utils/json';
 import { sectionLabel, tabOf } from '@/modules/pipelines/utils/tabs';
 import { prefetch } from '@pollium/readable-react/query/useQuery';
+import { chatRoutes } from '@science/contracts/chats/routes';
 import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import typia from 'typia';
 import { useSyncExternalStore } from 'react';
@@ -38,9 +38,9 @@ const recentOf = async (pathname: string, search: string): Promise<Recent | null
         return pipeline === null ? null : { to: `${pathname}${search}`, section: sectionLabel(tabOf(search)), name: pipeline.title };
     }
     if(root === 'chats' && id !== ''){
-        const chat = chatOf(id);
+        const chat = await prefetch(chatRoutes.read, { path: { id } });
 
-        return chat === undefined ? null : { to: pathname, section: 'Chats', name: chat.title };
+        return chat === null ? null : { to: pathname, section: 'Chats', name: chat.title };
     }
     const place = everyPlace.find((entry) => entry.to === pathname);
 
