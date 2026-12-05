@@ -1,14 +1,23 @@
+import { handoffUrl, isOmniSignIn } from '@/modules/auth/utils/omni';
 import { session } from '@pollium/readable-react/session/session';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { labRoutes } from '@science/contracts/labs/routes';
 import { ArrowRight } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 
 const DEV_RESEARCHER = { email: 'researcher@science.local', name: 'Researcher' };
+const HINT = isOmniSignIn ? 'You sign in with the account you use across Pollium.' : 'In development this opens a sample lab.';
 
 const SignIn = () => {
     const signIn = useMutation(labRoutes.signIn);
+    const [params] = useSearchParams();
 
     const start = async () => {
+        if(isOmniSignIn){
+            window.location.assign(await handoffUrl(params.get('next')));
+
+            return;
+        }
         const { token } = await signIn.run({ body: DEV_RESEARCHER });
         session.start(token);
     };
@@ -25,7 +34,7 @@ const SignIn = () => {
                     Continue with Pollium
                     <ArrowRight className='size-4' aria-hidden='true' />
                 </button>
-                <p className='text-[12px] text-faint'>{signIn.error === null ? 'In development this opens a sample lab.' : 'The api did not answer. Start it with pnpm dev.'}</p>
+                <p className='text-[12px] text-faint'>{signIn.error === undefined ? HINT :'The api did not answer. Start it with pnpm dev.'}</p>
             </div>
         </main>
     );

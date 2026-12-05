@@ -17,6 +17,9 @@ export const appCopy: AppCopy = {
         'Server::Internal': 'Something went wrong on our side. Try again in a moment.',
         'Lab::NoLab': 'Your account is not in a lab yet.',
         'Lab::SignInClosed': 'Sign in through Pollium.',
+        'Iam::MissingRole': 'Your Pollium account does not have access to Science yet.',
+        'Iam::DirectoryUnavailable': 'Pollium could not confirm your account. Try again in a moment.',
+        'OAuth::InvalidHandoffCode': 'That sign-in expired before it finished. Try again.',
         'Template::NotFound': 'That template is not in the catalogue.'
     }
 };
