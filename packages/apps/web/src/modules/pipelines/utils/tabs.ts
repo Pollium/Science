@@ -1,12 +1,13 @@
-import { agentsOf } from '@/mock/agents';
-import { foundFor } from '@/mock/literature';
-import { reviewsOf } from '@/mock/reviews';
-import { terminalsOf } from '@/mock/terminals';
-import { isOpen } from '@/modules/terminals/utils/labels';
-import { Pipeline } from '@science/contracts/pipelines/domain';
 import { BookOpen, ClipboardCheck, CodeXml, FileText, LucideIcon, Network, SquareTerminal } from 'lucide-react';
 
 export type PipelineTab = 'fleet' | 'workspace' | 'terminals' | 'paper' | 'literature' | 'review';
+
+export interface SectionCounts{
+    agents: number;
+    terminals: number;
+    papers: number;
+    waiting: number;
+}
 
 export interface PipelineSection{
     id: PipelineTab;
@@ -15,9 +16,23 @@ export interface PipelineSection{
     count: number;
 }
 
-const TABS: PipelineTab[] = ['fleet', 'workspace', 'terminals', 'paper', 'literature', 'review'];
+interface SectionMeta{
+    id: PipelineTab;
+    label: string;
+    icon: LucideIcon;
+    counted: keyof SectionCounts | null;
+}
 
-export const isPipelineTab = (value: string | null): value is PipelineTab => TABS.some((tab) => tab === value);
+const SECTIONS: SectionMeta[] = [
+    { id: 'fleet', label: 'Fleet', icon: Network, counted: 'agents' },
+    { id: 'workspace', label: 'Workspace', icon: CodeXml, counted: null },
+    { id: 'terminals', label: 'Terminals', icon: SquareTerminal, counted: 'terminals' },
+    { id: 'paper', label: 'Paper', icon: FileText, counted: null },
+    { id: 'literature', label: 'Literature', icon: BookOpen, counted: 'papers' },
+    { id: 'review', label: 'Review', icon: ClipboardCheck, counted: 'waiting' }
+];
+
+export const isPipelineTab = (value: string | null): value is PipelineTab => SECTIONS.some((section) => section.id === value);
 
 export const tabOf = (search: string): PipelineTab => {
     const requested = new URLSearchParams(search).get('tab');
@@ -27,11 +42,6 @@ export const tabOf = (search: string): PipelineTab => {
 
 export const tabLink = (pipelineId: string, tab: PipelineTab): string => tab === 'fleet' ? `/pipelines/${pipelineId}` : `/pipelines/${pipelineId}?tab=${tab}`;
 
-export const sectionsOf = (pipeline: Pipeline): PipelineSection[] => [
-    { id: 'fleet', label: 'Fleet', icon: Network, count: agentsOf(pipeline.id).length },
-    { id: 'workspace', label: 'Workspace', icon: CodeXml, count: 0 },
-    { id: 'terminals', label: 'Terminals', icon: SquareTerminal, count: terminalsOf(pipeline.id).filter(isOpen).length },
-    { id: 'paper', label: 'Paper', icon: FileText, count: 0 },
-    { id: 'literature', label: 'Literature', icon: BookOpen, count: pipeline.seedIds.length + foundFor(pipeline.id).length },
-    { id: 'review', label: 'Review', icon: ClipboardCheck, count: reviewsOf(pipeline.id).filter((item) => item.state === 'waiting').length }
-];
+export const sectionLabel = (tab: PipelineTab): string => SECTIONS.find((section) => section.id === tab)?.label ?? tab;
+
+export const sectionsOf = (counts: SectionCounts): PipelineSection[] => SECTIONS.map(({ id, label, icon, counted }) => ({ id, label, icon, count: counted === null ? 0 : counts[counted] }));

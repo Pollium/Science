@@ -2,6 +2,7 @@ import CommandMenu from '@/app/components/CommandMenu';
 import Sidebar from '@/app/components/Sidebar';
 import { everyPlace, mainPlaces, newPipelinePlace } from '@/app/navigation/places';
 import { visit } from '@/app/navigation/recents';
+import { useLabLive } from '@/app/navigation/use-lab-live';
 import { useSidebarCollapsed } from '@/app/navigation/sidebar';
 import { Toast } from '@heroui/react';
 import { Plus, Search } from 'lucide-react';
@@ -19,6 +20,7 @@ const ScienceLayout = () => {
     const [isSearching, setSearching] = useState(false);
     const isCollapsed = useSidebarCollapsed();
     const chord = useRef(0);
+    useLabLive();
 
     const onKey = useEffectEvent((event: KeyboardEvent) => {
         if((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k'){
@@ -42,7 +44,7 @@ const ScienceLayout = () => {
     });
 
     useEffect(() => {
-        visit(pathname, search);
+        void visit(pathname, search);
     }, [pathname, search]);
 
     useEffect(() => {

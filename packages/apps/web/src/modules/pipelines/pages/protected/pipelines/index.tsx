@@ -2,9 +2,10 @@ import Bar from '@/shared/components/Bar';
 import Group from '@/shared/components/Group';
 import PipelineRow from '@/modules/pipelines/components/PipelineRow';
 import ViewTabs from '@/shared/components/ViewTabs';
-import { pipelines } from '@/mock/pipelines';
 import { StatusTone } from '@/shared/components/StatusText';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { PipelineStatus } from '@science/contracts/pipelines/domain';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { Plus, Workflow } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -31,6 +32,7 @@ const VIEW_GROUPS: Record<View, string[]> = {
 
 const PipelinesPage = () => {
     const [view, setView] = useState<View>('all');
+    const pipelines = useQuery(pipelineRoutes.list).data ?? [];
     const groups = GROUPS.filter((group) => VIEW_GROUPS[view].includes(group.title));
 
     return (

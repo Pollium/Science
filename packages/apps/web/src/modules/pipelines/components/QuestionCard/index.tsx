@@ -25,7 +25,7 @@ const QuestionCard = ({ question }: { question: CandidateQuestion }) => (
                 </span>
                 <ChevronDown className='ms-auto size-4 shrink-0 text-faint transition-transform group-open:rotate-180' aria-hidden='true' />
             </summary>
-            <div className='px-5 pb-5'><Dossier dossier={question.dossier} /></div>
+            <div className='px-5 pb-5'><Dossier pipelineId={question.pipelineId} dossier={question.dossier} /></div>
         </details>
     </article>
 );

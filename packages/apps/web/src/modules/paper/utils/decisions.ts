@@ -1,8 +1,6 @@
-import { CommentAuthor } from '@science/contracts/reviews/domain';
+import { CommentAuthor, CommentDecision } from '@science/contracts/reviews/domain';
 
-export type Decision = 'open' | 'applied' | 'approved' | 'dismissed';
-
-export const DECISION_LABEL: Record<Decision, string> = {
+export const DECISION_LABEL: Record<CommentDecision, string> = {
     open: '',
     applied: 'Applied',
     approved: 'Approved',

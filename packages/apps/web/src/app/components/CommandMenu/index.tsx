@@ -1,8 +1,9 @@
 import Dialog from '@/shared/components/Dialog';
 import Keys from '@/shared/components/Keys';
 import { everyPlace } from '@/app/navigation/places';
-import { pipelines } from '@/mock/pipelines';
 import { ScrollShadow } from '@heroui/react';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { Boxes, FileUp, LucideIcon, Search, Server, Sparkles, Workflow } from 'lucide-react';
 import { KeyboardEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -33,6 +34,7 @@ const CommandMenu = ({ isOpen, onClose }: CommandMenuProps) => {
     const navigate = useNavigate();
     const [text, setText] = useState('');
     const [active, setActive] = useState(0);
+    const pipelines = useQuery(pipelineRoutes.list).data ?? [];
     const needle = text.trim().toLowerCase();
 
     const every: Command[] = [

@@ -3,8 +3,8 @@ import FileTree from '@/modules/paper/components/FileTree';
 import Lazo from '@/modules/paper/components/Lazo';
 import PdfPreview from '@/modules/paper/components/PdfPreview';
 import SourceEditor from '@/modules/paper/components/SourceEditor';
+import { useCommentDecision } from '@/modules/paper/hooks/use-comment-decision';
 import { useMargin } from '@/modules/paper/hooks/use-margin';
-import { Decision } from '@/modules/paper/utils/decisions';
 import { languageOf, monaco } from '@/modules/paper/utils/monaco';
 import { Proposal, ProposalStatus, Target, targetOf } from '@/modules/paper/utils/proposal';
 import { Remarks } from '@/modules/paper/utils/remarks';
@@ -119,7 +119,6 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [isAuto, setAuto] = useState(() => stored(AUTO_KEY) !== BY_HAND);
     const [isTreeOpen, setTreeOpen] = useState(() => window.matchMedia(WIDE).matches);
     const [activeId, setActiveId] = useState<string | null>(null);
-    const [decisions, setDecisions] = useState<Record<string, Decision>>({});
     const [target, setTarget] = useState<Target | null>(null);
     const [isWriting, setWriting] = useState(false);
     const [writerModel, setWriterModel] = useState(WRITER_MODEL);
@@ -141,13 +140,13 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
 
     const here = comments.filter((comment) => comment.file === openPath && comment.from > 0);
     const pinned = previewPath === null ? [] : comments.filter((comment) => comment.file === previewPath);
-    const decisionOf = (id: string): Decision => decisions[id] ?? 'open';
-    const openIds = comments.filter((comment) => decisionOf(comment.id) === 'open').map((comment) => comment.id);
-    const hiddenKey = comments.filter((comment) => decisionOf(comment.id) !== 'open').map((comment) => comment.id).join(',');
+    const decide = useCommentDecision(pipelineId);
+    const openIds = comments.filter((comment) => comment.decision === 'open').map((comment) => comment.id);
+    const hiddenKey = comments.filter((comment) => comment.decision !== 'open').map((comment) => comment.id).join(',');
     const errors = result?.errors ?? [];
     const errorKey = errors.filter((error) => error.file === openPath).map((error) => error.line).join(',');
     const counts = new Map<string, number>();
-    for(const comment of comments.filter((entry) => decisionOf(entry.id) === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
+    for(const comment of comments.filter((entry) => entry.decision === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
     const tree = useMemo(() => treeOf(files), [files]);
     const gateway = gateways[0];
 
@@ -312,8 +311,6 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         }
     };
 
-    const decide = (id: string, decision: Decision) => setDecisions((current) => ({ ...current, [id]: decision }));
-
     const replace = (id: string, text: string): boolean => {
         const model = editor?.getModel() ?? null;
         const mark = remarks?.markOf(id);
@@ -341,7 +338,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
 
     const undo = (comment: PaperComment) => {
         const original = originals.current.get(comment.id);
-        if(decisionOf(comment.id) === 'applied' && original !== undefined) replace(comment.id, original);
+        if(comment.decision === 'applied' && original !== undefined) replace(comment.id, original);
         decide(comment.id, 'open');
     };
 
@@ -543,7 +540,6 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                                 pinned={pinned}
                                 tops={margin.tops}
                                 activeId={activeId}
-                                decisions={decisions}
                                 railRef={rail}
                                 onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
                                 cardRef={margin.cardRef}

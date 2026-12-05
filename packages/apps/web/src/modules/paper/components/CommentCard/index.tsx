@@ -1,10 +1,10 @@
-import { AUTHOR, DECISION_LABEL, Decision } from '@/modules/paper/utils/decisions';
-import { PaperComment } from '@science/contracts/reviews/domain';
+import { AUTHOR, DECISION_LABEL } from '@/modules/paper/utils/decisions';
+import { CommentDecision, PaperComment } from '@science/contracts/reviews/domain';
 import { Ref, useState } from 'react';
 
 interface CommentCardProps{
     comment: PaperComment;
-    decision: Decision;
+    decision: CommentDecision;
     isActive: boolean;
     cardRef?: Ref<HTMLElement>;
     top?: number;

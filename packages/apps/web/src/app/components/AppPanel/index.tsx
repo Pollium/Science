@@ -1,19 +1,22 @@
 import SidebarEntry from '@/app/components/SidebarEntry';
 import SidebarPanel from '@/app/components/SidebarPanel';
-import { mainPlaces, resourcePlaces, settingsPlace } from '@/app/navigation/places';
-import { pipelines } from '@/mock/pipelines';
+import { resourcePlaces, settingsPlace } from '@/app/navigation/places';
+import { useMainPlaces } from '@/app/navigation/use-main-places';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 
 const AppPanel = ({ isActive }: { isActive: boolean }) => {
     const [isResearchOpen, setResearchOpen] = useState(true);
-    const open = pipelines.filter((pipeline) => pipeline.status !== 'done');
+    const places = useMainPlaces();
+    const open = (useQuery(pipelineRoutes.list).data ?? []).filter((pipeline) => pipeline.status !== 'done');
 
     return (
         <SidebarPanel name='app' label='Science' isActive={isActive}>
             <div className='flex flex-col gap-px'>
-                {mainPlaces.map((place) => <SidebarEntry key={place.to} place={place} />)}
+                {places.map((place) => <SidebarEntry key={place.to} place={place} />)}
             </div>
 
             <div className='flex flex-col gap-px'>
