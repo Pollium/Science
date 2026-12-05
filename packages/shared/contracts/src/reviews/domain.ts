@@ -12,6 +12,7 @@ export interface Claim{
 export interface ReviewItem{
     id: string;
     pipelineId: string;
+    agentId: string;
     kind: ReviewKind;
     title: string;
     summary: string;

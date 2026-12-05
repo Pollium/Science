@@ -85,6 +85,7 @@ export const reviewItems: ReviewItem[] = [
     {
         id: 'r1',
         pipelineId: 'wre-revision',
+        agentId: 'wre-revision:lead',
         kind: 'paper',
         title: 'Revised manuscript is ready',
         summary: 'The fleet rewrote 18 paragraphs, re-rendered 4 figures from your data, corrected 2 citations and narrowed the abstract to what the cascades show. Every change is a proposal you can accept or send back.',
@@ -99,6 +100,7 @@ export const reviewItems: ReviewItem[] = [
     {
         id: 'r2',
         pipelineId: 'hea-cryo',
+        agentId: 'hea-cryo:lead',
         kind: 'question',
         title: 'Approve the research question before compute is spent',
         summary: 'Of three candidate questions, two are answered in the literature. The open one needs about 900 GPU hours on the lab server for three order states and five seeds.',
@@ -112,6 +114,7 @@ export const reviewItems: ReviewItem[] = [
     {
         id: 'r3',
         pipelineId: 'ptm-thermal',
+        agentId: 'ptm-thermal:figures',
         kind: 'figure',
         title: 'Figure 1 is drafted and passed its checks',
         summary: 'Bulk and fault-layer accuracy for four classifiers at the full arXiv width. The fleet wants your eye on whether 0.7 Tm should be marked, since the threshold comes from one potential.',
@@ -124,6 +127,7 @@ export const reviewItems: ReviewItem[] = [
     {
         id: 'r4',
         pipelineId: 'mlip-uq',
+        agentId: 'mlip-uq:lead',
         kind: 'paper',
         title: 'Final paper approved',
         summary: 'You approved the paper on December 2 and exported the arXiv bundle.',

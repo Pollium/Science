@@ -18,12 +18,14 @@ import { liveMessages, messagesOf } from '@/mock/messages';
 import { pipelineById } from '@/mock/pipelines';
 import { commentsOf, reviewsOf } from '@/mock/reviews';
 import { terminalsOf } from '@/mock/terminals';
+import { taskEventsOf, tasksOf } from '@/mock/tasks';
 import { workspaceById } from '@/mock/workspaces';
 import { useReplay } from '@/shared/hooks/use-replay';
 import { backOf } from '@/shared/utils/back';
 import { PipelineTab, sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
 import { toast } from '@heroui/react';
 import { ChevronRight, ExternalLink, Pause } from 'lucide-react';
+import { TaskEvent } from '@science/contracts/tasks/domain';
 import { Suspense, lazy } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -31,6 +33,7 @@ const PaperEditor = lazy(() => import('@/modules/paper/components/PaperEditor'))
 
 const LIVE_PIPELINE = 'ptm-thermal';
 const LIVE_EVERY_MS = 6_000;
+const NO_EVENTS: TaskEvent[] = [];
 
 const PipelinePage = () => {
     const { pipelineId = '' } = useParams();
@@ -74,7 +77,7 @@ const PipelinePage = () => {
             <div className='flex h-10 shrink-0 items-center border-b border-line px-3 sm:px-4 lg:hidden'>
                 <ViewTabs value={tab} options={options} onChange={open} />
             </div>
-            {tab === 'fleet' ? <FleetView agents={agents} lanes={lanesOf(pipeline.id)} messages={messages} freshCount={live.length === 0 ? 0 : 1} isLive={pipeline.status === 'running'} /> : null}
+            {tab === 'fleet' ? <FleetView key={pipeline.id} agents={agents} lanes={lanesOf(pipeline.id)} messages={messages} reviews={reviews} tasks={tasksOf(pipeline.id)} taskEvents={pipeline.status === 'running' ? taskEventsOf(pipeline.id) : NO_EVENTS} freshCount={live.length === 0 ? 0 : 1} isLive={pipeline.status === 'running'} /> : null}
             {tab === 'workspace' ? <WorkspaceView workspace={workspace} /> : null}
             {tab === 'terminals' ? <TerminalGrid key={`${pipeline.id}${search}`} terminals={terminalsOf(pipeline.id)} agents={agents} agentId={new URLSearchParams(search).get('agent')} /> : null}
             {tab === 'paper' && draft !== undefined ? <Suspense><PaperEditor key={pipeline.id} pipelineId={pipeline.id} comments={commentsOf(pipeline.id)} /></Suspense> : null}

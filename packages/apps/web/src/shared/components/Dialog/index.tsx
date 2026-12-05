@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 type Placement = 'center' | 'right';
 
@@ -35,7 +36,7 @@ const Dialog = ({ isOpen, onClose, label, width = 'max-w-[38rem]', placement = '
 
     if(!isOpen) return null;
 
-    return (
+    return createPortal(
         <div className={`fixed inset-0 z-50 flex ${FRAME[placement]}`} onMouseDown={onClose}>
             <div
                 role='dialog'
@@ -46,7 +47,8 @@ const Dialog = ({ isOpen, onClose, label, width = 'max-w-[38rem]', placement = '
             >
                 {children}
             </div>
-        </div>
+        </div>,
+        document.body
     );
 };
 

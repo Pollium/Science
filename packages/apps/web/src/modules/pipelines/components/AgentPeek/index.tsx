@@ -28,12 +28,12 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
     const open = terminals.filter(isOpen).length;
 
     return (
-        <aside aria-label={agent.name} className='flex min-h-0 flex-col bg-panel'>
-            <div className='flex h-11 shrink-0 items-center gap-2 border-b border-line px-3'>
-                <span className='min-w-0 truncate text-[13px] font-medium'>{agent.name}</span>
+        <aside aria-label={agent.name} className='flex max-h-full w-[22rem] flex-col overflow-hidden rounded-2xl bg-raised shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
+            <div className='flex h-12 shrink-0 items-center gap-2 border-b border-line ps-4 pe-2'>
+                <span className='min-w-0 truncate text-[14px] font-semibold tracking-[-0.01em]'>{agent.name}</span>
                 <span className='ms-auto'><Tool icon={X} hint='Close' onPress={onClose} /></span>
             </div>
-            <div className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto pb-6 pt-4'>
+            <div className='flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pt-3.5'>
                 <p className='px-4 text-[13px] leading-[1.5] text-muted'>{ROLE_DUTY[agent.role]}</p>
                 <div className='flex flex-col gap-0.5 px-4'>
                     <Row label='Status'>

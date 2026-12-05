@@ -6,37 +6,19 @@ import { DECISION } from '@/modules/review/utils/decision';
 import { REVIEW_KIND_LABEL, REVIEW_STATE_LABEL } from '@/modules/review/utils/labels';
 import { pipelineById } from '@/mock/pipelines';
 import { relative } from '@/shared/utils/format';
-import { ReviewItem, ReviewState } from '@science/contracts/reviews/domain';
-import { toast } from '@heroui/react';
+import { useDecision } from '@/modules/review/hooks/use-decision';
+import { ReviewItem } from '@science/contracts/reviews/domain';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-
-type Outcome = Exclude<ReviewState, 'waiting'>;
-
-const TOAST: Record<Outcome, string> = {
-    approved: 'Approved. The fleet carries on from here.',
-    changes: 'Sent back to the lead with your note.',
-    rejected: 'Rejected. The fleet records why and does not pursue it.'
-};
 
 const PILL = 'flex h-9 items-center justify-center rounded-full px-4 text-[13px] transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40';
 
 const ReviewDetail = ({ item }: { item: ReviewItem }) => {
-    const [state, setState] = useState<ReviewState>(item.state);
+    const { state, signed, isOpen, left, toggle, decide } = useDecision(item);
     const [note, setNote] = useState('');
     const [isWriting, setWriting] = useState(false);
-    const [signed, setSigned] = useState<string[]>([]);
     const pipeline = pipelineById(item.pipelineId);
     const decision = DECISION[item.kind];
-    const isOpen = state === 'waiting';
-    const left = item.claims.length - signed.length;
-
-    const toggle = (id: string) => setSigned(signed.includes(id) ? signed.filter((entry) => entry !== id) : [...signed, id]);
-
-    const decide = (next: Outcome) => {
-        setState(next);
-        toast(TOAST[next]);
-    };
 
     return (
         <div className='@container w-full'>

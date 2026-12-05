@@ -32,7 +32,18 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   open it in a tab. Agents talk in the message panel beside the graph, oldest first, and the researcher
   writes to the lead from the box under it. Literature opens on the chosen question and its novelty
   dossier, with the questions that were set aside folded into rows.
-- `Dialog` opens centred or, with `placement='right'`, as a side panel (Gateways' model for each role).
+- `Dialog` opens centred or, with `placement='right'`, as a side panel (Gateways' model for each role),
+  and renders into `document.body` so it works inside transformed parents.
+- The fleet tab is a whiteboard at full width with floating panels. A docked card on the left is tied
+  to its node by a thin line: the decision an agent waits for (`review/components/DecisionCard`, the
+  same claims and buttons as the review, folding to a pill) or the agent the researcher selected. The
+  graph fits itself into the room the panels leave. On the right floats Tasks and Messages. Tasks is
+  the pipeline's to-do list (`contracts/tasks`), which agents tick off and grow as they go, with who
+  added a task later than the plan, and the researcher can add one for an agent or the lead. Review
+  decisions live in `review/utils/store`, so approving on the graph or in Review is the same act, and
+  the agent's node stops waiting once it is decided.
+- The novelty dossier opens in a side sheet (`DossierSheet`). Links from a review into a pipeline
+  carry `backTo(...)` state, so the breadcrumb and the sidebar lead back to that review item.
 - **Data is sample data in `src/mock/`.** Each file exports typed fixtures and the lookups pages use
   (`pipelineById`, `agentsOf`, `messagesOf`…). When the api lands, a page swaps a lookup for
   `useQuery(<domain>Routes.<endpoint>)` and the fixture file goes away; the components already take
