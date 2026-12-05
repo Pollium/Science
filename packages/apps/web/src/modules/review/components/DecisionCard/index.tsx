@@ -2,9 +2,10 @@ import DossierSheet from '@/modules/pipelines/components/DossierSheet';
 import { useDecision } from '@/modules/review/hooks/use-decision';
 import { DECISION } from '@/modules/review/utils/decision';
 import { REVIEW_STATE_LABEL, STRENGTH_LABEL } from '@/modules/review/utils/labels';
-import { draftOf } from '@/mock/drafts';
-import { questionsOf } from '@/mock/literature';
 import { ScrollShadow } from '@heroui/react';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { literatureRoutes } from '@science/contracts/literature/routes';
+import { paperRoutes } from '@science/contracts/papers/routes';
 import { ReviewItem } from '@science/contracts/reviews/domain';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
@@ -21,8 +22,11 @@ const PERCENT = 100;
 const PILL = 'flex h-8 items-center justify-center rounded-full px-3.5 text-[12.5px] transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40';
 
 const Subject = ({ item, onDossier }: { item: ReviewItem; onDossier: () => void }) => {
+    const target = { path: { id: item.pipelineId } };
+    const questions = useQuery(literatureRoutes.questions, target);
+    const drafts = useQuery(paperRoutes.drafts, target);
     if(item.kind === 'question'){
-        const question = questionsOf(item.pipelineId).find((entry) => entry.isChosen);
+        const question = questions.data?.find((entry) => entry.isChosen);
         if(question === undefined) return null;
 
         return (
@@ -35,7 +39,7 @@ const Subject = ({ item, onDossier }: { item: ReviewItem; onDossier: () => void 
             </div>
         );
     }
-    const draft = draftOf(item.pipelineId);
+    const draft = drafts.data?.at(-1);
     const figure = draft?.figures[0];
     if(item.kind === 'figure' && figure !== undefined){
         return (
@@ -113,24 +117,24 @@ const DecisionCard = ({ item, agentName, isFolded, onFold }: DecisionCardProps) 
                 )}
             </ScrollShadow>
             <div className='flex shrink-0 flex-col gap-1.5 px-4 pt-1 pb-3'>
-                <button type='button' disabled={left > 0} onClick={() => decide('approved')} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>{left > 0 ? `Sign off ${left === 1 ? 'the last claim' : `${left} claims`} first` : decision.approve}</button>
+                <button type='button' disabled={left > 0} onClick={() => decide('approved', '')} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>{left > 0 ? `Sign off ${left === 1 ? 'the last claim' : `${left} claims`} first` : decision.approve}</button>
                 {isWriting ? (
                     <div className='flex flex-col gap-1.5'>
                         <label htmlFor={`fold-note-${item.id}`} className='sr-only'>What the fleet should change</label>
                         <textarea id={`fold-note-${item.id}`} value={note} onChange={(event) => setNote(event.target.value)} rows={2} autoFocus placeholder='What should the fleet change?' className='resize-none rounded-2xl bg-foreground/[0.06] px-3.5 py-2.5 text-[12.5px] leading-[1.5] outline-none placeholder:text-muted' />
                         <div className='grid grid-cols-2 gap-1'>
-                            <button type='button' disabled={note.trim() === ''} onClick={() => decide('changes')} className={`${PILL} bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]`}>Send it back</button>
+                            <button type='button' disabled={note.trim() === ''} onClick={() => decide('changes', note)} className={`${PILL} bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]`}>Send it back</button>
                             <button type='button' onClick={() => setWriting(false)} className={`${PILL} text-muted hover:bg-foreground/10`}>Cancel</button>
                         </div>
                     </div>
                 ) : (
                     <div className='grid grid-cols-2 gap-1'>
                         <button type='button' onClick={() => setWriting(true)} className={`${PILL} bg-foreground/[0.06] text-foreground hover:bg-foreground/10`}>Send back</button>
-                        <button type='button' onClick={() => decide('rejected')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-stop`}>Reject</button>
+                        <button type='button' onClick={() => decide('rejected', '')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-stop`}>Reject</button>
                     </div>
                 )}
                 <div className='mt-0.5 flex items-center justify-center gap-4 text-[12px] text-muted'>
-                    <button type='button' onClick={() => decide('delegated')} className='hover:text-foreground'>Let {agentName} decide</button>
+                    <button type='button' onClick={() => decide('delegated', '')} className='hover:text-foreground'>Let {agentName} decide</button>
                     <Link to={`/review?item=${item.id}`} className='flex items-center gap-1 hover:text-foreground'>
                         Open the full review
                         <ArrowUpRight className='size-3' aria-hidden='true' />

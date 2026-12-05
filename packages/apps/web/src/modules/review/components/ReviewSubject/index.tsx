@@ -1,11 +1,12 @@
 import DossierSheet from '@/modules/pipelines/components/DossierSheet';
 import Meter from '@/shared/components/Meter';
 import { backTo } from '@/shared/utils/back';
-import { draftOf } from '@/mock/drafts';
-import { pipelineById } from '@/mock/pipelines';
-import { questionsOf } from '@/mock/literature';
-import { templateById } from '@/mock/templates';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { literatureRoutes } from '@science/contracts/literature/routes';
+import { paperRoutes } from '@science/contracts/papers/routes';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { ReviewItem } from '@science/contracts/reviews/domain';
+import { templateRoutes } from '@science/contracts/templates/routes';
 import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -23,12 +24,16 @@ const Open = ({ to, reviewId, children }: { to: string; reviewId: string; childr
 
 const ReviewSubject = ({ item }: { item: ReviewItem }) => {
     const [isDossierOpen, setDossierOpen] = useState(false);
-    const pipeline = pipelineById(item.pipelineId);
-    if(pipeline === undefined) return null;
+    const target = { path: { id: item.pipelineId } };
+    const pipeline = useQuery(pipelineRoutes.read, target).data;
+    const questions = useQuery(literatureRoutes.questions, target).data;
+    const draft = useQuery(paperRoutes.drafts, target).data?.at(-1);
+    const templates = useQuery(templateRoutes.list).data;
+    if(pipeline === null) return null;
     const base = `/pipelines/${pipeline.id}`;
 
     if(item.kind === 'question'){
-        const question = questionsOf(pipeline.id).find((entry) => entry.isChosen);
+        const question = questions?.find((entry) => entry.isChosen);
         if(question === undefined) return null;
 
         return (
@@ -45,7 +50,7 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
     }
 
     if(item.kind === 'figure'){
-        const figure = draftOf(pipeline.id)?.figures[0];
+        const figure = draft?.figures[0];
         if(figure === undefined) return null;
 
         return (
@@ -59,8 +64,8 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
         );
     }
 
-    const draft = draftOf(pipeline.id);
     if(draft === undefined) return null;
+    const template = templates?.find((entry) => entry.id === pipeline.templateId);
     const opening = draft.sections[0];
 
     return (
@@ -79,7 +84,7 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
                 <span className='absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-paper to-transparent' />
             </div>
             <div className='flex flex-wrap items-center justify-between gap-2 px-1'>
-                <span className='text-[12.5px] text-muted'>{draft.pages} pages in {templateById(pipeline.templateId ?? '')?.name ?? pipeline.templateId}</span>
+                <span className='text-[12.5px] text-muted'>{draft.pages} pages{template === undefined ? '' : ` in ${template.name}`}</span>
                 <Open to={`${base}?tab=paper`} reviewId={item.id}>Read the paper and its changes</Open>
             </div>
         </div>
