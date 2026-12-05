@@ -5,7 +5,8 @@ const AFTER_APPROVAL: Record<ReviewKind, string> = {
     question: 'Starting the experiments you approved',
     paper: 'Exporting the paper you approved',
     figure: 'Placing the figure you approved in the paper',
-    claim: 'Carrying on with the claim you approved'
+    claim: 'Carrying on with the claim you approved',
+    limit: 'Carrying on under the limit you raised'
 };
 
 const AFTER: Record<Exclude<ReviewOutcome, 'approved'>, AgentChange> = {

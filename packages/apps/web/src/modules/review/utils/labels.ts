@@ -4,7 +4,8 @@ export const REVIEW_KIND_LABEL: Record<ReviewKind, string> = {
     paper: 'Paper',
     question: 'Question',
     claim: 'Claim',
-    figure: 'Figure'
+    figure: 'Figure',
+    limit: 'Limit'
 };
 
 export const REVIEW_STATE_LABEL: Record<ReviewState, string> = {

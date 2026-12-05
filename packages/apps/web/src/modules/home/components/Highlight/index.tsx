@@ -9,7 +9,8 @@ const PALETTE: Record<ReviewKind, Palette> = {
     question: { deep: '#2a0d03', mid: '#c2410c', light: '#ff9a4d', streak: '#ffe0b8' },
     paper: { deep: '#081236', mid: '#1c3aa8', light: '#5d86ff', streak: '#f3b5ff' },
     figure: { deep: '#03211a', mid: '#0b6a50', light: '#3fd0a2', streak: '#d2fff0' },
-    claim: { deep: '#260a24', mid: '#86277a', light: '#f07fd9', streak: '#ffd6f5' }
+    claim: { deep: '#260a24', mid: '#86277a', light: '#f07fd9', streak: '#ffd6f5' },
+    limit: { deep: '#241a02', mid: '#8a6408', light: '#f2c23a', streak: '#fff0bf' }
 };
 
 const Highlight = ({ item, waiting }: { item: ReviewItem; waiting: number }) => {

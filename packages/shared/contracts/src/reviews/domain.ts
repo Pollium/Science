@@ -1,4 +1,4 @@
-export type ReviewKind = 'paper' | 'question' | 'claim' | 'figure';
+export type ReviewKind = 'paper' | 'question' | 'claim' | 'figure' | 'limit';
 
 export type ReviewState = 'waiting' | 'approved' | 'changes' | 'rejected' | 'delegated';
 
