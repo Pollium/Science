@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite-node --watch src/server.ts",
+    "dev": "node --watch-path=src --watch-path=../../shared/contracts/src --watch-preserve-output node_modules/vite-node/dist/cli.mjs src/server.ts",
     "start": "vite-node src/server.ts",
     "test": "vitest run",
     "lint": "oxlint --deny-warnings",
