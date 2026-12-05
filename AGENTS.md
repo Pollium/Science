@@ -68,6 +68,24 @@ This file is a router, not a manual. Read the file that matches your task before
 | Know the quality bar for code — what not to write, comments included | [.agents/anti-slop.md](.agents/anti-slop.md) |
 | Know what similar products do and where they fail | [docs/landscape.md](docs/landscape.md) |
 
+## Deploying
+
+Production runs on Quantum, the PaaS that deploys Pollium's other apps, which builds the stack in
+`compose.quantum.yml` and redeploys it whenever `main` is pushed. The stack holds Postgres and Redis on
+their own volumes, the api from `packages/apps/api/Dockerfile` and the web from
+`packages/apps/web/Dockerfile`, which nginx serves with `deploy/nginx.conf`. The api image runs the
+bundle `vite build` makes with `node dist/server.js`, and the templates and the standards are inlined in
+that bundle, so the image carries neither folder. Sign-in is Omni's, the sample is off and the fleet is
+on. The compose file opens with the inputs the stack is given, which are `POSTGRES_PASSWORD`,
+`JWT_SECRET`, `OMNI_URL`, `OMNI_API_URL`, `OMNI_SERVICE_KEY`, `ENCRYPTION_KEY` and `GATEWAY_KEY`, and
+`OMNI_ROLE` and `GATEWAY_URL` when the defaults will not do.
+
+`https://science.pollium.io` is the web. Its nginx sends `/api/` to the api without the prefix,
+websockets included and with Host and Origin as the browser sent them, so the console and the editor
+share one origin as they do under Vite. `https://server.science.pollium.io` is the api itself, which
+runners dial at `/runner/live` and Omni's webhooks reach at `/iam/webhooks`. A proxy in front of both
+terminates TLS and forwards to the ports the web and the api publish.
+
 ## Things that will otherwise burn an hour
 
 - **The first `pnpm infra` takes several minutes**, because it builds `deploy/workspace` with TeX Live.
@@ -100,6 +118,9 @@ This file is a router, not a manual. Read the file that matches your task before
   signed webhooks at `/iam/webhooks` cut revoked sessions and remove deleted accounts. With
   `SIGN_IN=dev`, `POST /sessions` signs in the sample researcher instead, which tests and offline work
   rely on. Either way the web keeps the token in `localStorage` as `science.session`.
+- **A package's type that a decorated parameter names is imported with `import type`.** Decorator
+  metadata keeps a plain import alive in the bundle, so `node dist/server.js` stops at boot because
+  fastify exports no `FastifyRequest`, which neither `pnpm dev` nor the tests ever notice.
 
 Code style: 4-space indent, single quotes, semicolons, `if(` / `}else{` / `try{` / `}catch{`
 with no space, `class Name extends Base{`, `interface Name{`, private `#fields`, no comments,
