@@ -60,3 +60,27 @@ export interface Chat{
     draft: PipelineDraft | null;
     createdAt: string;
 }
+
+export interface ChatSummary{
+    id: string;
+    title: string;
+    createdAt: string;
+}
+
+export interface TurnInput{
+    text: string;
+    files: ChatFile[];
+    intent: ChatIntent | null;
+}
+
+export interface StartChatInput extends TurnInput{
+    model: string;
+}
+
+export interface RenameChatInput{
+    title: string;
+}
+
+export interface ChatModelInput{
+    model: string;
+}
