@@ -13,13 +13,13 @@ const PIPELINE_ID = '0190f4c2-7c1e-7000-8000-00000000a11c';
 const QUESTION: ChatMessage[] = [{ role: 'user', content: 'What carries the heat?' }];
 const ANSWER = { choices: [{ delta: { content: 'Phonons.' } }] };
 
-const addGateway = (labId: string, encryptedKey: string | null) => Gateway.create({
+const addGateway = (labId: string, encryptedKey: string | null, baseUrl = 'https://llm.lab.test', isDefault = true) => Gateway.create({
     labId,
     name: 'Lab gateway',
-    baseUrl: 'https://llm.lab.test',
+    baseUrl,
     encryptedKey,
     keyHint: '',
-    isDefault: true,
+    isDefault,
     endpoints: [CHAT_ENDPOINT],
     models: ['gpt-5']
 }).save();
@@ -48,6 +48,20 @@ describe('llm', () => {
         expect(await accessOf(labId)).toEqual({ baseUrl: 'https://llm.lab.test', key: KEY, labId, gatewayId: own.id });
         expect((await accessOf(other.labId)).key).toBe('test-key');
         expect((await accessOf(other.labId)).gatewayId).toBe(shared.id);
+    });
+
+    it('reaches the gateway a pipeline chose, and the default once that one is gone or not the lab\'s', async () => {
+        const { labId } = await signIn(ctx.app, 'ada@lab.test');
+        const other = await signIn(ctx.app, 'grace@lab.test');
+        const fallback = await addGateway(labId, null);
+        const chosen = await addGateway(labId, cipher().encrypt(KEY), 'https://second.lab.test', false);
+        const theirs = await addGateway(other.labId, null, 'https://theirs.lab.test');
+
+        expect(await accessOf(labId, chosen.id)).toEqual({ baseUrl: 'https://second.lab.test', key: KEY, labId, gatewayId: chosen.id });
+        expect((await accessOf(labId, theirs.id)).gatewayId).toBe(fallback.id);
+        const removedId = chosen.id;
+        await chosen.remove();
+        expect((await accessOf(labId, removedId)).gatewayId).toBe(fallback.id);
     });
 
     it('asks for usage and writes tokens, cost and the request to the ledger', async () => {

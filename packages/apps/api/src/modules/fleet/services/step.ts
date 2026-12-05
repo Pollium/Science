@@ -125,7 +125,7 @@ const think = async (step: Step) => {
     const { run, pipeline, loop, history } = step;
     const agent = await AgentModel.findOneByOrFail({ id: loop.agentId });
     if(agent.status !== 'working') await agents.setStatus(agent.id, { status: 'working', task: agent.task });
-    const llm = await llmFor(run.labId);
+    const llm = await llmFor(run.labId, pipeline.gatewayId);
     const model = await modelFor(run.labId, agent.role);
     const system = await systemPromptOf({ pipeline, agent, summary: loop.summary });
     const answer = await llm.converse({ model, messages: [{ role: 'system', content: system }, ...history], tools: toolsOf(agent.role).map((tool) => tool.spec), maxTokens: ANSWER_TOKENS, pipelineId: pipeline.id });

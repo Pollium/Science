@@ -147,8 +147,9 @@ const read = async (body: NonNullable<Response['body']>, onText?: (text: string)
     return { text, calls, usage };
 };
 
-export const accessOf = async (labId: string): Promise<GatewayAccess> => {
-    const gateway = await Gateway.findOneBy({ labId, isDefault: true });
+export const accessOf = async (labId: string, gatewayId: string | null = null): Promise<GatewayAccess> => {
+    const chosen = gatewayId === null ? null : await Gateway.findOneBy({ id: gatewayId, labId });
+    const gateway = chosen ?? await Gateway.findOneBy({ labId, isDefault: true });
     if(gateway === null) return { ...serverAccess(), labId };
 
     return { baseUrl: gateway.baseUrl, key: keyOf(gateway), labId, gatewayId: gateway.id };
@@ -194,4 +195,4 @@ export class Llm{
     }
 }
 
-export const llmFor = async (labId: string): Promise<Llm> => new Llm(await accessOf(labId));
+export const llmFor = async (labId: string, gatewayId: string | null = null): Promise<Llm> => new Llm(await accessOf(labId, gatewayId));
