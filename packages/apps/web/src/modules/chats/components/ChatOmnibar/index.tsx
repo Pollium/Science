@@ -1,6 +1,6 @@
 import { useChats } from '@/modules/chats/hooks/use-chats';
 import { AutocompleteFilter, Button, Input, ListBox, ListBoxItem, ListBoxItemIndicator, PopoverContent, PopoverDialog, PopoverRoot, Selection, TextField, useFilter } from '@heroui/react';
-import { Chat } from '@science/contracts/chats/domain';
+import { ChatSummary } from '@science/contracts/chats/domain';
 import { ChevronDown, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useMatch, useNavigate } from 'react-router-dom';
@@ -43,7 +43,7 @@ const ChatOmnibar = () => {
                                 className='max-h-64 overflow-y-auto p-0'
                                 renderEmptyState={() => <p className='px-2 py-3 text-center text-[13px] text-muted'>{chats.length === 0 ? 'Your chats will show up here' : 'No chat matches'}</p>}
                             >
-                                {(chat: Chat) => (
+                                {(chat: ChatSummary) => (
                                     <ListBoxItem id={chat.id} textValue={chat.title} className='rounded-full'>
                                         <span className='min-w-0 flex-1 truncate text-[13.5px] text-foreground'>{chat.title}</span>
                                         <ListBoxItemIndicator />

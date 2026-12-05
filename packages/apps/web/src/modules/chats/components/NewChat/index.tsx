@@ -1,20 +1,30 @@
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import { chatFilesOf } from '@/shared/utils/files';
-import { gateways, roleModels } from '@/mock/gateways';
 import { modelLabel } from '@/shared/utils/models';
+import { useLeadModels } from '@/modules/chats/hooks/use-lead-models';
+import { toastFailure } from '@/modules/chats/utils/copy';
 import { INTENTS, MODEL_COMMAND, intentOf } from '@/modules/chats/utils/intents';
-import { startChat } from '@/modules/chats/utils/lead';
+import { setData } from '@pollium/readable-react/query/data';
+import { useMutation } from '@pollium/readable-react/query/useMutation';
+import { chatRoutes } from '@science/contracts/chats/routes';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const NewChat = () => {
     const navigate = useNavigate();
-    const gateway = gateways[0];
-    const [model, setModel] = useState(roleModels.find((entry) => entry.role === 'lead')?.model ?? gateway.models[0]);
+    const { models, lead } = useLeadModels();
+    const [chosen, setChosen] = useState<string | null>(null);
+    const model = chosen ?? lead;
+    const startChat = useMutation(chatRoutes.start);
 
     const start = async (turn: ComposerTurn) => {
-        const id = startChat({ text: turn.text, files: await chatFilesOf(turn.files), intent: intentOf(turn.intent) }, model);
-        void navigate(`/chats/${id}`);
+        try{
+            const chat = await startChat.run({ body: { model, text: turn.text, files: await chatFilesOf(turn.files), intent: intentOf(turn.intent) } });
+            setData(chatRoutes.read, { path: { id: chat.id } }, chat);
+            void navigate(`/chats/${chat.id}`);
+        }catch(cause){
+            toastFailure(cause);
+        }
     };
 
     return (
@@ -23,8 +33,9 @@ const NewChat = () => {
             <Composer
                 placeholder='Describe an idea or attach your papers'
                 isFocused
+                isBusy={startChat.loading}
                 intents={INTENTS}
-                choice={{ label: 'Model', value: model, options: gateway.models, labelOf: modelLabel, command: MODEL_COMMAND, onChange: setModel }}
+                choice={{ label: 'Model', value: model, options: models, labelOf: modelLabel, command: MODEL_COMMAND, onChange: setChosen }}
                 onSend={(turn) => void start(turn)}
             />
         </div>
