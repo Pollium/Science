@@ -1,5 +1,4 @@
 import { WorkspaceFiles } from '@/files';
-import { RuntimeError } from '@pollium/readable-contracts/errors';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -71,19 +70,44 @@ describe('workspace files', () => {
         await expect(files.list({ workspaceId: WORKSPACE_ID, directory: root })).rejects.toMatchObject({ message: 'Runner::OutsideRoot' });
     });
 
-    it('writes an existing text file and nothing else', async () => {
+    it('writes a text file and nothing else', async () => {
         const written = await files.write({ ...target('paper/sections/intro.tex'), bytes: new TextEncoder().encode('A new intro.') });
 
         expect(written).toEqual({ path: 'paper/sections/intro.tex', size: 12, isText: true });
         expect(await readFile(join(directory, 'paper/sections/intro.tex'), 'utf8')).toBe('A new intro.');
         await expect(files.write({ ...target('paper/fig1.pdf'), bytes: new Uint8Array() })).rejects.toMatchObject({ message: 'Runner::NotText' });
-        await expect(files.write({ ...target('paper/new.tex'), bytes: new Uint8Array() })).rejects.toBeInstanceOf(RuntimeError);
+    });
+
+    it('creates a new text file and the folders it needs inside the workspace', async () => {
+        await files.write({ ...target('figures/scripts/fig2.py'), bytes: new TextEncoder().encode('import figkit') });
+        await files.write({ ...target('craft/science.mplstyle'), bytes: new TextEncoder().encode('font.size: 7') });
+
+        expect(await readFile(join(directory, 'figures/scripts/fig2.py'), 'utf8')).toBe('import figkit');
+        expect(await readFile(join(directory, 'craft/science.mplstyle'), 'utf8')).toBe('font.size: 7');
+    });
+
+    it('refuses to create a file in a hidden folder, the build or a folder that links out of the workspace', async () => {
+        await symlink(root, join(directory, 'outside'));
+
+        for(const path of ['outside/planted.tex', '.git/hooks/planted.py', 'paper/build/planted.tex', '../planted.tex']){
+            await expect(files.write({ ...target(path), bytes: new TextEncoder().encode('x') })).rejects.toMatchObject({ message: 'Runner::OutsideWorkspace' });
+        }
+        await expect(readFile(join(root, 'planted.tex'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
     });
 
     it('serves the compiled paper from the build', async () => {
         const pdf = await files.pdf({ workspaceId: WORKSPACE_ID, directory });
 
         expect(new TextDecoder().decode(pdf.bytes)).toBe('%PDF-1.5 paper');
+    });
+
+    it('reads a workspace directory given relative to the root', async () => {
+        const listed = await files.list({ workspaceId: WORKSPACE_ID, directory: 'ptm-thermal' });
+        const made = await files.prepare({ workspaceId: WORKSPACE_ID, directory: 'pipelines/gb-diffusion' });
+
+        expect(listed.map((file) => file.path)).toContain('paper/main.tex');
+        expect(made.endsWith(join('pipelines', 'gb-diffusion'))).toBe(true);
+        await expect(files.prepare({ workspaceId: WORKSPACE_ID, directory: '../elsewhere' })).rejects.toMatchObject({ message: 'Runner::OutsideRoot' });
     });
 
     it('creates a new workspace directory only inside the root', async () => {
