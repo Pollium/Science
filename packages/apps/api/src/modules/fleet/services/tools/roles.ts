@@ -1,4 +1,4 @@
-import { addQuestion, addPaper, literatureSearch } from '@/modules/fleet/services/tools/literature';
+import { addQuestion, addPaper, literatureSearch, resolvePaper } from '@/modules/fleet/services/tools/literature';
 import { compilePaper, listFiles, readFile, runCommand, writeFile } from '@/modules/fleet/services/tools/files';
 import { advanceStage, createAgent, finish } from '@/modules/fleet/services/tools/fleet';
 import { addTask, assignTask, dropTask, finishTask, takeTask } from '@/modules/fleet/services/tools/tasks';
@@ -8,7 +8,7 @@ import { AgentRole } from '@science/contracts/agents/domain';
 
 const EVERY_AGENT = [messageAgent, addTask, takeTask, finishTask, dropTask, readFile, writeFile, listFiles];
 const WORKER = [...EVERY_AGENT, finish];
-const SEARCHER = [literatureSearch, addPaper];
+const SEARCHER = [literatureSearch, resolvePaper, addPaper];
 
 const TOOLS: Record<AgentRole, Tool[]> = {
     orchestrator: [...EVERY_AGENT, createAgent, assignTask, advanceStage, askResearcher],
@@ -22,7 +22,7 @@ const TOOLS: Record<AgentRole, Tool[]> = {
     figures: [...WORKER, runCommand, compilePaper, askResearcher, commentOnPaper],
     writer: [...WORKER, ...SEARCHER, compilePaper, askResearcher],
     editor: [...WORKER, compilePaper, runCommand, commentOnPaper],
-    reviewer: [...WORKER, literatureSearch, commentOnPaper],
+    reviewer: [...WORKER, literatureSearch, resolvePaper, commentOnPaper],
     citations: [...WORKER, ...SEARCHER, commentOnPaper, runCommand]
 };
 

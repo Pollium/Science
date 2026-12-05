@@ -78,6 +78,13 @@ const chunksOf = ({ text = '', calls = [], tokens = DEFAULT_TOKENS }: Turn, step
     { choices: [], usage: { prompt_tokens: tokens - 1, completion_tokens: 1, cost: tokens / 1_000_000 } }
 ];
 
+export const RESOLVED_DOI = '10.1103/PhysRevB.73.054104';
+const OPENALEX_HOST = 'api.openalex.org';
+const NOT_FOUND = 404;
+const WORK = { doi: 'https://doi.org/10.1103/physrevb.73.054104', title: 'Structure identification at high temperature', publication_year: 2006, cited_by_count: 412, authorships: [{ author: { display_name: 'Ada Lovelace' } }, { author: { display_name: 'Emmy Noether' } }], primary_location: { source: { display_name: 'Physical Review B' } }, open_access: { oa_url: 'https://arxiv.org/abs/cond-mat/0601001' }, abstract_inverted_index: { Classifiers: [0], tested: [1], near: [2], melting: [3] } };
+
+const openAlex = (url: URL): Response => url.pathname.toLowerCase().endsWith(RESOLVED_DOI.toLowerCase()) ? new Response(JSON.stringify(WORK), { headers: { 'content-type': 'application/json' } }) : new Response('', { status: NOT_FOUND });
+
 const SEARCHED = { grounding: { generic: [{ url: 'https://doi.org/10.1103/PhysRevB.73.054104', title: 'Structure identification at high temperature', snippets: ['Classifiers tested on bulk crystals near melting.'] }] } };
 
 export const scriptedGateway = (script: Script) => {
@@ -85,6 +92,7 @@ export const scriptedGateway = (script: Script) => {
     const left = new Map(Object.entries(script).map(([name, turns]) => [name, [...turns]]));
     const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
         const url = new URL(input instanceof Request ? input.url : input);
+        if(url.hostname === OPENALEX_HOST) return openAlex(url);
         if(url.pathname === '/res/v1/llm/context') return new Response(JSON.stringify(SEARCHED), { headers: { 'content-type': 'application/json' } });
         const body = parseChat(String(init?.body));
         const agent = AGENT.exec(body.messages[0]?.content ?? '')?.[1] ?? null;

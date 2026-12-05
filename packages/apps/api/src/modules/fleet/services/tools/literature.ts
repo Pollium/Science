@@ -3,12 +3,17 @@ import { Tool, toolOf } from '@/modules/fleet/services/tools/tool';
 import CandidateQuestionModel from '@/modules/literature/models/CandidateQuestion';
 import PaperModel from '@/modules/literature/models/Paper';
 import LiteratureService from '@/modules/literature/services/literature';
+import { Work, resolveWork } from '@/modules/literature/services/openalex';
 import { PaperRelation, QuestionVerdict } from '@science/contracts/literature/domain';
 import typia, { tags } from 'typia';
 import { In } from 'typeorm';
 
 interface SearchArgs{
     query: string;
+}
+
+interface ResolveArgs{
+    identifier: string;
 }
 
 interface PaperArgs{
@@ -34,6 +39,7 @@ interface QuestionArgs{
 const RESULTS = 8;
 const SNIPPET_CHARS = 500;
 const BRAVE = 'Brave web';
+const ABSTRACT_CHARS = 3_000;
 
 const literature = new LiteratureService();
 
@@ -48,6 +54,29 @@ export const literatureSearch: Tool = toolOf<SearchArgs>({
         if(results.length === 0) return 'The search returned nothing. Try other terms, or a narrower or broader query.';
 
         return results.slice(0, RESULTS).map((result, index) => `${index + 1}. ${result.title}\n${result.url}\n${result.snippets.join(' ').slice(0, SNIPPET_CHARS)}`).join('\n\n');
+    }
+});
+
+const describedOf = ({ doi, title, authors, venue, year, citedBy, openAccessUrl, abstract }: Work): string => [
+    title,
+    authors.join(', '),
+    [venue, year === null ? '' : String(year)].filter((part) => part !== '').join(', '),
+    `DOI ${doi}, cited ${citedBy} times.`,
+    openAccessUrl === null ? 'No open copy is known.' : `An open copy is at ${openAccessUrl}.`,
+    abstract === '' ? 'OpenAlex holds no abstract for it.' : `Abstract: ${abstract.slice(0, ABSTRACT_CHARS)}`
+].filter((line) => line !== '').join('\n');
+
+export const resolvePaper: Tool = toolOf<ResolveArgs>({
+    name: 'resolve_paper',
+    description: 'Look a paper up by its DOI or arXiv id in OpenAlex, the open index of scholarly works, and get its title, authors, venue, year, citation count, abstract and a link to an open copy when one exists. Use it before add_paper, so that the record carries the paper\'s real metadata rather than a guess, and to check that a DOI exists and belongs to the paper you mean.',
+    parameters: typia.llm.parameters<ResolveArgs>(),
+    validate: typia.createValidate<ResolveArgs>(),
+    run: async (_context, { identifier }) => {
+        const resolution = await resolveWork(identifier);
+        if(resolution.kind === 'missing') return `OpenAlex holds no work with DOI ${resolution.doi}. The identifier is wrong or too new to be indexed, so search for the title with literature_search.`;
+        if(resolution.kind === 'unreachable') return `OpenAlex did not answer for DOI ${resolution.doi}. Try again later, or confirm the paper with literature_search.`;
+
+        return describedOf(resolution.work);
     }
 });
 

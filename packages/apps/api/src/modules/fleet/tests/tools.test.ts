@@ -1,6 +1,6 @@
 import { runnerUrl } from '@/modules/clusters/tests/support';
 import { commandRunner } from '@/modules/fleet/services/commands';
-import { Asked, Call, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
+import { Asked, Call, RESOLVED_DOI, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
 import DraftService from '@/modules/papers/services/drafts';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 import { Signed, aLab } from '@/modules/pipelines/tests/fixtures';
@@ -53,6 +53,25 @@ describe('tools', () => {
 
         return { asked, files, pipeline };
     };
+
+    it('resolves a paper from its DOI link in OpenAlex', async () => {
+        const { asked } = await run('surveyor', 'Surveyor', [{ name: 'resolve_paper', args: { identifier: `https://doi.org/${RESOLVED_DOI}` } }]);
+
+        expect(toolSaidTo(asked, 'Surveyor')).toBe([
+            'Structure identification at high temperature',
+            'Ada Lovelace, Emmy Noether',
+            'Physical Review B, 2006',
+            'DOI 10.1103/physrevb.73.054104, cited 412 times.',
+            'An open copy is at https://arxiv.org/abs/cond-mat/0601001.',
+            'Abstract: Classifiers tested near melting'
+        ].join('\n'));
+    });
+
+    it('tells the agent when OpenAlex holds no work with the DOI', async () => {
+        const { asked } = await run('citations', 'Citations', [{ name: 'resolve_paper', args: { identifier: 'doi:10.9999/none.000' } }]);
+
+        expect(toolSaidTo(asked, 'Citations')).toBe('OpenAlex holds no work with DOI 10.9999/none.000. The identifier is wrong or too new to be indexed, so search for the title with literature_search.');
+    });
 
     it('tells the agent why a command could not start', async () => {
         vi.spyOn(commandRunner, 'runCommand').mockRejectedValue(RunnerErrors.Offline());
