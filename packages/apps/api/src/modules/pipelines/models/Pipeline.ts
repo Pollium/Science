@@ -61,4 +61,7 @@ export default class Pipeline extends BaseModel{
 
     @JsonColumn({ nullable: true })
     project!: ImportedProject | null;
+
+    @Fk('Chat', { onDelete: 'SET NULL', nullable: true })
+    chatId!: string | null;
 }

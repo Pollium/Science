@@ -69,6 +69,7 @@ export interface CreatePipelineInput{
     limits: Limits;
     checks: Checkpoints;
     projectId: string | null;
+    chatId: string | null;
 }
 
 export interface RemovedPipeline{

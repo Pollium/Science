@@ -144,7 +144,8 @@ const NewPipelinePage = () => {
                 gatewayId: gateway.id,
                 limits: { tokens: isTokenCapped ? Number(thousandsOfTokens) * THOUSAND : null, spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
                 checks: { question: !isRevision && asksQuestion, everyFigure: asksFigures, draft: asksDraft },
-                projectId: isRevision && project.sending.state === 'ready' ? project.sending.project.id : null
+                projectId: isRevision && project.sending.state === 'ready' ? project.sending.project.id : null,
+                chatId: chat?.id ?? null
             } });
             void navigate(`/pipelines/${created.id}`);
         }catch(cause: unknown){

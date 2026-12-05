@@ -1,4 +1,5 @@
 import AgentService, { NewAgent } from '@/modules/agents/services/agents';
+import { ownedChat } from '@/modules/chats/services/owned';
 import Cluster from '@/modules/clusters/models/Cluster';
 import Gateway from '@/modules/gateways/models/Gateway';
 import LiteratureService, { unresolvedSeed } from '@/modules/literature/services/literature';
@@ -66,6 +67,12 @@ const projectOf = async (labId: string, input: CreatePipelineInput): Promise<Pro
     return projects.unclaimed(labId, parseId(input.projectId));
 };
 
+const chatIdOf = async (labId: string, researcherId: string, input: CreatePipelineInput): Promise<string | null> => {
+    if(input.chatId === null) return null;
+
+    return (await ownedChat({ labId, researcherId }, parseId(input.chatId))).id;
+};
+
 export default class PipelineService{
     #agents = new AgentService();
     #literature = new LiteratureService();
@@ -78,10 +85,11 @@ export default class PipelineService{
         return present(await ownedPipeline(labId, pipelineId));
     }
 
-    async create(labId: string, input: CreatePipelineInput): Promise<Pipeline>{
+    async create(labId: string, researcherId: string, input: CreatePipelineInput): Promise<Pipeline>{
         const title = input.title.trim();
         if(title === '') throw PipelineErrors.Untitled();
         const project = await projectOf(labId, input);
+        const chatId = await chatIdOf(labId, researcherId, input);
         const clusterId = parseId(input.clusterId);
         const gatewayId = parseId(input.gatewayId);
         if(!await Cluster.existsBy({ id: clusterId, labId })) throw PipelineErrors.UnknownCluster();
@@ -102,7 +110,8 @@ export default class PipelineService{
             workspaceId: null,
             limits: input.limits,
             checks: input.checks,
-            project: project === null ? null : await projects.importedOf(project)
+            project: project === null ? null : await projects.importedOf(project),
+            chatId
         }).save();
         if(project !== null && !await projects.claim(project.id, model.id)){
             await model.remove();
