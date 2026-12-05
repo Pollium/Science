@@ -5,4 +5,5 @@ import { listen } from '@pollium/readable/app/Application';
 import { readable } from '@pollium/readable/app/readable';
 
 loadEnvironment();
-listen(readable({ modules: import.meta.glob('./modules/*/*/*.ts') }));
+const { authenticate } = await import('@/modules/iam/services/authenticate');
+listen(readable({ modules: import.meta.glob('./modules/*/*/*.ts'), authenticate }));

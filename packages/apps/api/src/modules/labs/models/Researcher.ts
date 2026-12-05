@@ -3,7 +3,7 @@ import { Column, Entity, Index } from 'typeorm';
 
 @Entity()
 export default class Researcher extends BaseModel{
-    @Index({ unique: true })
+    @Index()
     @Column()
     email!: string;
 

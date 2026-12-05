@@ -1,12 +1,12 @@
+import { isOmniSignIn } from '@/modules/iam/services/omni';
 import Lab from '@/modules/labs/models/Lab';
 import Member from '@/modules/labs/models/Member';
 import Researcher from '@/modules/labs/models/Researcher';
-import { seedSample } from '@/modules/sample/services/sample';
+import { admissions } from '@/modules/labs/services/admissions';
+import { LAB_NAME, seedOpenedLab } from '@/modules/labs/services/opening';
 import { JWTService } from '@pollium/readable/auth/sessions';
 import { LabErrors } from '@science/contracts/labs/errors';
 import { Me, SessionToken, SignInInput } from '@science/contracts/labs/domain';
-
-const LAB_NAME = 'Research lab';
 
 export default class LabService{
     async signIn(input: SignInInput): Promise<SessionToken>{
@@ -19,6 +19,7 @@ export default class LabService{
     }
 
     async labOf(researcherId: string): Promise<string>{
+        if(isOmniSignIn()) return admissions.of(researcherId);
         const member = await Member.findOneBy({ researcherId });
         if(member === null) throw LabErrors.NoLab();
 
@@ -40,7 +41,7 @@ export default class LabService{
         if(member !== null) return member.labId;
         const lab = await Lab.create({ name: LAB_NAME }).save();
         await Member.create({ labId: lab.id, researcherId, role: 'owner' }).save();
-        if(process.env.SCIENCE_SAMPLE === 'true') await seedSample(lab.id);
+        await seedOpenedLab(lab.id);
 
         return lab.id;
     }
