@@ -1,5 +1,5 @@
 import TerminalTile from '@/modules/terminals/components/TerminalTile';
-import { byActivity } from '@/modules/terminals/utils/labels';
+import { byActivity, byStart } from '@/modules/terminals/utils/labels';
 import Empty from '@/shared/components/Empty';
 import ViewTabs from '@/shared/components/ViewTabs';
 import { parsed } from '@/shared/utils/json';
@@ -79,6 +79,7 @@ const TerminalGrid = ({ terminals, agents, agentId: chosenId }: TerminalGridProp
     const [isBoard, setBoard] = useState(() => window.matchMedia(BOARD).matches);
     const board = useRef<HTMLDivElement>(null);
     const ordered = [...terminals].sort(byActivity);
+    const [firstSeen] = useState(() => ordered.map((terminal) => terminal.id));
 
     useLayoutEffect(() => {
         const node = board.current;
@@ -109,7 +110,8 @@ const TerminalGrid = ({ terminals, agents, agentId: chosenId }: TerminalGridProp
         { id: ALL, label: 'All', count: String(terminals.length) },
         ...owners.map((agent) => ({ id: agent.id, label: agent.name, count: String(terminals.filter((terminal) => terminal.agentId === agent.id).length) }))
     ];
-    const layout: Frames = size.width === 0 ? frames : { ...tile(ordered.map((terminal) => terminal.id), size.width), ...frames };
+    const arrived = terminals.filter((terminal) => !firstSeen.includes(terminal.id)).sort(byStart).map((terminal) => terminal.id);
+    const layout: Frames = size.width === 0 ? frames : { ...tile([...firstSeen, ...arrived], size.width), ...frames };
     const top = Math.max(0, ...Object.values(layout).map((frame) => frame.z));
     const depth = Math.max(size.height, ...shown.map((terminal) => {
         const frame = layout[terminal.id];

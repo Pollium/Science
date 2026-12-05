@@ -5,12 +5,11 @@ import LiteratureView from '@/modules/pipelines/components/LiteratureView';
 import PauseTool from '@/modules/pipelines/components/PauseTool';
 import PipelineHeader from '@/modules/pipelines/components/PipelineHeader';
 import ReviewTab from '@/modules/pipelines/components/ReviewTab';
-import TerminalGrid from '@/modules/terminals/components/TerminalGrid';
+import PipelineTerminals from '@/modules/terminals/components/PipelineTerminals';
 import StatusText from '@/shared/components/StatusText';
 import ViewTabs from '@/shared/components/ViewTabs';
 import WorkspaceView from '@/modules/pipelines/components/WorkspaceView';
 import { STATUS_LABEL, STATUS_TONE } from '@/modules/pipelines/utils/labels';
-import { terminalsOf } from '@/mock/terminals';
 import { usePipelineLive } from '@/modules/pipelines/hooks/use-pipeline-live';
 import { usePipelineSections } from '@/modules/pipelines/hooks/use-pipeline-sections';
 import { backOf } from '@/shared/utils/back';
@@ -85,7 +84,7 @@ const PipelinePage = () => {
             {tab === 'fleet' && agents.data !== null && messages.data !== null && tasks.data !== null && reviews.data !== null ? <FleetView key={current.id} pipelineId={current.id} agents={agents.data} lanes={current.lanes} messages={messages.data} reviews={reviews.data} tasks={tasks.data} isLive={current.status === 'running'} /> : null}
             {tab === 'workspace' && workspace !== null ? <WorkspaceView workspace={workspace} /> : null}
             {tab === 'workspace' && workspace === null ? <Empty>The workspace has not started on its machine yet.</Empty> : null}
-            {tab === 'terminals' ? <TerminalGrid key={`${current.id}${search}`} terminals={terminalsOf(current.id)} agents={agents.data ?? []} agentId={new URLSearchParams(search).get('agent')} /> : null}
+            {tab === 'terminals' ? <PipelineTerminals key={`${current.id}${search}`} pipelineId={current.id} agents={agents.data ?? []} agentId={new URLSearchParams(search).get('agent')} /> : null}
             {tab === 'paper' && draft !== undefined && comments.data !== null && workspace !== null ? <Suspense><PaperEditor key={current.id} pipelineId={current.id} workspaceId={workspace.id} comments={comments.data} /></Suspense> : null}
             {tab === 'paper' && drafts.data !== null && draft === undefined ? <Empty>The writer has not started. It begins once the first results are in.</Empty> : null}
             {tab === 'literature' && papers.data !== null && questions.data !== null ? <LiteratureView seeds={seeds} found={found} questions={questions.data} /> : null}

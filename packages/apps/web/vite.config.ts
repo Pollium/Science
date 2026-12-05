@@ -8,6 +8,9 @@ export default readableConfig({
         tailwindcss()
     ],
     server: {
-        port: Number(process.env.WEB_PORT ?? 5181)
+        port: Number(process.env.WEB_PORT ?? 5181),
+        proxy: {
+            '^/api/': { changeOrigin: false }
+        }
     }
 }, { api: process.env.API_URL ?? 'http://localhost:4300' });

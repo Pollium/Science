@@ -1,4 +1,3 @@
-import { useTerminalLines } from '@/modules/terminals/hooks/use-terminal-lines';
 import { LINE_MARK, LINE_TONE, STATE_TEXT, stateLabel } from '@/modules/terminals/utils/labels';
 import { elapsed } from '@/shared/utils/format';
 import { Terminal } from '@science/contracts/terminals/domain';
@@ -22,7 +21,7 @@ const HOME = '/workspace';
 const pathOf = (cwd: string): string => cwd.startsWith(HOME) ? `~${cwd.slice(HOME.length)}` : cwd;
 
 const TerminalTile = ({ terminal, agentName, isWide, isWindow = false, style, onToggle, onGrab, onResize }: TerminalTileProps) => {
-    const lines = useTerminalLines(terminal);
+    const { lines } = terminal;
     const body = useRef<HTMLDivElement>(null);
     const isPinned = useRef(true);
     const isRunning = terminal.state === 'running';
