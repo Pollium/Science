@@ -1,28 +1,54 @@
 import RenameField from '@/modules/chats/components/RenameField';
-import { removeChat, renameChat } from '@/modules/chats/utils/store';
+import { toastFailure } from '@/modules/chats/utils/copy';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
 import { Dropdown } from '@heroui/react';
-import { Chat } from '@science/contracts/chats/domain';
+import { removeData, updateData } from '@pollium/readable-react/query/data';
+import { useMutation } from '@pollium/readable-react/query/useMutation';
+import { ChatSummary } from '@science/contracts/chats/domain';
+import { chatRoutes } from '@science/contracts/chats/routes';
 import { EllipsisVertical } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useMatch, useNavigate } from 'react-router-dom';
 
-const ChatLink = ({ chat }: { chat: Chat }) => {
+const ChatLink = ({ chat }: { chat: ChatSummary }) => {
     const navigate = useNavigate();
     const to = `/chats/${chat.id}`;
     const isCurrent = useMatch(to) !== null;
     const [isRenaming, setRenaming] = useState(false);
     const [isDeleting, setDeleting] = useState(false);
+    const path = { id: chat.id };
+    const renameChat = useMutation(chatRoutes.rename, {
+        path,
+        optimistic: ({ title }) => updateData(chatRoutes.list, (chats) => chats.map((each) => each.id === chat.id ? { ...each, title } : each))
+    });
+    const removeChat = useMutation(chatRoutes.remove, {
+        path,
+        optimistic: () => updateData(chatRoutes.list, (chats) => chats.filter((each) => each.id !== chat.id))
+    });
 
     const act = (key: string | number) => {
         if(key === 'rename') setRenaming(true);
         if(key === 'delete') setDeleting(true);
     };
 
-    const remove = () => {
+    const rename = async (title: string) => {
+        setRenaming(false);
+        try{
+            await renameChat.run({ body: { title } });
+        }catch(cause){
+            toastFailure(cause);
+        }
+    };
+
+    const remove = async () => {
         setDeleting(false);
-        removeChat(chat.id);
         if(isCurrent) void navigate('/chats');
+        try{
+            await removeChat.run();
+            removeData(chatRoutes.read, { path });
+        }catch(cause){
+            toastFailure(cause);
+        }
     };
 
     return (
@@ -30,10 +56,7 @@ const ChatLink = ({ chat }: { chat: Chat }) => {
             {isRenaming ? (
                 <RenameField
                     value={chat.title}
-                    onCommit={(title) => {
-                        renameChat(chat.id, title);
-                        setRenaming(false);
-                    }}
+                    onCommit={(title) => void rename(title)}
                     onCancel={() => setRenaming(false)}
                 />
             ) : (
@@ -62,7 +85,7 @@ const ChatLink = ({ chat }: { chat: Chat }) => {
                 description='This deletes the whole conversation. A pipeline it started keeps running.'
                 confirmLabel='Delete chat'
                 onCancel={() => setDeleting(false)}
-                onConfirm={remove}
+                onConfirm={() => void remove()}
             />
         </div>
     );
