@@ -7,6 +7,7 @@ import { continueLoops } from '@/modules/fleet/services/runs';
 import { PROCESS, startSoon } from '@/modules/fleet/services/schedule';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import ReviewItemModel from '@/modules/reviews/models/ReviewItem';
+import { closeLostTerminals } from '@/modules/terminals/services/endings';
 import { In, Not } from 'typeorm';
 
 const STALL_NUDGE = 'Every agent in the fleet is idle and nothing waits for the researcher. Decide what happens next: hand out the next tasks, create the agents the next stage needs, or advance the stage.';
@@ -32,6 +33,7 @@ export const sweep = async () => {
     await AgentLoop.update({ state: 'thinking', claimedBy: Not(PROCESS) }, { state: 'ready', claimedBy: null });
     for(const run of await FleetRun.findBy({ state: 'starting' })) await startSoon(run.pipelineId);
     const running = await FleetRun.findBy({ state: 'running' });
+    await closeLostTerminals(running.map((run) => run.pipelineId));
     const paused = new Set((await PipelineModel.find({ select: { id: true }, where: { id: In(running.map((run) => run.pipelineId)), status: 'paused' } })).map((pipeline) => pipeline.id));
     for(const run of running.filter((entry) => !paused.has(entry.pipelineId))){
         await continueLoops(run.pipelineId);

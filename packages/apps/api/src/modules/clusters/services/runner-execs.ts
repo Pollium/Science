@@ -32,6 +32,10 @@ export class RunnerExecs{
         }
     }
 
+    isWatching(execId: string): boolean{
+        return this.#watched.has(execId);
+    }
+
     async kill(clusterId: string, execId: string){
         try{
             await runnerHub.call(clusterId, { type: 'exec.kill', execId });

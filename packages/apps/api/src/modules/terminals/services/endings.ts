@@ -1,7 +1,10 @@
+import { runnerExecs } from '@/modules/clusters/services/runner-execs';
 import Terminal from '@/modules/terminals/models/Terminal';
+import TerminalLine from '@/modules/terminals/models/TerminalLine';
 import { publish } from '@/modules/terminals/services/feed';
 import { TerminalLog } from '@/modules/terminals/services/terminal-log';
-import { CommandEnd, TerminalLine, TerminalState } from '@science/contracts/terminals/domain';
+import { CommandEnd, TerminalLine as Line, TerminalState } from '@science/contracts/terminals/domain';
+import { In, LessThan } from 'typeorm';
 
 export interface Ending{
     exitCode: number | null;
@@ -11,10 +14,12 @@ export interface Ending{
 interface Closing{
     state: TerminalState;
     exitCode: number | null;
-    line: TerminalLine;
+    line: Line;
 }
 
 const SECOND_MS = 1_000;
+const STARTING_MS = 60_000;
+const LOST: Line = { text: 'Science lost this command when the api restarted, and the machine stopped it', tone: 'warn' };
 const MINUTE_SECONDS = 60;
 const HOUR_MINUTES = 60;
 
@@ -27,7 +32,7 @@ const durationOf = (elapsedMs: number): string => {
     return `${Math.floor(minutes / HOUR_MINUTES)}h ${String(minutes % HOUR_MINUTES).padStart(2, '0')}m`;
 };
 
-export const endLineOf = ({ exitCode, end }: Ending, elapsedMs: number): TerminalLine => {
+export const endLineOf = ({ exitCode, end }: Ending, elapsedMs: number): Line => {
     if(end === 'timeout') return { text: `Stopped at the time limit, after ${durationOf(elapsedMs)}`, tone: 'warn' };
     if(end === 'output') return { text: 'Stopped because the output passed the machine\'s limit', tone: 'warn' };
     if(end === 'offline') return { text: 'The machine went offline and stopped the command', tone: 'warn' };
@@ -56,3 +61,17 @@ export const refuseTerminal = (terminal: Terminal, log: TerminalLog, cause: unkn
     exitCode: null,
     line: { text: `The machine could not start the command (${cause instanceof Error ? cause.message : String(cause)})`, tone: 'error' }
 });
+
+const nextSeqOf = async (terminal: Terminal): Promise<number> => {
+    const last = await TerminalLine.findOne({ where: { terminalId: terminal.id }, order: { seq: 'DESC' } });
+
+    return last === null ? 0 : last.seq + 1;
+};
+
+export const closeLostTerminals = async (pipelineIds: string[]) => {
+    if(pipelineIds.length === 0) return;
+    const running = await Terminal.findBy({ pipelineId: In(pipelineIds), state: 'running', startedAt: LessThan(new Date(Date.now() - STARTING_MS)) });
+    for(const terminal of running.filter((each) => !runnerExecs.isWatching(each.id))){
+        await closeTerminal(terminal, new TerminalLog(terminal, await nextSeqOf(terminal)), { state: 'failed', exitCode: null, line: LOST });
+    }
+};
