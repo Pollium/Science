@@ -1,3 +1,7 @@
+import { recordEntries } from '@/modules/analytics/services/usage';
+import Gateway from '@/modules/gateways/models/Gateway';
+import { keyOf, serverAccess } from '@/modules/gateways/services/credentials';
+import { UsageMetric } from '@science/contracts/analytics/domain';
 import typia from 'typia';
 
 export interface ChatMessage{
@@ -39,11 +43,14 @@ export interface ConverseInput{
     maxTokens: number;
     signal?: AbortSignal;
     onText?: (text: string) => void;
+    pipelineId?: string;
 }
 
 export interface GatewayAccess{
     baseUrl: string;
     key: string;
+    labId?: string;
+    gatewayId?: string;
 }
 
 interface CallDelta{
@@ -52,21 +59,38 @@ interface CallDelta{
     function?: { name?: string; arguments?: string };
 }
 
+interface Usage{
+    prompt_tokens: number;
+    completion_tokens: number;
+    cost?: number;
+}
+
 interface Chunk{
     choices: { delta: { content?: string | null; tool_calls?: CallDelta[] } }[];
+    usage?: Usage | null;
+}
+
+interface Streamed extends Answer{
+    usage: Usage | null;
 }
 
 interface Grounding{
     grounding: { generic: Grounded[] };
 }
 
-const DEFAULT_URL = 'https://gateway.pollium.io';
+type Amount = [UsageMetric, number];
+
+export const CHAT_PATH = '/v1/chat/completions';
+export const SEARCH_PATH = '/res/v1/llm/context';
 const DATA = 'data: ';
+const DONE = `${DATA}[DONE]`;
 
 const parseChunk = typia.json.createIsParse<Chunk>();
 const parseGrounding = typia.json.createIsParse<Grounding>();
 
 export class GatewayError extends Error{}
+
+export const authHeaders = (key: string): Record<string, string> => ({ 'Authorization': `Bearer ${key}`, 'X-Subscription-Token': key });
 
 const gather = (calls: ToolCall[], deltas: CallDelta[]): ToolCall[] => {
     const next = [...calls];
@@ -85,10 +109,41 @@ const gather = (calls: ToolCall[], deltas: CallDelta[]): ToolCall[] => {
     return next;
 };
 
-export const accessOf = async (labId: string): Promise<GatewayAccess> => {
-    void labId;
+const read = async (body: NonNullable<Response['body']>, onText?: (text: string) => void): Promise<Streamed> => {
+    const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    let text = '';
+    let calls: ToolCall[] = [];
+    let usage: Usage | null = null;
+    let next = await reader.read();
+    while(!next.done){
+        buffer += next.value;
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for(const line of lines){
+            if(!line.startsWith(DATA) || line.startsWith(DONE)) continue;
+            const chunk = parseChunk(line.slice(DATA.length));
+            if(chunk === null) continue;
+            usage = chunk.usage ?? usage;
+            const delta = chunk.choices[0]?.delta;
+            if(delta === undefined) continue;
+            if(delta.tool_calls !== undefined) calls = gather(calls, delta.tool_calls);
+            const piece = delta.content ?? '';
+            if(piece === '') continue;
+            text += piece;
+            onText?.(text);
+        }
+        next = await reader.read();
+    }
 
-    return { baseUrl: process.env.GATEWAY_URL ?? DEFAULT_URL, key: process.env.GATEWAY_KEY ?? '' };
+    return { text, calls, usage };
+};
+
+export const accessOf = async (labId: string): Promise<GatewayAccess> => {
+    const gateway = await Gateway.findOneBy({ labId, isDefault: true });
+    if(gateway === null) return { ...serverAccess(), labId };
+
+    return { baseUrl: gateway.baseUrl, key: keyOf(gateway), labId, gatewayId: gateway.id };
 };
 
 export class Llm{
@@ -98,50 +153,35 @@ export class Llm{
         this.#access = access;
     }
 
-    async converse({ model, messages, tools = [], maxTokens, signal, onText }: ConverseInput): Promise<Answer>{
-        const response = await fetch(`${this.#access.baseUrl}/v1/chat/completions`, {
+    async converse({ model, messages, tools = [], maxTokens, signal, onText, pipelineId }: ConverseInput): Promise<Answer>{
+        const response = await fetch(`${this.#access.baseUrl}${CHAT_PATH}`, {
             method: 'POST',
-            headers: { ...this.#headers(), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model, messages, max_tokens: maxTokens, stream: true, ...(tools.length === 0 ? {} : { tools }) }),
+            headers: { ...authHeaders(this.#access.key), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model, messages, max_tokens: maxTokens, stream: true, stream_options: { include_usage: true }, ...(tools.length === 0 ? {} : { tools }) }),
             signal
         });
         if(!response.ok || response.body === null) throw new GatewayError(`The gateway answered ${response.status}`);
-        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-        let buffer = '';
-        let text = '';
-        let calls: ToolCall[] = [];
-        let next = await reader.read();
-        while(!next.done){
-            buffer += next.value;
-            const lines = buffer.split('\n');
-            buffer = lines.pop() ?? '';
-            for(const line of lines){
-                if(!line.startsWith(DATA)) continue;
-                const delta = parseChunk(line.slice(DATA.length))?.choices[0]?.delta;
-                if(delta === undefined) continue;
-                if(delta.tool_calls !== undefined) calls = gather(calls, delta.tool_calls);
-                const piece = delta.content ?? '';
-                if(piece === '') continue;
-                text += piece;
-                onText?.(text);
-            }
-            next = await reader.read();
-        }
+        const { text, calls, usage } = await read(response.body, onText);
+        const tokens = usage === null ? 0 : usage.prompt_tokens + usage.completion_tokens;
+        await this.#record(pipelineId, [['requests', 1], ['tokens', tokens], ['spend', usage?.cost ?? 0]]);
         const made = calls.filter((call) => call.id !== '' && call.function.name !== '');
         if(text === '' && made.length === 0) throw new GatewayError('The gateway sent an empty answer');
 
         return { text, calls: made };
     }
 
-    async search(query: string, signal?: AbortSignal): Promise<Grounded[]>{
-        const response = await fetch(`${this.#access.baseUrl}/res/v1/llm/context?q=${encodeURIComponent(query)}`, { headers: this.#headers(), signal });
+    async search(query: string, signal?: AbortSignal, pipelineId?: string): Promise<Grounded[]>{
+        const response = await fetch(`${this.#access.baseUrl}${SEARCH_PATH}?q=${encodeURIComponent(query)}`, { headers: authHeaders(this.#access.key), signal });
         if(!response.ok) return [];
+        await this.#record(pipelineId, [['requests', 1]]);
 
         return parseGrounding(await response.text())?.grounding.generic ?? [];
     }
 
-    #headers(): Record<string, string>{
-        return { 'Authorization': `Bearer ${this.#access.key}`, 'X-Subscription-Token': this.#access.key };
+    async #record(pipelineId: string | undefined, amounts: Amount[]){
+        const { labId, gatewayId } = this.#access;
+        if(labId === undefined) return;
+        await recordEntries(amounts.map(([metric, amount]) => ({ labId, metric, amount, pipelineId: pipelineId ?? null, gatewayId: gatewayId ?? null })));
     }
 }
 
