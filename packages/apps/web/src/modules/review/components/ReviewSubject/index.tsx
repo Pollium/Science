@@ -1,4 +1,5 @@
 import DossierSheet from '@/modules/pipelines/components/DossierSheet';
+import ReviewFigure from '@/modules/review/components/ReviewFigure';
 import Meter from '@/shared/components/Meter';
 import { backTo } from '@/shared/utils/back';
 import { compact, usd } from '@/shared/utils/format';
@@ -14,6 +15,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const PERCENT = 100;
+const FIGURE_HEIGHT = 480;
 
 const NO_LIMIT = 'no limit';
 
@@ -73,15 +75,21 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
     }
 
     if(item.kind === 'figure'){
-        const figure = draft?.figures[0];
-        if(figure === undefined) return null;
+        if(item.figure === null || pipeline.workspaceId === null) return null;
+        const figure = draft?.figures.find((entry) => entry.path === item.figure);
 
         return (
             <figure className='flex flex-col gap-3 rounded-2xl bg-foreground/[0.04] p-4'>
-                <span className='rounded-xl bg-paper p-4'><img src={`/figures/${figure.id}.svg`} alt={figure.caption} className='mx-auto w-full max-w-[34rem]' /></span>
+                <div className='rounded-xl bg-paper p-4'>
+                    <div className='mx-auto max-w-[34rem]'><ReviewFigure workspaceId={pipeline.workspaceId} path={item.figure} alt={figure?.caption ?? item.figure} maxHeight={FIGURE_HEIGHT} /></div>
+                </div>
                 <figcaption className='flex flex-wrap items-baseline gap-x-4 gap-y-2 px-1 text-[12.5px] leading-[1.5] text-muted'>
-                    <span className='min-w-0 flex-1'><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</span>
-                    <Open to={`${base}?tab=paper`} reviewId={item.id}>See it in the paper</Open>
+                    {figure === undefined ? <span className='min-w-0 flex-1 font-medium text-foreground'>{item.figure}</span> : (
+                        <>
+                            <span className='min-w-0 flex-1'><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</span>
+                            <Open to={`${base}?tab=paper`} reviewId={item.id}>See it in the paper</Open>
+                        </>
+                    )}
                 </figcaption>
             </figure>
         );

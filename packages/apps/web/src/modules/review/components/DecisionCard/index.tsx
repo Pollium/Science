@@ -1,4 +1,5 @@
 import DossierSheet from '@/modules/pipelines/components/DossierSheet';
+import ReviewFigure from '@/modules/review/components/ReviewFigure';
 import { useDecision } from '@/modules/review/hooks/use-decision';
 import { DECISION } from '@/modules/review/utils/decision';
 import { REVIEW_STATE_LABEL, STRENGTH_LABEL } from '@/modules/review/utils/labels';
@@ -6,6 +7,7 @@ import { ScrollShadow } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { literatureRoutes } from '@science/contracts/literature/routes';
 import { paperRoutes } from '@science/contracts/papers/routes';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { ReviewItem } from '@science/contracts/reviews/domain';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
@@ -19,12 +21,14 @@ interface DecisionCardProps{
 }
 
 const PERCENT = 100;
+const FIGURE_HEIGHT = 112;
 const PILL = 'flex h-8 items-center justify-center rounded-full px-3.5 text-[12.5px] transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40';
 
 const Subject = ({ item, onDossier }: { item: ReviewItem; onDossier: () => void }) => {
     const target = { path: { id: item.pipelineId } };
     const questions = useQuery(literatureRoutes.questions, target);
     const drafts = useQuery(paperRoutes.drafts, target);
+    const workspaceId = useQuery(pipelineRoutes.read, target).data?.workspaceId ?? null;
     if(item.kind === 'question'){
         const question = questions.data?.find((entry) => entry.isChosen);
         if(question === undefined) return null;
@@ -40,12 +44,15 @@ const Subject = ({ item, onDossier }: { item: ReviewItem; onDossier: () => void 
         );
     }
     const draft = drafts.data?.at(-1);
-    const figure = draft?.figures[0];
-    if(item.kind === 'figure' && figure !== undefined){
+    if(item.kind === 'figure' && item.figure !== null && workspaceId !== null){
+        const figure = draft?.figures.find((entry) => entry.path === item.figure);
+
         return (
             <figure className='flex flex-col gap-2 rounded-xl bg-foreground/[0.04] p-2.5'>
-                <span className='rounded-lg bg-paper p-2'><img src={`/figures/${figure.id}.svg`} alt={figure.caption} className='mx-auto max-h-28 w-full object-contain' /></span>
-                <figcaption className='line-clamp-2 px-1 text-[12px] leading-[1.45] text-muted'><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</figcaption>
+                <div className='rounded-lg bg-paper p-2'><ReviewFigure workspaceId={workspaceId} path={item.figure} alt={figure?.caption ?? item.figure} maxHeight={FIGURE_HEIGHT} /></div>
+                <figcaption className='line-clamp-2 px-1 text-[12px] leading-[1.45] text-muted'>
+                    {figure === undefined ? <span className='font-medium text-foreground'>{item.figure}</span> : <><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</>}
+                </figcaption>
             </figure>
         );
     }
