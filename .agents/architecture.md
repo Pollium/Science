@@ -62,8 +62,11 @@ On `pipeline.created` the fleet queues a `fleet-start` job, which provisions the
 pipeline's cluster at `pipelines/<id>` under the runner's root, with half the machine's cores and memory,
 starts its container, copies the template into `paper/` and the standards into `craft/`, and gives the
 orchestrator its brief. If that fails the orchestrator shows as blocked with the reason and the sweep
-tries again a minute later. A revision starts from the lab's default template for now, because uploading
-the imported project into the workspace is being built.
+tries again a minute later. A revision starts from the researcher's own project instead of a template.
+The stepper zips the folder they pick, or sends their zip, to `POST /projects`, which refuses paths that
+leave the project and symlinks, drops build products, finds the main file and the template from its
+`\documentclass`, and keeps the files in Postgres until provisioning writes them into `paper/` and
+deletes them.
 
 The orchestrator writes the plan as tasks, creates agents in lanes it names, each in the next row of its
 lane, assigns the first tasks and opens checkpoints. From then on any agent may add, take, finish or drop
@@ -138,13 +141,9 @@ venue or a preprint server.
 
 ## Not built yet
 
-- Real sign-in through Omni.
 - The connect commands point at `science.pollium.io`, whose install scripts and runner image do not
   exist, so a machine connects by running `science-runner` from a checkout.
 - Several api instances, because the hub is in-process and the sweep assumes one worker.
-- A terminal still running when the api crashes is never ended.
-- The revision's project upload, which is in progress.
-- The fleet calls the lab's current default gateway rather than the one the pipeline recorded.
 - A network closed except to package mirrors, GitHub and the preprint servers, sealed evaluation with
   results recomputed in a fresh container, a git history with agent and human commits apart, and Slurm
   with Apptainer on shared clusters.
