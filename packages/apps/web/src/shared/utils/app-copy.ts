@@ -14,6 +14,9 @@ export const appCopy: AppCopy = {
         'Request::FileMissing': 'Choose a file first.',
         'Request::FileTooLarge': 'That file is too large.',
         'Request::ValidationFailed': 'Some fields are missing or not valid.',
-        'Server::Internal': 'Something went wrong on our side. Try again in a moment.'
+        'Server::Internal': 'Something went wrong on our side. Try again in a moment.',
+        'Lab::NoLab': 'Your account is not in a lab yet.',
+        'Lab::SignInClosed': 'Sign in through Pollium.',
+        'Template::NotFound': 'That template is not in the catalogue.'
     }
 };
