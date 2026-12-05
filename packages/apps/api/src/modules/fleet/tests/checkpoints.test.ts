@@ -90,6 +90,17 @@ describe('checkpoints', () => {
         expect((await new PipelineService().read(ada.labId, pipeline.id)).status).toBe('running');
     });
 
+    it('sends the researcher one question at a time', async () => {
+        const askAgain = { calls: [{ name: 'ask_researcher', args: { kind: 'question', title: 'Approve question 1?', summary: 'Novelty found it open.', claims: [], question: 1, figure: null } }] };
+        const { asked, drain, pipeline } = await begin({ 'Orchestrator': [START_NOVELTY, { text: 'Waiting.' }, askAgain], 'Novelty': NOVELTY_WORK }, true);
+        const orchestrator = (await new AgentService().listOf(ada.labId, pipeline.id))[0];
+        await new AgentService().send(ada.labId, pipeline.id, { toId: orchestrator.id, body: 'Novelty filed a question.' });
+
+        expect(await drain()).toEqual([]);
+        expect((await new ReviewService().listOf(ada.labId, pipeline.id)).map((review) => review.title)).toEqual([TITLE]);
+        expect(asked.filter((entry) => entry.agent === 'Orchestrator').at(-1)?.messages.findLast((message) => message.role === 'tool')?.content).toBe(`The researcher already has "${TITLE}" to decide, and only one question goes to them at a time. Their decision reaches whoever asked and the orchestrator, so carry on with other work or finish your turn.`);
+    });
+
     it('chooses the question and carries on when the researcher asked not to be consulted', async () => {
         const { asked, pipeline } = await begin({ 'Orchestrator': [START_NOVELTY], 'Novelty': NOVELTY_WORK }, false);
         const [question] = await new LiteratureService().questionsOf(ada.labId, pipeline.id);
@@ -108,7 +119,7 @@ describe('checkpoints', () => {
         await new AgentService().send(ada.labId, pipeline.id, { toId: orchestrator.id, body: 'Move on when you can.' });
 
         expect(await drain()).toEqual([]);
-        expect(asked.filter((entry) => entry.agent === 'Orchestrator').at(-1)?.messages.at(-1)?.content).toBe('The pipeline cannot leave gap until the researcher approves the question. Ask them with ask_researcher.');
+        expect(asked.filter((entry) => entry.agent === 'Orchestrator').at(-1)?.messages.at(-1)?.content).toBe(`The pipeline cannot leave gap until the researcher approves the question. They already have "${TITLE}" to decide, so wait for their decision rather than asking again.`);
 
         await new ReviewService().decide(ada.labId, pipeline.id, review.id, { state: 'approved', note: '' });
 

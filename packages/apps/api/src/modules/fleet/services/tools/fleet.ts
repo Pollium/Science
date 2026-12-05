@@ -79,6 +79,14 @@ const unpassedCheckpoint = async (pipelineId: string, stage: StageId): Promise<R
     return passed ? null : kind;
 };
 
+const refusalOf = async (pipelineId: string, stage: StageId, kind: ReviewKind): Promise<string> => {
+    const waiting = await ReviewItemModel.findOneBy({ pipelineId, kind, state: 'waiting' });
+    const refusal = `The pipeline cannot leave ${stage} until the researcher approves the ${kind}.`;
+    if(waiting === null) return `${refusal} Ask them with ask_researcher.`;
+
+    return `${refusal} They already have "${waiting.title}" to decide, so wait for their decision rather than asking again.`;
+};
+
 const isAsked = (checks: { question: boolean; draft: boolean }, kind: ReviewKind): boolean => kind === 'question' ? checks.question : checks.draft;
 
 export const advanceStage: Tool = toolOf<object>({
@@ -90,7 +98,7 @@ export const advanceStage: Tool = toolOf<object>({
         const current = await pipelineModel(pipeline.id);
         if(current.stage === 'complete') return 'The pipeline is already complete.';
         const checkpoint = await unpassedCheckpoint(pipeline.id, current.stage);
-        if(checkpoint !== null && isAsked(current.checks, checkpoint)) return `The pipeline cannot leave ${current.stage} until the researcher approves the ${checkpoint}. Ask them with ask_researcher.`;
+        if(checkpoint !== null && isAsked(current.checks, checkpoint)) return refusalOf(pipeline.id, current.stage, checkpoint);
         const advanced = await pipelines.advanceStage(pipeline.id);
         const active = advanced.stages.find((stage) => stage.state === 'active');
         if(active !== undefined) return `The pipeline moved to ${active.id}.`;

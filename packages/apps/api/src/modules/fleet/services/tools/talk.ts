@@ -9,6 +9,7 @@ import CandidateQuestionModel from '@/modules/literature/models/CandidateQuestio
 import LiteratureService from '@/modules/literature/services/literature';
 import PaperDraftModel from '@/modules/papers/models/PaperDraft';
 import CommentService from '@/modules/reviews/services/comments';
+import ReviewItemModel from '@/modules/reviews/models/ReviewItem';
 import ReviewService from '@/modules/reviews/services/reviews';
 import { AgentRole, MessageKind, RESEARCHER } from '@science/contracts/agents/domain';
 import { Claim, CommentAuthor } from '@science/contracts/reviews/domain';
@@ -117,6 +118,8 @@ const asked = async (context: ToolContext, { kind, title, summary, claims }: Ask
 };
 
 const askAboutQuestion = async (context: ToolContext, args: AskArgs): Promise<ToolResult> => {
+    const pending = await ReviewItemModel.findOneBy({ pipelineId: context.pipeline.id, kind: 'question', state: 'waiting' });
+    if(pending !== null) return said(`The researcher already has "${pending.title}" to decide, and only one question goes to them at a time. Their decision reaches whoever asked and the orchestrator, so carry on with other work or finish your turn.`);
     const chosen = await chooseQuestion(context, args.question);
     if(chosen === null) return said('Name the question by its number, as add_question returned it.');
     if(context.pipeline.checks.question) return asked(context, args, null);
