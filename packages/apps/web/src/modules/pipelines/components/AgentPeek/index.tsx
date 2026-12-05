@@ -7,9 +7,10 @@ import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE } from '@/modules/pipelines/utils
 import { useSendMessage } from '@/modules/pipelines/hooks/use-send-message';
 import { modelLabel } from '@/shared/utils/models';
 import { count } from '@/shared/utils/format';
-import { terminalsOf } from '@/mock/terminals';
 import { isOpen } from '@/modules/terminals/utils/labels';
 import { Link } from 'react-router-dom';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { terminalRoutes } from '@science/contracts/terminals/routes';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
 import { ScrollShadow } from '@heroui/react';
 import { X } from 'lucide-react';
@@ -26,7 +27,7 @@ const RECENT = 4;
 const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
     const own = messages.filter((message) => message.fromId === agent.id || message.toId === agent.id);
     const peers = [...new Set(own.map((message) => message.fromId === agent.id ? message.toId : message.fromId))].flatMap((id) => agents.filter((peer) => peer.id === id));
-    const terminals = terminalsOf(agent.pipelineId).filter((terminal) => terminal.agentId === agent.id);
+    const terminals = useQuery(terminalRoutes.list, { path: { id: agent.pipelineId } }).data?.filter((terminal) => terminal.agentId === agent.id) ?? [];
     const open = terminals.filter(isOpen).length;
     const send = useSendMessage(agent.pipelineId);
 
