@@ -1,10 +1,11 @@
 import CommandMenu from '@/app/components/CommandMenu';
 import Sidebar from '@/app/components/Sidebar';
 import { everyPlace, mainPlaces, newPipelinePlace } from '@/app/navigation/places';
+import { visit } from '@/app/navigation/recents';
 import { Toast } from '@heroui/react';
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 const CHORD_MS = 1200;
 
@@ -13,6 +14,7 @@ const isTyping = (target: EventTarget | null): boolean =>
 
 const ScienceLayout = () => {
     const navigate = useNavigate();
+    const { pathname, search } = useLocation();
     const [isSearching, setSearching] = useState(false);
     const chord = useRef(0);
 
@@ -36,6 +38,10 @@ const ScienceLayout = () => {
         if(key === 'g') chord.current = Date.now();
         if(key === 'n') void navigate(newPipelinePlace.to);
     });
+
+    useEffect(() => {
+        visit(pathname, search);
+    }, [pathname, search]);
 
     useEffect(() => {
         window.addEventListener('keydown', onKey);

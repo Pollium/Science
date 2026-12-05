@@ -8,12 +8,6 @@ export interface GatewayEndpoint{
     protocol: string;
 }
 
-export interface UsageDay{
-    day: string;
-    costUsd: number;
-    requests: number;
-}
-
 export interface Gateway{
     id: string;
     name: string;
@@ -24,9 +18,6 @@ export interface Gateway{
     models: string[];
     requestsToday: number;
     costTodayUsd: number;
-    dailyBudgetUsd: number;
-    week: UsageDay[];
-    lastWeekCostUsd: number;
 }
 
 export interface RoleModel{

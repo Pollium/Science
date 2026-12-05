@@ -15,7 +15,7 @@ export default readableConfig({
     server: {
         port: 5181,
         proxy: {
-            '/gateway': {
+            '^/gateway/': {
                 target: env.GATEWAY_URL ?? 'https://gateway.pollium.io',
                 changeOrigin: true,
                 rewrite: (path) => path.replace(/^\/gateway/, ''),

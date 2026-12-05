@@ -46,8 +46,14 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   `scripts/figures/`; `fig1.py` also writes the PDF the template previews use.
 - Template previews in `public/templates/` are the first two pages of the sample paper built with each
   real template. Regenerate them after changing a template (see `AGENTS.md`).
-- Home follows Pollium's home. It asks what the researcher wants to research above the composer, with a
-  card to continue where they left off, a card for the week's inference and the counts under them.
+- Home asks what the researcher wants to research above Pollium's composer. Below it the layout is
+  Science's own, in the manner of Cloudflare's dashboard. Three columns of rows list open pipelines,
+  what waits for review and the places opened recently (`app/navigation/recents`, kept in
+  `science.recents`). A banner with a grained gradient carries the newest review item. Analytics close
+  the page, with cards for six metrics over 24 hours or 7 days from `mock/analytics`.
+- Charts are `home/components/TrendChart`, one series in `--series` (the dataviz skill's validated
+  blue for each mode), a 2px line over a 10% wash, hairline gridlines, a crosshair and tooltip on
+  hover and a screen-reader table. A metric with nothing to plot shows a faint wave and "No data".
 - Sending from Home opens an idea (`modules/ideas`, `/ideas/:id`), Pollium's chat aimed at starting a
   pipeline. Each reply first asks a small model for one search query, reads the Brave results and then
   streams the lead's answer with those results in its prompt, so it cites only what it found. When the
@@ -55,7 +61,7 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   `contracts/ideas`), which the page hides and turns into a card. Starting the pipeline opens
   `/pipelines/new?idea=` filled from that draft, and the whole conversation, its files and its sources
   go to the fleet as context. Ideas live in `localStorage` (`science.ideas`) until the api stores them.
-- **Ideas talk to the real gateway.** The Vite dev server proxies `/gateway/*` to `GATEWAY_URL` and adds
+- **Ideas talk to the real gateway.** The Vite dev server proxies `^/gateway/` to `GATEWAY_URL` (a bare `/gateway` prefix would also swallow the `/gateways` page) and adds
   `GATEWAY_KEY` from the root `.env` on the way out, so the key never reaches the browser. Without a
   key, replies fail with a retry. JSON from the gateway is parsed with typia through `parsed`, which
   turns a malformed chunk into `null` instead of an exception.

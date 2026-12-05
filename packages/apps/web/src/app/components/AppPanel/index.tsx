@@ -27,7 +27,7 @@ const AppPanel = ({ isActive }: { isActive: boolean }) => {
                     <ChevronDown className={`size-3 transition-transform ${isResearchOpen ? '' : '-rotate-90'}`} aria-hidden='true' />
                 </button>
                 {isResearchOpen ? open.map((pipeline) => (
-                    <NavLink key={pipeline.id} to={`/pipelines/${pipeline.id}`} className='flex h-7 items-center rounded-md pe-2 ps-8 text-[13px] text-foreground/80 transition-colors hover:bg-hover'>
+                    <NavLink key={pipeline.id} to={`/pipelines/${pipeline.id}`} className='flex h-7 items-center rounded-md px-2 text-[13px] text-foreground/80 transition-colors hover:bg-hover'>
                         <span className='truncate'>{pipeline.title}</span>
                     </NavLink>
                 )) : null}
@@ -40,7 +40,7 @@ const AppPanel = ({ isActive }: { isActive: boolean }) => {
                         <ChevronDown className={`size-3 transition-transform ${isIdeasOpen ? '' : '-rotate-90'}`} aria-hidden='true' />
                     </button>
                     {isIdeasOpen ? ideas.map((idea) => (
-                        <NavLink key={idea.id} to={`/ideas/${idea.id}`} className={({ isActive: isCurrent }) => `flex h-7 items-center rounded-md pe-2 ps-8 text-[13px] transition-colors ${isCurrent ? 'bg-pressed font-medium text-foreground' : 'text-foreground/80 hover:bg-hover'}`}>
+                        <NavLink key={idea.id} to={`/ideas/${idea.id}`} className={({ isActive: isCurrent }) => `flex h-7 items-center rounded-md px-2 text-[13px] transition-colors ${isCurrent ? 'bg-pressed font-medium text-foreground' : 'text-foreground/80 hover:bg-hover'}`}>
                             <span className='truncate'>{idea.title}</span>
                         </NavLink>
                     )) : null}

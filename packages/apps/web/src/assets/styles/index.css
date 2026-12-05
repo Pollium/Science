@@ -21,6 +21,7 @@
     --color-live: var(--live);
     --color-wait: var(--wait);
     --color-stop: var(--stop);
+    --color-series: var(--series);
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
@@ -59,6 +60,7 @@
     --live: oklch(0.62 0.15 152);
     --wait: oklch(0.7 0.14 75);
     --stop: oklch(0.6 0.19 25);
+    --series: #2a78d6;
     --surface: #ffffff;
     --field-background: #ffffff;
 }
@@ -81,6 +83,7 @@
     --live: oklch(0.72 0.15 152);
     --wait: oklch(0.78 0.13 75);
     --stop: oklch(0.68 0.18 25);
+    --series: #3987e5;
     --surface: #1a1b1d;
     --field-background: #141516;
 }
@@ -301,5 +304,16 @@ body {
         background-image: none;
         color: var(--muted);
         animation: none;
+    }
+}
+
+@keyframes grain-drift {
+    from { transform: rotate(28deg) translateX(-3%); }
+    to { transform: rotate(28deg) translateX(3%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .grain-streaks {
+        animation: grain-drift 14s ease-in-out infinite alternate;
     }
 }
