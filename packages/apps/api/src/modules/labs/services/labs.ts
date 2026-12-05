@@ -4,9 +4,11 @@ import Member from '@/modules/labs/models/Member';
 import Researcher from '@/modules/labs/models/Researcher';
 import { admissions } from '@/modules/labs/services/admissions';
 import { LAB_NAME, seedOpenedLab } from '@/modules/labs/services/opening';
+import PipelineService from '@/modules/pipelines/services/pipelines';
 import { JWTService } from '@pollium/readable/auth/sessions';
 import { LabErrors } from '@science/contracts/labs/errors';
 import { Me, SessionToken, SignInInput } from '@science/contracts/labs/domain';
+import { Not } from 'typeorm';
 
 export default class LabService{
     async signIn(input: SignInInput): Promise<SessionToken>{
@@ -34,6 +36,20 @@ export default class LabService{
             researcher: { id: researcher.id, name: researcher.name, email: researcher.email },
             lab: { id: lab.id, name: lab.name }
         };
+    }
+
+    async remove(researcherId: string): Promise<void>{
+        const memberships = await Member.findBy({ researcherId });
+        for(const { labId } of memberships){
+            if(!await Member.existsBy({ labId, researcherId: Not(researcherId) })) await this.#close(labId);
+        }
+        await Researcher.delete({ id: researcherId });
+    }
+
+    async #close(labId: string): Promise<void>{
+        const pipelines = new PipelineService();
+        for(const pipeline of await pipelines.list(labId)) await pipelines.remove(labId, pipeline.id);
+        await Lab.delete({ id: labId });
     }
 
     async #labFor(researcherId: string): Promise<string>{
