@@ -23,14 +23,14 @@ interface GatewayTotal{
 const DAY_MS = 86_400_000;
 const GATEWAY_METRICS: UsageMetric[] = ['requests', 'spend'];
 
-export const recordEntries = async (entries: UsageEntry[]): Promise<void> => {
+export const recordEntries = async (entries: UsageEntry[]) => {
     const at = new Date();
     const counted = entries.filter((entry) => entry.amount !== 0);
     if(counted.length === 0) return;
     await UsageEvent.insert(counted.map((entry) => UsageEvent.create({ ...entry, at })));
 };
 
-export const recordUsage = (labId: string, metric: UsageMetric, amount: number, pipelineId?: string): Promise<void> => recordEntries([{ labId, metric, amount, pipelineId: pipelineId ?? null, gatewayId: null }]);
+export const recordUsage = (labId: string, metric: UsageMetric, amount: number, pipelineId?: string) => recordEntries([{ labId, metric, amount, pipelineId: pipelineId ?? null, gatewayId: null }]);
 
 export const usageByGateway = async (labId: string): Promise<Map<string, GatewayUsage>> => {
     const rows = await UsageEvent.createQueryBuilder('event')

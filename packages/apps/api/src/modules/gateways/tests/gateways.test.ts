@@ -13,7 +13,7 @@ const LAB_GATEWAY = { name: 'Lab gateway', baseUrl: 'https://llm.lab.test/', key
 const CHUNKS = [
     { choices: [{ delta: { content: 'Phonons ' } }] },
     { choices: [{ delta: { content: 'carry the heat.' } }] },
-    { choices: [{ delta: {} }], usage: { prompt_tokens: 1_200, completion_tokens: 80, cost: 0.0165 } }
+    { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 1_200, completion_tokens: 80, total_tokens: 1_280, prompt_tokens_details: { cached_tokens: 0 }, cost: 0.0165 } }
 ];
 
 const stubGateway = (canSearch = true) => {

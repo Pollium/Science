@@ -2,7 +2,7 @@ import UsageEvent from '@/modules/analytics/models/UsageEvent';
 import Gateway from '@/modules/gateways/models/Gateway';
 import { cipher } from '@/modules/gateways/services/credentials';
 import { CHAT_ENDPOINT } from '@/modules/gateways/services/gateways';
-import { Llm, accessOf, llmFor } from '@/modules/gateways/services/llm';
+import { ChatMessage, Llm, accessOf, llmFor } from '@/modules/gateways/services/llm';
 import { fakeGateway } from '@/modules/gateways/tests/fake-gateway';
 import { useApp } from '@tests/app';
 import { signIn } from '@tests/researchers';
@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const KEY = 'sk-lab-0123456789abcdefghijwxyz';
 const PIPELINE_ID = '0190f4c2-7c1e-7000-8000-00000000a11c';
-const QUESTION = [{ role: 'user' as const, content: 'What carries the heat?' }];
+const QUESTION: ChatMessage[] = [{ role: 'user', content: 'What carries the heat?' }];
 const ANSWER = { choices: [{ delta: { content: 'Phonons.' } }] };
 
 const addGateway = (labId: string, encryptedKey: string | null) => Gateway.create({
