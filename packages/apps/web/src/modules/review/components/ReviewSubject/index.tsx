@@ -2,7 +2,7 @@ import DossierSheet from '@/modules/pipelines/components/DossierSheet';
 import ReviewFigure from '@/modules/review/components/ReviewFigure';
 import Meter from '@/shared/components/Meter';
 import { backTo } from '@/shared/utils/back';
-import { compact, usd } from '@/shared/utils/format';
+import { compact, hours, usd } from '@/shared/utils/format';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { literatureRoutes } from '@science/contracts/literature/routes';
 import { paperRoutes } from '@science/contracts/papers/routes';
@@ -22,7 +22,7 @@ const NO_LIMIT = 'no limit';
 const spentOf = ({ spend, limits }: Pipeline) => [
     { label: 'Tokens', spent: compact(spend.tokens), limit: limits.tokens === null ? NO_LIMIT : compact(limits.tokens) },
     { label: 'Spend on models', spent: usd(spend.costUsd), limit: limits.spendUsd === null ? NO_LIMIT : usd(limits.spendUsd) },
-    { label: 'GPU hours', spent: String(spend.computeHours), limit: limits.gpuHours === null ? NO_LIMIT : String(limits.gpuHours) }
+    { label: 'GPU hours', spent: hours(spend.computeHours), limit: limits.gpuHours === null ? NO_LIMIT : hours(limits.gpuHours) }
 ];
 
 const LINK = 'flex w-fit items-center gap-1 text-[13px] font-medium text-foreground hover:underline';

@@ -9,6 +9,7 @@ const relativeFormat = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 const dayFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
 const usdFormat = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const countFormat = new Intl.NumberFormat('en');
+const hoursFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 
 export const relative = (iso: string): string => {
     const minutes = Math.round((Date.parse(iso) - Date.now()) / MINUTE_MS);
@@ -50,5 +51,7 @@ export const compact = (value: number): string => {
 export const usd = (value: number): string => usdFormat.format(value);
 
 export const count = (value: number): string => countFormat.format(value);
+
+export const hours = (value: number): string => hoursFormat.format(value);
 
 export const plural = (value: number, one: string, many: string): string => `${count(value)} ${value === 1 ? one : many}`;
