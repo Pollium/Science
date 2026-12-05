@@ -4,6 +4,7 @@ import { RunnerCredentialRoute } from '@/modules/clusters/services/runner-guard'
 import { runnerHub } from '@/modules/clusters/services/runner-hub';
 import { runnerTunnels } from '@/modules/clusters/services/runner-tunnels';
 import { CurrentUser } from '@pollium/readable/auth/params';
+import { eventBus } from '@pollium/readable/events/EventBus';
 import BaseGateway, { Bytes, Channel, Connection, OnConnect, OnDisconnect, OnMessage, Payload } from '@pollium/readable/gateway/Gateway';
 import { Middleware } from '@pollium/readable/http/middleware';
 import { ExecExit, ExecOutput, RUNNER_PROTOCOL, RunnerHeartbeat, RunnerHello, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
@@ -29,7 +30,9 @@ export default class RunnerGateway extends BaseGateway{
 
     @OnConnect()
     async connected(@CurrentUser() credentialHash: string, @Connection() connection: Connection){
-        runnerHub.attach(await this.#presence.attach(credentialHash), connection);
+        const clusterIds = await this.#presence.attach(credentialHash);
+        runnerHub.attach(clusterIds, connection);
+        for(const clusterId of clusterIds) eventBus.emit('cluster.connected', { clusterId });
     }
 
     @OnDisconnect()

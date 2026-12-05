@@ -9,6 +9,7 @@ import { GatewayClient } from '@pollium/readable/gateway/client';
 import BaseQueue from '@pollium/readable/queues/BaseQueue';
 import { binary } from '@pollium/readable-contracts/gateway';
 import { CreatePipelineInput, Pipeline } from '@science/contracts/pipelines/domain';
+import { WorkspaceRemoval } from '@science/contracts/runner/domain';
 import typia from 'typia';
 import { vi } from 'vitest';
 
@@ -67,6 +68,7 @@ const PDF = '%PDF-1.5\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Type /Page 
 
 const parseChat = typia.json.createAssertParse<ChatBody>();
 const assertTargeted = typia.createAssert<Targeted>();
+const assertRemoval = typia.createAssert<WorkspaceRemoval>();
 
 const sse = (chunks: object[]): Response => new Response([...chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`), 'data: [DONE]\n\n'].join(''), { headers: { 'content-type': 'text/event-stream' } });
 
@@ -99,9 +101,15 @@ export const scriptedGateway = (script: Script) => {
 export const workspaceFiles = () => {
     const files = new Map<string, string>();
     const written = new Map<string, Uint8Array>();
+    const removed: WorkspaceRemoval[] = [];
     const answers: Record<string, (data: unknown, bytes?: Uint8Array) => unknown> = {
         'workspace.start': () => ({ name: 'science-fleet-test', state: 'running' }),
-        'workspace.stop': () => ({ name: 'science-fleet-test', state: 'stopped' }),
+        'workspace.remove': (data) => {
+            const removal = assertRemoval(data);
+            removed.push(removal);
+
+            return { name: 'science-fleet-test', directory: `/srv/science/${removal.directory}` };
+        },
         'files.list': () => [...files].map(([path, text]) => ({ path, size: text.length, isText: true })),
         'files.read': (data) => binary({ mediaType: 'text/plain; charset=utf-8' }, new TextEncoder().encode(files.get(assertTargeted(data).path) ?? '')),
         'files.write': (data, bytes) => {
@@ -115,7 +123,7 @@ export const workspaceFiles = () => {
         'compile.pdf': () => binary({ mediaType: 'application/pdf' }, new TextEncoder().encode(PDF))
     };
 
-    return { files, written, answers };
+    return { files, written, removed, answers };
 };
 
 export const connectRunner = (url: string, answers: Record<string, (data: unknown, bytes?: Uint8Array) => unknown>): Promise<GatewayClient> => fakeRunner(url, CREDENTIAL, answers);

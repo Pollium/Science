@@ -4,6 +4,9 @@ import { WorkspaceContainer, WorkspaceTarget } from '@science/contracts/runner/d
 import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
 
 const TEXT_MEDIA = 'text/';
+const WORKSPACES = 'pipelines';
+
+export const workspacePathOf = (pipelineId: string): string => `${WORKSPACES}/${pipelineId}`;
 
 export class FleetWorkspace{
     #workspace: Workspace;
@@ -20,10 +23,6 @@ export class FleetWorkspace{
         const { image, cpuLimit, memoryGb } = this.#workspace;
 
         return runnerHub.call(this.#workspace.clusterId, { type: 'workspace.start', ...this.#target(), image, cpuLimit, memoryGb });
-    }
-
-    stop(): Promise<WorkspaceContainer>{
-        return runnerHub.call(this.#workspace.clusterId, { type: 'workspace.stop', ...this.#target() });
     }
 
     list(): Promise<WorkspaceFile[]>{
