@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node --watch-path=src --watch-path=../../shared/contracts/src --watch-preserve-output node_modules/vite-node/dist/cli.mjs --options.transformMode.ssr=. src/server.ts",
     "start": "vite-node --options.transformMode.ssr=. src/server.ts",
+    "build": "vite build",
     "test": "vitest run",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit -p tsconfig.json"
