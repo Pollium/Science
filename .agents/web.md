@@ -59,6 +59,12 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   (`delegated`), and it reports what it chose.
 - Anything that scrolls inside a floating card scrolls in HeroUI's `ScrollShadow` with the bar hidden,
   and a card's header and buttons stay outside it, so only the body moves.
+- A new pipeline (`/pipelines/new`) is a stepper, one question per screen under a segmented track
+  whose finished steps can be revisited. The steps follow the kind (`stepsOf`). A frontier or methods
+  pipeline asks for the area and its seed papers, the template, the machine and limits, and the
+  checkpoints. A revision asks for the project and skips the template, because the paper already has
+  one. The last step lays the plan out with a link back to each part. Coming from a chat or with
+  `?kind=` skips the first step.
 - The novelty dossier opens in a side sheet (`DossierSheet`). Links from a review into a pipeline
   carry `backTo(...)` state, so the breadcrumb and the sidebar lead back to that review item.
 - **Data is sample data in `src/mock/`.** Each file exports typed fixtures and the lookups pages use

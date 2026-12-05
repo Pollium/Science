@@ -1,6 +1,6 @@
 import { ChangeEvent, DragEvent, useState } from 'react';
 
-interface Picked{
+export interface Picked{
     name: string;
     tex: string[];
     others: number;
@@ -19,16 +19,20 @@ const fromFiles = (files: File[]): Picked => {
     return { name: paths[0]?.split('/')[0] ?? 'Selection', tex, others: paths.length - tex.length };
 };
 
-const ImportDrop = () => {
-    const [picked, setPicked] = useState<Picked | null>(null);
+interface ImportDropProps{
+    picked: Picked | null;
+    onPick: (picked: Picked) => void;
+}
+
+const ImportDrop = ({ picked, onPick }: ImportDropProps) => {
     const [isOver, setOver] = useState(false);
 
-    const onPick = (event: ChangeEvent<HTMLInputElement>) => setPicked(fromFiles([...event.target.files ?? []]));
+    const choose = (event: ChangeEvent<HTMLInputElement>) => onPick(fromFiles([...event.target.files ?? []]));
 
     const onDrop = (event: DragEvent) => {
         event.preventDefault();
         setOver(false);
-        setPicked(fromFiles([...event.dataTransfer.files]));
+        onPick(fromFiles([...event.dataTransfer.files]));
     };
 
     return (
@@ -47,11 +51,11 @@ const ImportDrop = () => {
                 <div className='flex flex-wrap justify-center gap-2'>
                     <label className='flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] hover:bg-hover'>
                         Choose a folder
-                        <input type='file' className='sr-only' onChange={onPick} {...{ webkitdirectory: '' }} />
+                        <input type='file' className='sr-only' onChange={choose} {...{ webkitdirectory: '' }} />
                     </label>
                     <label className='flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] hover:bg-hover'>
                         Choose a .zip
-                        <input type='file' accept='.zip' className='sr-only' onChange={onPick} />
+                        <input type='file' accept='.zip' className='sr-only' onChange={choose} />
                     </label>
                 </div>
             </div>
