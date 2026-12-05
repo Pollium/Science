@@ -16,7 +16,7 @@ const tasksFrom = (pipelineId: string, seeds: Seed[]): PipelineTask[] => seeds.m
     title: seed.title,
     state: seed.state,
     ownerId: seed.owner === null ? null : `${pipelineId}:${seed.owner}`,
-    addedById: `${pipelineId}:${seed.by ?? 'lead'}`,
+    addedById: `${pipelineId}:${seed.by ?? 'orchestrator'}`,
     addedAt: ago(seed.minutesAgo),
     note: seed.note ?? ''
 }));
@@ -40,7 +40,7 @@ const ptm = tasksFrom('ptm-thermal', [
     { title: 'Classify the 0.80 Tm snapshots with all five classifiers', state: 'active', owner: 'analyst', minutesAgo: PLAN_MINUTES },
     { title: 'Draft the introduction around the gap the survey found', state: 'active', owner: 'writer', minutesAgo: PLAN_MINUTES },
     { title: 'Second pass on the abstract, rhythm and stress positions', state: 'active', owner: 'editor', minutesAgo: 240, by: 'editor' },
-    { title: 'Rerun 0.95 Tm with a fault area twice as large', state: 'pending', owner: 'exp-2', minutesAgo: 190 },
+    { title: 'Rerun 0.95 Tm with a fault area twice as large', state: 'pending', owner: 'exp-2', minutesAgo: 190, by: 'lead' },
     { title: 'Add an Al slab with the Mishin potential at the same eight temperatures', state: 'pending', owner: null, minutesAgo: 42, by: 'reviewer' },
     { title: 'Fix the joint-template cutoff from the first accuracy curve', state: 'pending', owner: 'method', minutesAgo: PLAN_MINUTES },
     { title: 'Write the methods section', state: 'pending', owner: 'writer', minutesAgo: PLAN_MINUTES },
@@ -54,7 +54,7 @@ const hea = tasksFrom('hea-cryo', [
     { title: 'Compare the interatomic potentials fitted for the Cantor alloy', state: 'done', owner: 'survey-3', minutesAgo: 900 },
     { title: 'Test three candidate questions against the literature', state: 'done', owner: 'novelty', minutesAgo: 900 },
     { title: 'Estimate the compute for hybrid MC/MD equilibration', state: 'done', owner: 'method', minutesAgo: 300, by: 'lead' },
-    { title: 'Get your approval for the question', state: 'active', owner: 'lead', minutesAgo: 20 },
+    { title: 'Get your approval for the question', state: 'active', owner: 'lead', minutesAgo: 20, by: 'novelty' },
     { title: 'Install LAMMPS with the MC package', state: 'pending', owner: 'env', minutesAgo: 900 },
     { title: 'Equilibrate three order states with five seeds each', state: 'pending', owner: 'exp-1', minutesAgo: 900 },
     { title: 'Shear each state at 77 K and record the twinning onset', state: 'pending', owner: 'exp-1', minutesAgo: 900 },
@@ -70,7 +70,7 @@ const wre = tasksFrom('wre-revision', [
     { title: 'Check all 52 references against the sentences citing them', state: 'done', owner: 'citations', minutesAgo: 2_000 },
     { title: 'Cite the supplement for the mixed-dumbbell energy', state: 'done', owner: 'writer', minutesAgo: 600, by: 'citations' },
     { title: 'Apply the accepted proposals to the .tex sources', state: 'done', owner: 'writer', minutesAgo: 2_000 },
-    { title: 'Get your approval for the revised manuscript', state: 'active', owner: 'lead', minutesAgo: 38 }
+    { title: 'Get your approval for the revised manuscript', state: 'active', owner: 'lead', minutesAgo: 38, by: 'writer' }
 ]);
 
 const tasks = [...ptm, ...hea, ...wre];

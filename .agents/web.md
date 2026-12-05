@@ -29,19 +29,25 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
 - A pipeline shows its question, kind and stage once, in the header of the fleet tab. The stage track
   names only the current stage, coloured by the pipeline's status, and the bar on top carries the
   status and Pause. The workspace tab is the editor alone, with the machine it runs on as a link to
-  open it in a tab. Agents talk in the message panel beside the graph, oldest first, and the researcher
-  writes to the lead from the box under it. Literature opens on the chosen question and its novelty
+  open it in a tab. Agents talk in the Messages panel floating on the right of the graph, oldest first,
+  and the researcher writes to any of them from the box under it. Literature opens on the chosen question and its novelty
   dossier, with the questions that were set aside folded into rows.
 - `Dialog` opens centred or, with `placement='right'`, as a side panel (Gateways' model for each role),
   and renders into `document.body` so it works inside transformed parents.
-- The fleet tab is a whiteboard at full width with floating panels. A docked card on the left is tied
-  to its node by a thin line: the decision an agent waits for (`review/components/DecisionCard`, the
-  same claims and buttons as the review, folding to a pill) or the agent the researcher selected. The
-  graph fits itself into the room the panels leave. On the right floats Tasks and Messages. Tasks is
-  the pipeline's to-do list (`contracts/tasks`), which agents tick off and grow as they go, with who
-  added a task later than the plan, and the researcher can add one for an agent or the lead. Review
-  decisions live in `review/utils/store`, so approving on the graph or in Review is the same act, and
-  the agent's node stops waiting once it is decided.
+- The fleet tab is a whiteboard at full width with floating panels, and the graph fits itself into the
+  room they leave. Every pipeline starts with an orchestrator in the first lane, which writes the plan
+  as tasks and creates the agents that take them. The left column holds cards tied to their node by a
+  thin line that runs behind the other nodes. On top sits the decision an agent waits for
+  (`review/components/DecisionCard`, the same claims and buttons as the review, folding to a pill) or
+  the agent the researcher selected. Under it Tasks hangs from the orchestrator. It is the pipeline's
+  to-do list (`contracts/tasks`), which agents tick off and grow as they go, naming whoever added a
+  task after the plan, and the researcher can add one for an agent or leave it to the orchestrator.
+  Messages floats alone on the right. Review decisions live in `review/utils/store`, so deciding on the
+  graph or in Review is the same act, and the agent's node stops waiting once it is decided. Besides
+  approving, sending back and rejecting, the researcher can let the agent decide on its own
+  (`delegated`), and it reports what it chose.
+- Anything that scrolls inside a floating card scrolls in HeroUI's `ScrollShadow` with the bar hidden,
+  and a card's header and buttons stay outside it, so only the body moves.
 - The novelty dossier opens in a side sheet (`DossierSheet`). Links from a review into a pipeline
   carry `backTo(...)` state, so the breadcrumb and the sidebar lead back to that review item.
 - **Data is sample data in `src/mock/`.** Each file exports typed fixtures and the lookups pages use

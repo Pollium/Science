@@ -1,6 +1,6 @@
 export type ReviewKind = 'paper' | 'question' | 'claim' | 'figure';
 
-export type ReviewState = 'waiting' | 'approved' | 'changes' | 'rejected';
+export type ReviewState = 'waiting' | 'approved' | 'changes' | 'rejected' | 'delegated';
 
 export interface Claim{
     id: string;

@@ -22,7 +22,7 @@ import ViewTabs from '@/shared/components/ViewTabs';
 import { chatFilesOf } from '@/shared/utils/files';
 import { stream } from '@/shared/utils/gateway';
 import { modelLabel } from '@/shared/utils/models';
-import { toast } from '@heroui/react';
+import { ScrollShadow, toast } from '@heroui/react';
 import { PaperComment } from '@science/contracts/reviews/domain';
 import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
 import { FolderTree } from 'lucide-react';
@@ -433,16 +433,18 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                             ) : null}
                         </header>
                         {isErrorShown ? (
-                            <ul aria-label='Compile errors' className='max-h-40 shrink-0 overflow-y-auto border-b border-line bg-panel py-1'>
-                                {errors.map((error) => (
-                                    <li key={`${error.file}:${error.line}:${error.message}`}>
-                                        <button type='button' disabled={error.file === ''} onClick={() => void open(error.file, error.line)} className='flex w-full items-baseline gap-3 px-4 py-1.5 text-left text-[12.5px] transition-colors enabled:hover:bg-hover'>
-                                            {error.file === '' ? null : <span className='shrink-0 text-stop tabular-nums'>{nameOf(error.file)}:{error.line}</span>}
-                                            <span className='min-w-0 text-foreground/85'>{error.message}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
+                            <ScrollShadow hideScrollBar size={16} className='max-h-40 shrink-0 border-b border-line bg-panel'>
+                                <ul aria-label='Compile errors' className='py-1'>
+                                    {errors.map((error) => (
+                                        <li key={`${error.file}:${error.line}:${error.message}`}>
+                                            <button type='button' disabled={error.file === ''} onClick={() => void open(error.file, error.line)} className='flex w-full items-baseline gap-3 px-4 py-1.5 text-left text-[12.5px] transition-colors enabled:hover:bg-hover'>
+                                                {error.file === '' ? null : <span className='shrink-0 text-stop tabular-nums'>{nameOf(error.file)}:{error.line}</span>}
+                                                <span className='min-w-0 text-foreground/85'>{error.message}</span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </ScrollShadow>
                         ) : null}
                         {pane === 'preview' ? <PdfPreview url={previewPath === null ? pdfUrl(pipelineId, version) : fileUrl(pipelineId, previewPath)} /> : null}
                         {pane === 'comments' ? (

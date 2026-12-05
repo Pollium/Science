@@ -2,6 +2,7 @@ import Dialog from '@/shared/components/Dialog';
 import Keys from '@/shared/components/Keys';
 import { everyPlace } from '@/app/navigation/places';
 import { pipelines } from '@/mock/pipelines';
+import { ScrollShadow } from '@heroui/react';
 import { Boxes, FileUp, LucideIcon, Search, Server, Sparkles, Workflow } from 'lucide-react';
 import { KeyboardEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -83,7 +84,7 @@ const CommandMenu = ({ isOpen, onClose }: CommandMenuProps) => {
                 />
                 <Keys keys={['Esc']} />
             </div>
-            <div className='overflow-y-auto p-1.5'>
+            <ScrollShadow hideScrollBar size={24} className='p-1.5'>
                 {commands.length === 0 ? <p className='px-3 py-6 text-center text-[13px] text-muted'>Nothing matches “{text}”</p> : null}
                 {groups.map((group) => (
                     <div key={group} className='flex flex-col'>
@@ -109,7 +110,7 @@ const CommandMenu = ({ isOpen, onClose }: CommandMenuProps) => {
                         })}
                     </div>
                 ))}
-            </div>
+            </ScrollShadow>
         </Dialog>
     );
 };

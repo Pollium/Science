@@ -8,7 +8,8 @@ export type Outcome = Exclude<ReviewState, 'waiting'>;
 const TOAST: Record<Outcome, string> = {
     approved: 'Approved. The fleet carries on from here.',
     changes: 'Sent back to the lead with your note.',
-    rejected: 'Rejected. The fleet records why and does not pursue it.'
+    rejected: 'Rejected. The fleet records why and does not pursue it.',
+    delegated: 'Left to the agent. It decides on its own and tells you what it chose.'
 };
 
 export const useDecision = (item: ReviewItem) => {

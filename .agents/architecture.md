@@ -28,12 +28,16 @@ reproduces the published methods as baselines before it builds the new one.
 - **The fleet is a graph, and the graph is the state.** Agents are nodes, messages are typed edges
   (finding, question, objection, hand-off, artifact). Planned agents and experiments are ghost nodes the
   researcher can prune before they run. Every message is stored whole, so any edge can be opened.
+- **An orchestrator starts every pipeline.** It writes the plan as a task list, creates the agents the
+  tasks need and hands the first ones out. From then on any agent may add, take, finish or drop a
+  task, and the orchestrator creates more agents when the work outgrows the fleet.
 - **Novelty is a dossier, never a yes.** Queries run, sources (at least two indexes plus citation
   expansion from the seeds and Brave through the gateway), a coverage estimate from how fast new
   relevant papers stop appearing, the closest prior work side by side, and the papers that could not be
   read. It is re-run before experiments start and again before export. The UI never prints "novel".
 - **The researcher is asked at checkpoints.** Before compute is spent on a question, for figures the
-  fleet is unsure of, and before a paper leaves. Fully autonomous is opt-in.
+  fleet is unsure of, and before a paper leaves. At any checkpoint the researcher can leave the choice
+  to the agent that asked, which then reports what it chose. Fully autonomous is opt-in.
 
 ## Workspaces and clusters
 

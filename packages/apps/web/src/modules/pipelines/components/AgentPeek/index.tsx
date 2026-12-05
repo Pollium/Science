@@ -3,13 +3,14 @@ import MessageThread from '@/modules/pipelines/components/MessageThread';
 import Row from '@/shared/components/Row';
 import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
-import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, ROLE_DUTY } from '@/modules/pipelines/utils/labels';
+import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE } from '@/modules/pipelines/utils/labels';
+import { modelLabel } from '@/shared/utils/models';
 import { count } from '@/shared/utils/format';
 import { terminalsOf } from '@/mock/terminals';
 import { isOpen } from '@/modules/terminals/utils/labels';
 import { Link } from 'react-router-dom';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
-import { toast } from '@heroui/react';
+import { ScrollShadow, toast } from '@heroui/react';
 import { X } from 'lucide-react';
 
 interface AgentPeekProps{
@@ -29,18 +30,17 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
 
     return (
         <aside aria-label={agent.name} className='flex max-h-full w-[22rem] flex-col overflow-hidden rounded-2xl bg-raised shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
-            <div className='flex h-12 shrink-0 items-center gap-2 border-b border-line ps-4 pe-2'>
+            <div className='flex h-12 shrink-0 items-center gap-2 ps-4 pe-2'>
                 <span className='min-w-0 truncate text-[14px] font-semibold tracking-[-0.01em]'>{agent.name}</span>
                 <span className='ms-auto'><Tool icon={X} hint='Close' onPress={onClose} /></span>
             </div>
-            <div className='flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4 pt-3.5'>
-                <p className='px-4 text-[13px] leading-[1.5] text-muted'>{ROLE_DUTY[agent.role]}</p>
+            <ScrollShadow hideScrollBar size={28} className='flex min-h-0 flex-1 flex-col gap-5 pb-3'>
                 <div className='flex flex-col gap-0.5 px-4'>
                     <Row label='Status'>
                         <StatusText tone={AGENT_STATUS_TONE[agent.status]}>{AGENT_STATUS_LABEL[agent.status]}</StatusText>
                     </Row>
                     <Row label='Doing now'><span className='leading-[1.45]'>{agent.task}</span></Row>
-                    <Row label='Model'>{agent.model}</Row>
+                    <Row label='Model'>{modelLabel(agent.model)}</Row>
                     <Row label='Tokens'>{count(agent.tokens)}</Row>
                     {terminals.length === 0 ? null : (
                         <Row label='Terminals'>
@@ -55,8 +55,8 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                         <MessageThread messages={own.slice(-RECENT)} agents={agents} />
                     )}
                 </div>
-            </div>
-            <div className='shrink-0 border-t border-line p-3'>
+            </ScrollShadow>
+            <div className='shrink-0 p-2.5'>
                 <Composer placeholder={`Message ${agent.name}…`} onSend={() => toast(`Sent to ${agent.name}.`)} />
             </div>
         </aside>

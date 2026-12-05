@@ -1,4 +1,5 @@
 import { Folder, nameOf } from '@/modules/paper/utils/tree';
+import { ScrollShadow } from '@heroui/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
@@ -64,8 +65,10 @@ const FileTree = ({ root, ...props }: FileTreeProps) => {
     });
 
     return (
-        <nav aria-label='Workspace files' className='flex min-h-0 flex-col overflow-y-auto px-2 py-3'>
-            <Branch folder={root} depth={0} closed={closed} onToggle={toggle} {...props} />
+        <nav aria-label='Workspace files' className='flex min-h-0 flex-col'>
+            <ScrollShadow hideScrollBar size={24} className='flex min-h-0 flex-1 flex-col px-2 py-3'>
+                <Branch folder={root} depth={0} closed={closed} onToggle={toggle} {...props} />
+            </ScrollShadow>
         </nav>
     );
 };

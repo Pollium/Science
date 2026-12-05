@@ -4,6 +4,7 @@ import { papersOf, questionsOf } from '@/mock/literature';
 import Dialog from '@/shared/components/Dialog';
 import DialogHead from '@/shared/components/DialogHead';
 import Meter from '@/shared/components/Meter';
+import { ScrollShadow } from '@heroui/react';
 
 interface DossierSheetProps{
     pipelineId: string;
@@ -23,7 +24,7 @@ const DossierSheet = ({ pipelineId, isOpen, onClose }: DossierSheetProps) => {
     return (
         <Dialog isOpen={isOpen} onClose={onClose} label='Novelty dossier' placement='right' width='max-w-[36rem]'>
             <DialogHead title='Novelty dossier' onClose={onClose} />
-            <div className='min-h-0 flex-1 overflow-y-auto pb-6'>
+            <ScrollShadow hideScrollBar size={28} className='min-h-0 flex-1 pb-6'>
                 <section className='flex flex-col gap-3 px-5 py-5'>
                     <span className={`text-[12px] font-medium ${QUESTION_VERDICT[chosen.verdict].tone}`}>{QUESTION_VERDICT[chosen.verdict].label}</span>
                     <p className='text-balance text-[17px] font-medium leading-[1.45] tracking-[-0.01em] text-foreground'>{chosen.text}</p>
@@ -55,7 +56,7 @@ const DossierSheet = ({ pipelineId, isOpen, onClose }: DossierSheetProps) => {
                         </ul>
                     </section>
                 )}
-            </div>
+            </ScrollShadow>
         </Dialog>
     );
 };

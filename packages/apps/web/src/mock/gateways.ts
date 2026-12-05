@@ -18,6 +18,7 @@ export const gateways: Gateway[] = [
 ];
 
 export const roleModels: RoleModel[] = [
+    { role: 'orchestrator', model: 'claude-opus-5-5' },
     { role: 'lead', model: 'claude-opus-5-5' },
     { role: 'surveyor', model: 'claude-sonnet-5-5' },
     { role: 'novelty', model: 'claude-opus-5-5' },

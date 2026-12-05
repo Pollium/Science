@@ -16,6 +16,7 @@ const OPUS = 'claude-opus-5-5';
 const SONNET = 'claude-sonnet-5-5';
 
 const MODEL_OF: Record<AgentRole, string> = {
+    orchestrator: OPUS,
     lead: OPUS,
     surveyor: SONNET,
     novelty: OPUS,
@@ -30,20 +31,27 @@ const MODEL_OF: Record<AgentRole, string> = {
     citations: SONNET
 };
 
-const fleet = (pipelineId: string, seats: Seat[]): Agent[] => seats.map((seat) => ({
-    id: `${pipelineId}:${seat.id}`,
-    pipelineId,
-    role: seat.role,
-    name: seat.name,
-    model: MODEL_OF[seat.role],
-    status: seat.status,
-    task: seat.task,
-    tokens: seat.tokens,
-    lane: seat.lane,
-    row: seat.row
-}));
+type Conductor = Pick<Seat, 'status' | 'task' | 'tokens'>;
 
-const ptm = fleet('ptm-thermal', [
+const fleet = (pipelineId: string, conductor: Conductor, seats: Seat[]): Agent[] => {
+    const middle = Math.floor(Math.max(...seats.map((seat) => seat.row)) / 2);
+    const orchestrator: Seat = { id: 'orchestrator', role: 'orchestrator', name: 'Orchestrator', ...conductor, lane: -1, row: middle };
+
+    return [orchestrator, ...seats].map((seat) => ({
+        id: `${pipelineId}:${seat.id}`,
+        pipelineId,
+        role: seat.role,
+        name: seat.name,
+        model: MODEL_OF[seat.role],
+        status: seat.status,
+        task: seat.task,
+        tokens: seat.tokens,
+        lane: seat.lane + 1,
+        row: seat.row
+    }));
+};
+
+const ptm = fleet('ptm-thermal', { status: 'working', task: 'Created 15 agents and keeps 22 tasks moving', tokens: 520_000 }, [
     { id: 'survey-1', role: 'surveyor', name: 'Surveyor 1', status: 'done', task: 'Read the 5 seed papers and the 23 they cite on classifier validation', tokens: 1_900_000, lane: 0, row: 0 },
     { id: 'survey-2', role: 'surveyor', name: 'Surveyor 2', status: 'done', task: 'Followed citations forward from Larsen et al. (2016) to 2026', tokens: 1_400_000, lane: 0, row: 1 },
     { id: 'survey-3', role: 'surveyor', name: 'Surveyor 3', status: 'done', task: 'Searched learned classifiers tested above 0.8 Tm', tokens: 1_100_000, lane: 0, row: 2 },
@@ -61,7 +69,7 @@ const ptm = fleet('ptm-thermal', [
     { id: 'citations', role: 'citations', name: 'Citations', status: 'done', task: 'All 31 references resolved to a DOI and checked against what they are cited for', tokens: 300_000, lane: 3, row: 3 }
 ]);
 
-const hea = fleet('hea-cryo', [
+const hea = fleet('hea-cryo', { status: 'idle', task: 'Created 9 agents and holds the run until you approve the question', tokens: 210_000 }, [
     { id: 'survey-1', role: 'surveyor', name: 'Surveyor 1', status: 'done', task: 'Experimental twinning stresses in CrMnFeCoNi, 77 K to 293 K', tokens: 1_200_000, lane: 0, row: 0 },
     { id: 'survey-2', role: 'surveyor', name: 'Surveyor 2', status: 'done', task: 'Short-range order in CrCoNi and CrMnFeCoNi, simulation and experiment', tokens: 1_300_000, lane: 0, row: 1 },
     { id: 'survey-3', role: 'surveyor', name: 'Surveyor 3', status: 'done', task: 'Interatomic potentials fitted for the Cantor alloy and their stacking fault energies', tokens: 900_000, lane: 0, row: 2 },
@@ -73,7 +81,7 @@ const hea = fleet('hea-cryo', [
     { id: 'writer', role: 'writer', name: 'Writer', status: 'planned', task: 'Starts when the first shear curves are in', tokens: 0, lane: 3, row: 1 }
 ]);
 
-const wre = fleet('wre-revision', [
+const wre = fleet('wre-revision', { status: 'done', task: 'Created 7 agents and closed all 9 tasks', tokens: 300_000 }, [
     { id: 'reader', role: 'surveyor', name: 'Reader', status: 'done', task: 'Read the imported manuscript, its 52 references and the supplement', tokens: 900_000, lane: 0, row: 1 },
     { id: 'lead', role: 'lead', name: 'Lead', status: 'waiting', task: 'Waiting for you to approve the revised manuscript', tokens: 1_100_000, lane: 1, row: 1 },
     { id: 'editor', role: 'editor', name: 'Editor', status: 'done', task: 'Rewrote 18 paragraphs; the argument now runs through the introduction', tokens: 2_600_000, lane: 2, row: 0 },
@@ -83,7 +91,7 @@ const wre = fleet('wre-revision', [
     { id: 'writer', role: 'writer', name: 'Writer', status: 'done', task: 'Applied the accepted proposals to the .tex sources', tokens: 1_900_000, lane: 3, row: 0 }
 ]);
 
-const gb = fleet('gb-diffusion', [
+const gb = fleet('gb-diffusion', { status: 'working', task: 'Created 5 agents; more join once a question is chosen', tokens: 90_000 }, [
     { id: 'survey-1', role: 'surveyor', name: 'Surveyor 1', status: 'working', task: 'Reading Frolov et al. (2013) and the 64 papers that cite it', tokens: 800_000, lane: 0, row: 0 },
     { id: 'survey-2', role: 'surveyor', name: 'Surveyor 2', status: 'working', task: 'Tracer diffusion measurements in Ni boundaries, 1960s to now', tokens: 700_000, lane: 0, row: 1 },
     { id: 'survey-3', role: 'surveyor', name: 'Surveyor 3', status: 'working', task: 'Simulation studies of diffusion above the roughening temperature', tokens: 500_000, lane: 0, row: 2 },
@@ -91,7 +99,7 @@ const gb = fleet('gb-diffusion', [
     { id: 'lead', role: 'lead', name: 'Lead', status: 'working', task: 'Keeping the three surveys from overlapping', tokens: 200_000, lane: 1, row: 1 }
 ]);
 
-const mlip = fleet('mlip-uq', [
+const mlip = fleet('mlip-uq', { status: 'done', task: 'Created 4 agents and closed every task', tokens: 410_000 }, [
     { id: 'lead', role: 'lead', name: 'Lead', status: 'done', task: 'Paper approved and exported', tokens: 3_100_000, lane: 1, row: 1 },
     { id: 'exp-1', role: 'experimenter', name: 'Experimenter', status: 'done', task: 'Trained 1 evidential and 5 ensemble models on 4 datasets', tokens: 4_800_000, lane: 0, row: 1 },
     { id: 'writer', role: 'writer', name: 'Writer', status: 'done', task: 'Final draft, 11 pages', tokens: 6_200_000, lane: 2, row: 0 },
@@ -103,11 +111,11 @@ export const agents: Agent[] = [...ptm, ...hea, ...wre, ...gb, ...mlip];
 export const agentsOf = (pipelineId: string): Agent[] => agents.filter((agent) => agent.pipelineId === pipelineId);
 
 const LANES: Record<string, string[]> = {
-    'ptm-thermal': ['Literature', 'Plan', 'Benchmarks', 'Paper'],
-    'hea-cryo': ['Literature', 'Question', 'Plan', 'Run and write'],
-    'wre-revision': ['Read', 'Plan', 'Critique', 'Apply'],
-    'gb-diffusion': ['Literature', 'Question'],
-    'mlip-uq': ['Run', 'Lead', 'Paper']
+    'ptm-thermal': ['', 'Literature', 'Plan', 'Benchmarks', 'Paper'],
+    'hea-cryo': ['', 'Literature', 'Question', 'Plan', 'Run and write'],
+    'wre-revision': ['', 'Read', 'Plan', 'Critique', 'Apply'],
+    'gb-diffusion': ['', 'Literature', 'Question'],
+    'mlip-uq': ['', 'Run', 'Lead', 'Paper']
 };
 
 export const lanesOf = (pipelineId: string): string[] => LANES[pipelineId] ?? [];

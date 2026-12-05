@@ -20,6 +20,7 @@ const thread = (pipelineId: string, lines: Line[]): AgentMessage[] => lines.map(
 }));
 
 const ptm = thread('ptm-thermal', [
+    { from: 'orchestrator', to: 'lead', kind: 'handoff', minutes: 3000, body: 'I created 15 agents for this methods paper and wrote the first 19 tasks from the plan. They are yours to split, and every agent can add its own as it goes.' },
     { from: 'survey-1', to: 'novelty', kind: 'finding', minutes: 2900, body: 'Every validation in the seed papers scores bulk crystals. Ackland and Jones, Stukowski and Larsen et al. all report the fraction of atoms labelled correctly in a perfect or thermally perturbed lattice, and none of them puts a defect in the box.' },
     { from: 'survey-2', to: 'novelty', kind: 'finding', minutes: 2870, body: 'Forward citations of Larsen et al. reach 2026 without anyone scoring a defect. The two papers that come closest test grain boundaries at room temperature only.' },
     { from: 'survey-3', to: 'novelty', kind: 'finding', minutes: 2850, body: 'Chung et al. (2022) push a learned classifier to the melting point and it holds, but again only for bulk phases. The closest anyone gets to a defect is a free surface.' },
@@ -49,6 +50,7 @@ const ptmLive = thread('ptm-thermal', [
 ]).map((message, index) => ({ ...message, id: `ptm-thermal:live${index}` }));
 
 const hea = thread('hea-cryo', [
+    { from: 'orchestrator', to: 'lead', kind: 'handoff', minutes: 1000, body: 'I created 9 agents and wrote the first 8 tasks. The experiments stay planned until the researcher approves a question.' },
     { from: 'survey-1', to: 'novelty', kind: 'finding', minutes: 420, body: 'The twinning stress at 77 K is well measured. Laplanche et al. (2016) report it from interrupted tensile tests and it does not depend on temperature, so the extra toughness at 77 K comes from reaching that stress earlier.' },
     { from: 'survey-2', to: 'novelty', kind: 'finding', minutes: 400, body: 'Short-range order changes the stacking fault energy of CrCoNi in simulation (Ding et al., 2018) and is seen in electron diffraction (Zhang et al., 2020). Nobody has done the same for the five-element alloy at 77 K.' },
     { from: 'novelty', to: 'lead', kind: 'finding', minutes: 300, body: 'Whether twinning drives the cryogenic toughness is answered. The open part is whether order raises the critical stress itself or only decides where twins start, and the two predict different grain-size effects that an experiment could tell apart.' },
@@ -57,6 +59,7 @@ const hea = thread('hea-cryo', [
 ]);
 
 const wre = thread('wre-revision', [
+    { from: 'orchestrator', to: 'lead', kind: 'handoff', minutes: 2100, body: 'I created 7 agents to revise the imported manuscript and wrote the first 7 tasks, one per kind of change.' },
     { from: 'reader', to: 'lead', kind: 'finding', minutes: 1700, body: 'The manuscript has a good result buried under a weak introduction. The claim that Re moves with interstitials is supported by the cascades, but the abstract stretches it to clustering, which the paper never simulates.' },
     { from: 'reviewer', to: 'lead', kind: 'objection', minutes: 1500, body: 'Section 4 counts mixed dumbbells over 0.3 ns. Clustering takes far longer, so the abstract should report what the cascades show and leave clustering to the discussion.' },
     { from: 'figures', to: 'lead', kind: 'finding', minutes: 1400, body: 'Figure 3 uses jet for Re concentration and its colour bar has no unit. I re-rendered it with cividis in atomic percent from the original data in data/fig3.csv.' },
@@ -66,12 +69,14 @@ const wre = thread('wre-revision', [
 ]);
 
 const gb = thread('gb-diffusion', [
+    { from: 'orchestrator', to: 'lead', kind: 'handoff', minutes: 400, body: 'I created 5 agents to survey grain-boundary diffusion. More join once a candidate question is chosen.' },
     { from: 'survey-1', to: 'lead', kind: 'finding', minutes: 30, body: 'Frolov et al. (2013) found several boundary phases in Cu Σ5 that coexist and transform with temperature. Diffusion along each phase is mentioned only in passing.' },
     { from: 'lead', to: 'survey-2', kind: 'question', minutes: 20, body: 'Are there tracer measurements in Ni boundaries hot enough to sit above a structural transition?' },
     { from: 'survey-2', to: 'lead', kind: 'finding', minutes: 6, body: 'A handful, mostly on polycrystals, so the boundary type is unknown. Bicrystal data stop well below the temperatures where the simulations see transitions.' }
 ]);
 
 const mlip = thread('mlip-uq', [
+    { from: 'orchestrator', to: 'lead', kind: 'handoff', minutes: 12000, body: 'I created 4 agents for the benchmark and wrote the first tasks from the plan.' },
     { from: 'exp-1', to: 'lead', kind: 'finding', minutes: 4000, body: 'On all four datasets the single evidential model is within 4% of the ensemble\'s calibration error and costs a fifth as much to evaluate.' },
     { from: 'reviewer', to: 'lead', kind: 'objection', minutes: 3500, body: 'The calibration curves are the result and they sit in the supplement. Move them into the main text.' },
     { from: 'lead', to: 'writer', kind: 'handoff', minutes: 3400, body: 'Move the calibration curves to Figure 2 and rebuild the results section around them.' }

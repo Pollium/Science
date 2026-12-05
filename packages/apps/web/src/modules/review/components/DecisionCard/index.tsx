@@ -4,6 +4,7 @@ import { DECISION } from '@/modules/review/utils/decision';
 import { REVIEW_STATE_LABEL, STRENGTH_LABEL } from '@/modules/review/utils/labels';
 import { draftOf } from '@/mock/drafts';
 import { questionsOf } from '@/mock/literature';
+import { ScrollShadow } from '@heroui/react';
 import { ReviewItem } from '@science/contracts/reviews/domain';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
@@ -39,7 +40,7 @@ const Subject = ({ item, onDossier }: { item: ReviewItem; onDossier: () => void 
     if(item.kind === 'figure' && figure !== undefined){
         return (
             <figure className='flex flex-col gap-2 rounded-xl bg-foreground/[0.04] p-2.5'>
-                <span className='rounded-lg bg-paper p-2'><img src={`/figures/${figure.id}.svg`} alt={figure.caption} className='mx-auto max-h-36 w-full object-contain' /></span>
+                <span className='rounded-lg bg-paper p-2'><img src={`/figures/${figure.id}.svg`} alt={figure.caption} className='mx-auto max-h-28 w-full object-contain' /></span>
                 <figcaption className='line-clamp-2 px-1 text-[12px] leading-[1.45] text-muted'><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</figcaption>
             </figure>
         );
@@ -71,8 +72,8 @@ const DecisionCard = ({ item, agentName, isFolded, onFold }: DecisionCardProps) 
     }
 
     return (
-        <section aria-label={`${agentName} waits for your decision`} className='flex max-h-full w-[22rem] flex-col gap-3.5 overflow-y-auto rounded-2xl bg-raised p-4 shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
-            <header className='flex items-start gap-2'>
+        <section aria-label={`${agentName} waits for your decision`} className='flex max-h-full w-[22rem] flex-col overflow-hidden rounded-2xl bg-raised shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
+            <header className='flex shrink-0 items-start gap-2 px-4 pt-4 pb-1'>
                 <div className='flex min-w-0 flex-1 flex-col gap-1'>
                     <span className='text-[12px] font-medium text-wait'>{agentName} waits for you</span>
                     <h3 className='text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground'>{decision.ask}</h3>
@@ -81,35 +82,37 @@ const DecisionCard = ({ item, agentName, isFolded, onFold }: DecisionCardProps) 
                     <ChevronDown className='size-4 rotate-180' aria-hidden='true' />
                 </button>
             </header>
-            <Subject item={item} onDossier={() => setDossierOpen(true)} />
-            {item.claims.length === 0 ? null : (
-                <div className='flex flex-col gap-1'>
-                    <span className='flex items-baseline justify-between text-[12px] text-muted'>
-                        <span>Sign off each claim</span>
-                        <span className='tabular-nums'>{signed.length} of {item.claims.length}</span>
-                    </span>
-                    <ul className='-mx-1 flex max-h-40 flex-col overflow-y-auto'>
-                        {item.claims.map((claim) => {
-                            const isSigned = signed.includes(claim.id);
+            <ScrollShadow hideScrollBar size={24} className='flex min-h-0 flex-1 flex-col gap-3.5 px-4 py-3'>
+                <Subject item={item} onDossier={() => setDossierOpen(true)} />
+                {item.claims.length === 0 ? null : (
+                    <div className='flex flex-col gap-1'>
+                        <span className='flex items-baseline justify-between text-[12px] text-muted'>
+                            <span>Sign off each claim</span>
+                            <span className='tabular-nums'>{signed.length} of {item.claims.length}</span>
+                        </span>
+                        <ul className='-mx-1 flex flex-col'>
+                            {item.claims.map((claim) => {
+                                const isSigned = signed.includes(claim.id);
 
-                            return (
-                                <li key={claim.id}>
-                                    <button type='button' role='checkbox' aria-checked={isSigned} onClick={() => toggle(claim.id)} className='flex w-full items-start gap-2.5 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-hover'>
-                                        <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${isSigned ? 'border-foreground bg-foreground text-panel' : 'border-foreground/25'}`} aria-hidden='true'>
-                                            {isSigned ? <Check className='size-2.5' strokeWidth={3} /> : null}
-                                        </span>
-                                        <span className='flex min-w-0 flex-col gap-0.5'>
-                                            <span className='text-[12.5px] leading-[1.45] text-foreground'>{claim.text}</span>
-                                            <span className='text-[11.5px] text-muted'>{STRENGTH_LABEL[claim.strength]}</span>
-                                        </span>
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </div>
-            )}
-            <div className='flex flex-col gap-1.5'>
+                                return (
+                                    <li key={claim.id}>
+                                        <button type='button' role='checkbox' aria-checked={isSigned} onClick={() => toggle(claim.id)} className='flex w-full items-start gap-2.5 rounded-lg px-1 py-1.5 text-left transition-colors hover:bg-hover'>
+                                            <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors ${isSigned ? 'border-foreground bg-foreground text-panel' : 'border-foreground/25'}`} aria-hidden='true'>
+                                                {isSigned ? <Check className='size-2.5' strokeWidth={3} /> : null}
+                                            </span>
+                                            <span className='flex min-w-0 flex-col gap-0.5'>
+                                                <span className='text-[12.5px] leading-[1.45] text-foreground'>{claim.text}</span>
+                                                <span className='text-[11.5px] text-muted'>{STRENGTH_LABEL[claim.strength]}</span>
+                                            </span>
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                )}
+            </ScrollShadow>
+            <div className='flex shrink-0 flex-col gap-1.5 px-4 pt-1 pb-3'>
                 <button type='button' disabled={left > 0} onClick={() => decide('approved')} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>{left > 0 ? `Sign off ${left === 1 ? 'the last claim' : `${left} claims`} first` : decision.approve}</button>
                 {isWriting ? (
                     <div className='flex flex-col gap-1.5'>
@@ -126,10 +129,13 @@ const DecisionCard = ({ item, agentName, isFolded, onFold }: DecisionCardProps) 
                         <button type='button' onClick={() => decide('rejected')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-stop`}>Reject</button>
                     </div>
                 )}
-                <Link to={`/review?item=${item.id}`} className='mx-auto mt-0.5 flex items-center gap-1 text-[12px] text-muted hover:text-foreground'>
-                    Open the full review
-                    <ArrowUpRight className='size-3' aria-hidden='true' />
-                </Link>
+                <div className='mt-0.5 flex items-center justify-center gap-4 text-[12px] text-muted'>
+                    <button type='button' onClick={() => decide('delegated')} className='hover:text-foreground'>Let {agentName} decide</button>
+                    <Link to={`/review?item=${item.id}`} className='flex items-center gap-1 hover:text-foreground'>
+                        Open the full review
+                        <ArrowUpRight className='size-3' aria-hidden='true' />
+                    </Link>
+                </div>
             </div>
             <DossierSheet pipelineId={item.pipelineId} isOpen={isDossierOpen} onClose={() => setDossierOpen(false)} />
         </section>

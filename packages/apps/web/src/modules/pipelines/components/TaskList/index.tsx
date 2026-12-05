@@ -1,4 +1,5 @@
 import { elapsed } from '@/shared/utils/format';
+import { ScrollShadow } from '@heroui/react';
 import { Agent } from '@science/contracts/agents/domain';
 import { PipelineTask, TaskState } from '@science/contracts/tasks/domain';
 import { Check, X } from 'lucide-react';
@@ -13,6 +14,7 @@ interface TaskListProps{
 
 const LATER_MS = 60 * 60_000;
 const RESEARCHER = 'researcher';
+const OPENING = 8;
 
 const Glyph = ({ state }: { state: TaskState }) => {
     if(state === 'done') return <span className='grid size-4 shrink-0 place-items-center rounded-full bg-foreground/75 text-panel'><Check className='size-2.5' strokeWidth={3} /></span>;
@@ -30,28 +32,19 @@ const TEXT: Record<TaskState, string> = {
 };
 
 const TaskList = ({ tasks, agents, freshIds, onSelectAgent }: TaskListProps) => {
-    const list = useRef<HTMLOListElement>(null);
+    const scroller = useRef<HTMLDivElement>(null);
+    const nameOf = (id: string | null): string => id === RESEARCHER ? 'You' : agents.find((agent) => agent.id === id)?.name ?? 'Not given yet';
+    const planAt = Math.min(...tasks.map((task) => Date.parse(task.addedAt)));
 
     useLayoutEffect(() => {
-        const node = list.current;
+        const node = scroller.current;
         const first = node?.querySelector<HTMLElement>('[data-state="active"], [data-state="pending"]');
-        if(node !== null && first !== null && first !== undefined) node.scrollTop = first.offsetTop - node.offsetTop - 8;
+        if(node !== null && first !== null && first !== undefined) node.scrollTop = first.offsetTop - OPENING;
     }, []);
 
-    const nameOf = (id: string | null): string => id === RESEARCHER ? 'You' : agents.find((agent) => agent.id === id)?.name ?? 'Lead decides';
-    const planAt = Math.min(...tasks.map((task) => Date.parse(task.addedAt)));
-    const done = tasks.filter((task) => task.state === 'done').length;
-    const counted = tasks.filter((task) => task.state !== 'dropped').length;
-
     return (
-        <div className='flex min-h-0 flex-1 flex-col'>
-            <div className='flex shrink-0 items-center gap-3 px-4 pb-2 pt-3'>
-                <span className='text-[12.5px] text-muted tabular-nums'>{done} of {counted} done</span>
-                <span className='h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-foreground/[0.08]'>
-                    <span className='block h-full rounded-full bg-foreground/60 transition-[width] duration-500' style={{ width: `${counted === 0 ? 0 : (done / counted) * 100}%` }} />
-                </span>
-            </div>
-            <ol ref={list} aria-label='Tasks of this pipeline' className='flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2'>
+        <ScrollShadow ref={scroller} hideScrollBar size={28} className='relative min-h-0 flex-1 px-2'>
+            <ol aria-label='Tasks of this pipeline' className='flex flex-col pb-2'>
                 {tasks.map((task) => {
                     const isLater = Date.parse(task.addedAt) - planAt > LATER_MS;
 
@@ -72,7 +65,7 @@ const TaskList = ({ tasks, agents, freshIds, onSelectAgent }: TaskListProps) => 
                     );
                 })}
             </ol>
-        </div>
+        </ScrollShadow>
     );
 };
 

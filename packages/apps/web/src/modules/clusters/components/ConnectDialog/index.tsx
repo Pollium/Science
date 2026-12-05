@@ -4,7 +4,7 @@ import DialogHead from '@/shared/components/DialogHead';
 import OsTabs from '@/modules/clusters/components/OsTabs';
 import { OS_STEPS, commandFor, detectOs } from '@/modules/clusters/utils/connect';
 import { ClusterOs } from '@science/contracts/clusters/domain';
-import { Spinner } from '@heroui/react';
+import { ScrollShadow, Spinner } from '@heroui/react';
 import { useEffect, useState } from 'react';
 
 interface ConnectDialogProps{
@@ -33,7 +33,7 @@ const ConnectDialog = ({ isOpen, onClose }: ConnectDialogProps) => {
     return (
         <Dialog isOpen={isOpen} onClose={onClose} label='Connect a machine'>
             <DialogHead title='Connect a machine' onClose={onClose} />
-            <div className='flex flex-col gap-5 overflow-y-auto px-4 py-5'>
+            <ScrollShadow hideScrollBar size={28} className='flex flex-col gap-5 px-4 py-5'>
                 <p className='text-[13px] leading-[1.55] text-foreground/85'>A server, a workstation or the laptop you are on. The machine calls Science over an outgoing connection, so it works behind a firewall or at home with no ports to open.</p>
                 <OsTabs value={os} onChange={setOs} />
                 <div className='flex flex-col gap-2'>
@@ -61,7 +61,7 @@ const ConnectDialog = ({ isOpen, onClose }: ConnectDialogProps) => {
                         <p className='leading-[1.5]'>On a cluster where you cannot run Docker, the runner submits each workspace as a Slurm job with Apptainer. Add <code className='text-foreground'>--scheduler slurm</code> to the command above.</p>
                     </div>
                 </details>
-            </div>
+            </ScrollShadow>
         </Dialog>
     );
 };

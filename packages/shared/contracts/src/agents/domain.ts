@@ -1,4 +1,5 @@
 export type AgentRole =
+    | 'orchestrator'
     | 'lead'
     | 'surveyor'
     | 'novelty'

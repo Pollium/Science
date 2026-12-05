@@ -11,7 +11,8 @@ export const REVIEW_STATE_LABEL: Record<ReviewState, string> = {
     waiting: 'Needs you',
     approved: 'Approved',
     changes: 'Sent back',
-    rejected: 'Rejected'
+    rejected: 'Rejected',
+    delegated: 'Left to the agent'
 };
 
 export const STRENGTH_LABEL: Record<Claim['strength'], string> = {

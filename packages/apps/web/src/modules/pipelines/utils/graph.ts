@@ -41,14 +41,14 @@ interface Pair{
 const LANE_LABEL_OFFSET = 44;
 const FLOWING_COUNT = 4;
 
-export const laneNodesOf = (lanes: string[]): LaneFlowNode[] => lanes.map((label, index) => ({
+export const laneNodesOf = (lanes: string[]): LaneFlowNode[] => lanes.flatMap((label, index) => label === '' ? [] : [{
     id: `lane:${label}`,
     type: 'lane',
     position: { x: index * LANE_WIDTH, y: -LANE_LABEL_OFFSET },
     selectable: false,
     draggable: false,
     data: { label }
-}));
+}]);
 
 export const nodesOf = (agents: Agent[], latest: AgentMessage | undefined, selectedId: string | null): AgentFlowNode[] => agents.map((agent) => ({
     id: agent.id,
@@ -68,11 +68,11 @@ const pairsOf = (agents: Agent[], messages: AgentMessage[]): Pair[] => {
         const isForward = message.fromId === pair.source;
         pairs.set(key, { ...pair, isToTarget: pair.isToTarget || isForward, isToSource: pair.isToSource || !isForward, count: pair.count + 1, last: message });
     }
-    const lead = agents.find((agent) => agent.role === 'lead');
+    const maker = agents.find((agent) => agent.role === 'orchestrator') ?? agents.find((agent) => agent.role === 'lead');
     for(const agent of agents.filter((entry) => entry.status === 'planned')){
-        if(lead === undefined) continue;
-        const key = keyOf(lead.id, agent.id);
-        if(!pairs.has(key)) pairs.set(key, { id: key, source: lead.id, target: agent.id, isToTarget: true, isToSource: false, count: 0, isPlanned: true, last: null });
+        if(maker === undefined) continue;
+        const key = keyOf(maker.id, agent.id);
+        if(!pairs.has(key)) pairs.set(key, { id: key, source: maker.id, target: agent.id, isToTarget: true, isToSource: false, count: 0, isPlanned: true, last: null });
     }
 
     return [...pairs.values()];

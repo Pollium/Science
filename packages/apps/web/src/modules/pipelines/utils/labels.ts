@@ -34,6 +34,7 @@ const STAGE_LABELS: Record<PipelineKind, Record<StageId, string>> = {
 export const stageLabel = (kind: PipelineKind, stage: StageId): string => STAGE_LABELS[kind][stage];
 
 export const ROLE_LABEL: Record<AgentRole, string> = {
+    orchestrator: 'Orchestrator',
     lead: 'Lead',
     surveyor: 'Surveyor',
     novelty: 'Novelty check',
@@ -46,21 +47,6 @@ export const ROLE_LABEL: Record<AgentRole, string> = {
     editor: 'Editor',
     reviewer: 'Adversarial reviewer',
     citations: 'Citation check'
-};
-
-export const ROLE_DUTY: Record<AgentRole, string> = {
-    lead: 'Holds the question, splits the work and decides when a result is good enough to write.',
-    surveyor: 'Reads the seed papers and follows their citations backwards and forwards.',
-    novelty: 'Searches the web and preprint servers until it can show nobody has answered the question.',
-    methodologist: 'Turns the question into a plan that a referee could not wave away.',
-    environment: 'Finds and installs every tool the plan needs inside the workspace, and pins the versions.',
-    experimenter: 'Runs simulations, code and benchmarks on the connected cluster.',
-    analyst: 'Turns raw output into numbers with honest uncertainty.',
-    figures: 'Draws publication figures from data with the figure standard and its checks.',
-    writer: 'Writes the paper as one argument in the chosen template.',
-    editor: 'Rewrites prose against the writing standard until it reads as a story.',
-    reviewer: 'Argues against every claim the way the harshest referee would.',
-    citations: 'Resolves every reference and checks it says what the sentence claims.'
 };
 
 export const AGENT_STATUS_LABEL: Record<AgentStatus, string> = {

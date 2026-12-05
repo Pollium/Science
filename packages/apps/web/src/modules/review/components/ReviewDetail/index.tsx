@@ -4,6 +4,7 @@ import ReviewSubject from '@/modules/review/components/ReviewSubject';
 import Section from '@/shared/components/Section';
 import { DECISION } from '@/modules/review/utils/decision';
 import { REVIEW_KIND_LABEL, REVIEW_STATE_LABEL } from '@/modules/review/utils/labels';
+import { agentsOf } from '@/mock/agents';
 import { pipelineById } from '@/mock/pipelines';
 import { relative } from '@/shared/utils/format';
 import { useDecision } from '@/modules/review/hooks/use-decision';
@@ -19,6 +20,7 @@ const ReviewDetail = ({ item }: { item: ReviewItem }) => {
     const [isWriting, setWriting] = useState(false);
     const pipeline = pipelineById(item.pipelineId);
     const decision = DECISION[item.kind];
+    const asker = agentsOf(item.pipelineId).find((agent) => agent.id === item.agentId);
 
     return (
         <div className='@container w-full'>
@@ -68,6 +70,7 @@ const ReviewDetail = ({ item }: { item: ReviewItem }) => {
                                         <button type='button' onClick={() => decide('rejected')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-stop`}>Reject</button>
                                     </div>
                                 )}
+                                {asker === undefined ? null : <button type='button' onClick={() => decide('delegated')} className='-mt-1 text-center text-[12.5px] text-muted hover:text-foreground'>Let {asker.name} decide</button>}
                             </>
                         ) : null}
                     </section>
