@@ -3,6 +3,7 @@
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-500.css";
 @import "@fontsource/inter/latin-600.css";
+@import "@fontsource/geist-mono/latin-400.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -22,6 +23,16 @@
     --color-wait: var(--wait);
     --color-stop: var(--stop);
     --color-series: var(--series);
+    --color-term: var(--term);
+    --color-term-line: var(--term-line);
+    --color-term-text: var(--term-text);
+    --color-term-output: var(--term-output);
+    --color-term-quiet: var(--term-quiet);
+    --color-term-ok: var(--term-ok);
+    --color-term-warn: var(--term-warn);
+    --color-term-error: var(--term-error);
+    --color-term-info: var(--term-info);
+    --font-terminal: "Geist Mono", ui-monospace, monospace;
     --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
     --font-mono: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
@@ -61,6 +72,15 @@
     --wait: oklch(0.7 0.14 75);
     --stop: oklch(0.6 0.19 25);
     --series: #2a78d6;
+    --term: #fbfbfa;
+    --term-line: #e8e8e6;
+    --term-text: #24292f;
+    --term-output: #4f5359;
+    --term-quiet: #656a70;
+    --term-ok: #18703a;
+    --term-warn: #8a5300;
+    --term-error: #cf2f36;
+    --term-info: #1a5fb4;
     --surface: #ffffff;
     --field-background: #ffffff;
 }
@@ -84,6 +104,15 @@
     --wait: oklch(0.78 0.13 75);
     --stop: oklch(0.68 0.18 25);
     --series: #3987e5;
+    --term: #000000;
+    --term-line: #1f1f1f;
+    --term-text: #ededed;
+    --term-output: #a0a0a0;
+    --term-quiet: #8f8f8f;
+    --term-ok: #63c174;
+    --term-warn: #f1a10d;
+    --term-error: #e5484d;
+    --term-info: #52a9ff;
     --surface: #1a1b1d;
     --field-background: #141516;
 }

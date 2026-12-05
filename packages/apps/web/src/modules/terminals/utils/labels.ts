@@ -1,19 +1,26 @@
-import { StatusTone } from '@/shared/components/StatusText';
 import { LineTone, Terminal, TerminalState } from '@science/contracts/terminals/domain';
 
-export const STATE_TONE: Record<TerminalState, StatusTone> = {
-    running: 'live',
-    idle: 'idle',
-    finished: 'done',
-    failed: 'stop'
+export const LINE_TONE: Record<LineTone, string> = {
+    plain: 'text-term-output',
+    muted: 'text-term-quiet',
+    warn: 'text-term-warn',
+    error: 'text-term-error',
+    ok: 'text-term-ok'
 };
 
-export const LINE_TONE: Record<LineTone, string> = {
-    plain: 'text-foreground/85',
-    muted: 'text-muted',
-    warn: 'text-wait',
-    error: 'text-stop',
-    ok: 'text-live'
+export const LINE_MARK: Record<LineTone, string> = {
+    plain: '',
+    muted: '',
+    warn: '▲ ',
+    error: '✖ ',
+    ok: '✔ '
+};
+
+export const STATE_TEXT: Record<TerminalState, string> = {
+    running: 'text-term-ok',
+    idle: 'text-term-info',
+    finished: 'text-term-quiet',
+    failed: 'text-term-error'
 };
 
 const ORDER: Record<TerminalState, number> = { running: 0, idle: 1, failed: 2, finished: 3 };

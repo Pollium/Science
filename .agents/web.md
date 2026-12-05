@@ -51,13 +51,15 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   not as a fraction.
 - The workspace tab frames `VITE_WORKSPACE_URL`, by default the code-server from `pnpm infra`.
 - The Terminals tab is a grid of every terminal the agents have open, one or more per agent
-  (`contracts/terminals`, `modules/terminals`). Each tile is a dark island (`className='dark'` swaps
-  the tokens) with the agent, what it runs, its state and the output, which follows new lines unless
-  the researcher has scrolled up. Running ones, idle ones and failures come first, chips filter by
+  (`contracts/terminals`, `modules/terminals`). Tiles follow Vercel's Geist terminal theme
+  (vercel.com/geist/terminal): the `--term-*` tokens hold its light field (#fbfbfa) and pure black
+  dark field with its text levels and accents, the output is set in Geist Mono (the one exception to
+  Inter, so columns line up), the working directory sits above a ▲ prompt that turns red when the
+  command fails, and success, warning and error lines carry ✔, ▲ and ✖. The output follows new lines
+  unless the researcher has scrolled up. Running ones, idle ones and failures come first, chips filter by
   agent, `?agent=` preselects one (the agent panel in the fleet links there) and a tile widens to the
   full row. In the mock, `feedOf` generates live output from a seed per tick, LAMMPS thermo rows for
-  the experimenters and per-snapshot accuracies for the analyst, sized so the columns line up in Inter
-  with tabular figures.
+  the experimenters and per-snapshot accuracies for the analyst.
 - The Paper tab is a LaTeX editor in the manner of Prism, in `modules/paper`. Files sit on the left,
   Monaco in the middle and, on the right, the compiled PDF drawn with pdf.js or the fleet's comments.
   `paper/utils/monaco` loads only the editor core, the contributions it needs and the Python and

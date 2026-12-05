@@ -39,7 +39,7 @@ const LAMMPS_HEAD = [
     line('  orthogonal box = (0 0 0) to (43.38 43.38 400.6)', 'muted'),
     line('  64000 atoms', 'muted'),
     line('Per MPI rank memory allocation (min/avg/max) = 9.231 | 9.233 | 9.236 Mbytes', 'muted'),
-    line('    Step     Temp       PotEng     Press    Volume', 'muted')
+    line(`${'Step'.padStart(9)}   ${'Temp'.padStart(6)}   ${'PotEng'.padStart(9)}   ${'Press'.padStart(5)}   ${'Volume'.padStart(6)}`, 'muted')
 ];
 
 const thermo = (run: Run, row: number): TerminalLine => {
@@ -49,7 +49,7 @@ const thermo = (run: Run, row: number): TerminalLine => {
     const pressure = 420 + noise(run.seed + 2, row) * 260;
     const volume = ATOMS * ATOMIC_VOLUME * (1 + 3 * EXPANSION * (temperature - 300)) + noise(run.seed + 3, row) * 120;
 
-    return line(`  ${String(step).padStart(7, ' ')}   ${temperature.toFixed(1)}   ${energy.toFixed(1)}   ${pressure.toFixed(1)}   ${volume.toFixed(0)}`);
+    return line(`${String(step).padStart(9)}   ${temperature.toFixed(1).padStart(6)}   ${energy.toFixed(1).padStart(9)}   ${pressure.toFixed(1).padStart(5)}   ${volume.toFixed(0).padStart(6)}`);
 };
 
 const lammps = (run: Run, from: number, to: number): TerminalLine[] => range(from, to).flatMap((row) => {
@@ -71,7 +71,7 @@ const classified = (seed: number, first: number, index: number): TerminalLine =>
     const snapshot = first + index;
     const scores = CLASSIFIERS.map((classifier, position) => `${classifier.name} ${(classifier.mean + noise(seed + position, index) * 0.012).toFixed(3)}`);
 
-    return line(`snapshot ${String(snapshot).padStart(3, '0')} of ${SNAPSHOTS}   ${scores.join('   ')}`);
+    return line(`snapshot ${String(snapshot).padStart(3, '0')}/${SNAPSHOTS}  ${scores.join('  ')}`);
 };
 
 const hot = { seed: 11, temperature: 1128, firstStep: 690_000, firstSnapshot: 138 };
@@ -175,7 +175,7 @@ const terminals: Terminal[] = [
         lines: [
             line('Read data/fig1_data.csv, 8 temperatures and 4 classifiers', 'muted'),
             line('Venue arxiv, full width, 178 by 62 mm'),
-            line('figkit check: fonts 7 to 8 pt, no overlaps, no titles, legend inside the axes', 'ok'),
+            line('figkit check passed: fonts 7 to 8 pt, no overlaps, legend inside the axes', 'ok'),
             line('Wrote figures/fig1.pdf and figures/fig1.svg'),
             line('Process exited with code 0', 'muted')
         ]
@@ -233,7 +233,7 @@ const terminals: Terminal[] = [
         lines: [
             line('Read data/fig3.csv, 64 by 64 cells'),
             line('Colour map cividis, 0 to 10 at.% Re'),
-            line('figkit check: one REVTeX column, 86 mm wide, fonts 7 to 8 pt', 'ok'),
+            line('figkit check passed: one REVTeX column, 86 mm wide, fonts 7 to 8 pt', 'ok'),
             line('Wrote figures/fig3.pdf'),
             line('Process exited with code 0', 'muted')
         ]
