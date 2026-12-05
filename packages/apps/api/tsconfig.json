@@ -1,0 +1,1 @@
+{ "extends": "@pollium/readable/tsconfig.json" }

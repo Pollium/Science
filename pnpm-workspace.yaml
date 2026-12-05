@@ -3,3 +3,7 @@ packages:
     - packages/shared/*
 
 linkWorkspacePackages: true
+
+onlyBuiltDependencies:
+    - better-sqlite3
+    - msgpackr-extract
