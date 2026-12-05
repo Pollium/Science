@@ -23,9 +23,13 @@ export interface OpenPdf{
     close: () => Promise<void>;
 }
 
-export const openPdf = async (url: string): Promise<OpenPdf> => {
+export type PdfSource = { kind: 'loading' } | { kind: 'missing' } | { kind: 'ready'; file: Blob };
+
+export const sourceOf = (file: Blob | null): PdfSource => file === null ? { kind: 'missing' } : { kind: 'ready', file };
+
+export const openPdf = async (file: Blob): Promise<OpenPdf> => {
     const pdfjs = await pdfjsOf();
-    const task = pdfjs.getDocument({ url });
+    const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
     try{
         return { document: await task.promise, close: () => task.destroy() };
     }catch(error: unknown){

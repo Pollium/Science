@@ -6,28 +6,29 @@ import SourceEditor from '@/modules/paper/components/SourceEditor';
 import { useMargin } from '@/modules/paper/hooks/use-margin';
 import { Decision } from '@/modules/paper/utils/decisions';
 import { languageOf, monaco } from '@/modules/paper/utils/monaco';
+import { PdfSource, sourceOf } from '@/modules/paper/utils/pdf';
 import { Proposal, ProposalStatus, Target, targetOf } from '@/modules/paper/utils/proposal';
 import { Remarks } from '@/modules/paper/utils/remarks';
 import { latexOf } from '@/modules/paper/utils/rewrite';
 import { nameOf, treeOf } from '@/modules/paper/utils/tree';
-import { compile, fileUrl, filesOf, pdfUrl, readText, writeText } from '@/modules/paper/utils/workspace';
-import { WRITER_MODEL, WRITER_TOKENS, cleaned, writerMessages } from '@/modules/paper/utils/writer';
-import { gateways } from '@/mock/gateways';
+import { compile, fileOf, filesOf, pdfOf, readText, writeText } from '@/modules/paper/utils/workspace';
+import { WRITER_FALLBACK, cleaned, rewrite } from '@/modules/paper/utils/writer';
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import Empty from '@/shared/components/Empty';
 import Shimmer from '@/shared/components/Shimmer';
 import Tool from '@/shared/components/Tool';
 import { chatFilesOf } from '@/shared/utils/files';
-import { stream } from '@/shared/utils/gateway';
 import { modelLabel } from '@/shared/utils/models';
 import { Dropdown, ScrollShadow, toast } from '@heroui/react';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { gatewayRoutes } from '@science/contracts/gateways/routes';
 import { PaperComment } from '@science/contracts/reviews/domain';
 import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
 import { Check, ChevronDown, FolderTree, MessageSquareText } from 'lucide-react';
 import { Fragment, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 interface PaperEditorProps{
-    pipelineId: string;
+    workspaceId: string;
     comments: PaperComment[];
 }
 
@@ -63,6 +64,7 @@ const EDITOR_ROOM = 320;
 const RAIL_ROOM = 304;
 const AUTO = 'auto';
 const BY_HAND = 'by-hand';
+const LOADING: PdfSource = { kind: 'loading' };
 
 const stored = (key: string): string | null => {
     try{
@@ -100,7 +102,7 @@ const Crumbs = ({ path }: { path: string }) => (
     </p>
 );
 
-const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
+const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
     const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
     const [files, setFiles] = useState<WorkspaceFile[]>([]);
     const [load, setLoad] = useState<Load>('loading');
@@ -111,7 +113,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [isSaving, setSaving] = useState(false);
     const [isBuilding, setBuilding] = useState(false);
     const [result, setResult] = useState<CompileResult | null>(null);
-    const [version, setVersion] = useState(0);
+    const [paperPdf, setPaperPdf] = useState<PdfSource>(LOADING);
+    const [previewed, setPreviewed] = useState<PdfSource>(LOADING);
     const [isReviewing, setReviewing] = useState(() => comments.length > 0 && window.matchMedia(REVIEW_WIDE).matches);
     const [isSide, setSide] = useState(false);
     const [split, setSplit] = useState(storedSplit);
@@ -122,7 +125,9 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [decisions, setDecisions] = useState<Record<string, Decision>>({});
     const [target, setTarget] = useState<Target | null>(null);
     const [isWriting, setWriting] = useState(false);
-    const [writerModel, setWriterModel] = useState(WRITER_MODEL);
+    const [chosenModel, setChosenModel] = useState<string | null>(null);
+    const gateways = useQuery(gatewayRoutes.list).data;
+    const roleModels = useQuery(gatewayRoutes.roleModels).data;
     const desk = useRef<HTMLDivElement>(null);
     const queued = useRef(false);
     const rail = useRef<HTMLDivElement>(null);
@@ -135,6 +140,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const proposal = useRef<Proposal | null>(null);
     const proposalKeys = useRef<ProposalKeys | null>(null);
     const openRef = useRef('');
+    const previewRef = useRef<string | null>(null);
     const buildingRef = useRef(false);
     const timer = useRef(0);
     const handlers = useRef<Handlers>({ changed: () => undefined, selected: () => undefined, clicked: () => undefined, save: () => undefined, prompt: () => undefined, start: () => undefined });
@@ -149,7 +155,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const counts = new Map<string, number>();
     for(const comment of comments.filter((entry) => decisionOf(entry.id) === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
     const tree = useMemo(() => treeOf(files), [files]);
-    const gateway = gateways[0];
+    const writerModel = chosenModel ?? roleModels?.find((entry) => entry.role === 'writer')?.model ?? WRITER_FALLBACK;
+    const writerModels = gateways?.find((gateway) => gateway.isDefault)?.models ?? [writerModel];
 
     const margin = useMargin({ editor, remarks, desk, rail, placed: here.map((comment) => comment.id), linked: here.filter((comment) => openIds.includes(comment.id)).map((comment) => comment.id), activeId, isShown: isReviewing && window.matchMedia(DESKTOP).matches });
 
@@ -165,7 +172,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
             const model = models.current.get(path);
             if(model === undefined) return true;
             const versionId = model.getAlternativeVersionId();
-            const isWritten = await writeText(pipelineId, path, model.getValue());
+            const isWritten = await writeText(workspaceId, path, model.getValue());
             if(isWritten) savedVersions.current.set(path, versionId);
 
             return isWritten;
@@ -183,15 +190,28 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         buildingRef.current = true;
         setBuilding(true);
         await saveAll();
-        const next = await compile(pipelineId);
+        const next = await compile(workspaceId);
         buildingRef.current = false;
         setBuilding(false);
         setResult(next);
-        setVersion((current) => current + 1);
+        void showPaper();
         if(queued.current){
             queued.current = false;
             void build();
         }
+    };
+
+    const showPaper = async (): Promise<void> => {
+        setPaperPdf(sourceOf(await pdfOf(workspaceId)));
+    };
+
+    const preview = async (path: string | null): Promise<void> => {
+        previewRef.current = path;
+        setPreviewPath(path);
+        if(path === null) return;
+        setPreviewed(LOADING);
+        const found = sourceOf(await fileOf(workspaceId, path));
+        if(previewRef.current === path) setPreviewed(found);
     };
 
     const chooseAuto = (next: boolean) => {
@@ -235,7 +255,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     };
 
     const openText = async (path: string, line = 0): Promise<void> => {
-        const text = models.current.has(path) ? '' : await readText(pipelineId, path);
+        const text = models.current.has(path) ? '' : await readText(workspaceId, path);
         if(editor === null) return;
         if(text === null){
             toast(`${nameOf(path)} could not be read from the workspace.`);
@@ -243,7 +263,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         }
         let model = models.current.get(path);
         if(model === undefined){
-            const uri = monaco.Uri.from({ scheme: 'workspace', path: `/${pipelineId}/${path}` });
+            const uri = monaco.Uri.from({ scheme: 'workspace', path: `/${workspaceId}/${path}` });
             monaco.editor.getModel(uri)?.dispose();
             model = monaco.editor.createModel(text, languageOf(path), uri);
             models.current.set(path, model);
@@ -275,8 +295,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
             await openText(path, line);
             return;
         }
-        setPreviewPath(path);
         setSide(true);
+        await preview(path);
     };
 
     const ask = async (turn: ComposerTurn): Promise<void> => {
@@ -286,14 +306,14 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         proposal.current?.dispose();
         const attached = await chatFilesOf(turn.files);
         const passage = model.getValueInRange(chosen.range);
-        const messages = writerMessages({ path: openRef.current, file: model.getValue(), passage, fromLine: chosen.fromLine, toLine: chosen.toLine, request: turn.text, attached });
         const view: Proposal = new Proposal(editor, model, chosen.range, (status) => onProposal(view, status));
         proposal.current = view;
         onProposal(view, 'writing');
         const isCurrent = () => proposal.current === view;
         setWriting(true);
         try{
-            const text = cleaned(await stream(writerModel, messages, WRITER_TOKENS, (partial) => {
+            const request = { model: writerModel, path: openRef.current, file: model.getValue(), passage, fromLine: chosen.fromLine, toLine: chosen.toLine, request: turn.text, attached };
+            const text = cleaned(await rewrite(workspaceId, request, (partial) => {
                 if(isCurrent()) view.revise(cleaned(partial), 'writing');
             }));
             if(!isCurrent()) return;
@@ -371,6 +391,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                 const fallback = found.some((file) => file.path === MAIN) ? MAIN : found.find((file) => file.isText)?.path;
                 const path = first?.file ?? fallback;
                 if(path !== undefined && openRef.current === '') void openText(path);
+                void showPaper();
                 void build();
             }
         };
@@ -402,7 +423,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     useEffect(() => {
         if(editor === null) return;
         let isLive = true;
-        void filesOf(pipelineId).then((found) => {
+        void filesOf(workspaceId).then((found) => {
             if(!isLive) return;
             setFiles(found ?? []);
             setLoad(found === null ? 'missing' : 'ready');
@@ -412,7 +433,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         return () => {
             isLive = false;
         };
-    }, [pipelineId, editor]);
+    }, [workspaceId, editor]);
 
     useEffect(() => {
         remarks?.paint({
@@ -464,7 +485,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                     {isBuilding ? <Shimmer>Compiling</Shimmer> : null}
                     {!isBuilding && result !== null && result.isOk ? <span className='hidden text-[12px] text-faint sm:inline'>Compiled in {result.seconds} s</span> : null}
                     {!isBuilding && result !== null && !result.isOk ? (
-                        <button type='button' onClick={() => { setPreviewPath(null); setSide(true); }} className='text-[12.5px] text-stop hover:underline'>
+                        <button type='button' onClick={() => { void preview(null); setSide(true); }} className='text-[12.5px] text-stop hover:underline'>
                             {errors.length === 1 ? '1 error' : `${errors.length} errors`}
                         </button>
                     ) : null}
@@ -516,7 +537,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                                     <Composer
                                         placeholder={promptHint}
                                         isBusy={isWriting || target === null}
-                                        choice={{ label: 'Model', value: writerModel, options: gateway.models, labelOf: modelLabel, onChange: setWriterModel }}
+                                        choice={{ label: 'Model', value: writerModel, options: writerModels, labelOf: modelLabel, onChange: setChosenModel }}
                                         onSend={(turn) => void ask(turn)}
                                     />
                                 </div>
@@ -568,12 +589,12 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                             </ScrollShadow>
                         ) : null}
                         <PdfPreview
-                            url={previewPath === null ? pdfUrl(pipelineId, version) : fileUrl(pipelineId, previewPath)}
+                            source={previewPath === null ? paperPdf : previewed}
                             fileName={previewPath === null ? 'paper.pdf' : nameOf(previewPath)}
                             lead={previewPath === null ? null : (
                                 <>
                                     <span className='truncate text-muted'>{nameOf(previewPath)}</span>
-                                    <button type='button' onClick={() => setPreviewPath(null)} className='shrink-0 text-foreground hover:underline'>Show the paper</button>
+                                    <button type='button' onClick={() => void preview(null)} className='shrink-0 text-foreground hover:underline'>Show the paper</button>
                                 </>
                             )}
                         />

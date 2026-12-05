@@ -1,56 +1,54 @@
-import { parsed } from '@/shared/utils/json';
+import { call } from '@pollium/readable-react/http/call';
 import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
-import typia from 'typia';
-
-const BASE = '/workspace-api';
-
-const parseFiles = typia.json.createIsParse<WorkspaceFile[]>();
-const parseResult = typia.json.createIsParse<CompileResult>();
+import { workspaceRoutes } from '@science/contracts/workspaces/routes';
 
 const UNREACHABLE: CompileResult = { isOk: false, seconds: 0, errors: [{ file: '', line: 0, message: 'The workspace did not answer.' }] };
 
-const pathQuery = (path: string): string => `path=${encodeURIComponent(path)}`;
-
-export const fileUrl = (pipelineId: string, path: string): string => `${BASE}/${pipelineId}/file?${pathQuery(path)}`;
-
-export const pdfUrl = (pipelineId: string, version: number): string => `${BASE}/${pipelineId}/pdf?v=${version}`;
-
-export const filesOf = async (pipelineId: string): Promise<WorkspaceFile[] | null> => {
+export const filesOf = async (workspaceId: string): Promise<WorkspaceFile[] | null> => {
     try{
-        const response = await fetch(`${BASE}/${pipelineId}/files`);
-        if(!response.ok) return null;
-
-        return parsed(parseFiles, await response.text());
+        return await call(workspaceRoutes.files, { path: { id: workspaceId } });
     }catch{
         return null;
     }
 };
 
-export const readText = async (pipelineId: string, path: string): Promise<string | null> => {
+export const readText = async (workspaceId: string, path: string): Promise<string | null> => {
     try{
-        const response = await fetch(fileUrl(pipelineId, path));
-
-        return response.ok ? await response.text() : null;
+        return await call(workspaceRoutes.file, { path: { id: workspaceId }, query: { path }, as: 'text' });
     }catch{
         return null;
     }
 };
 
-export const writeText = async (pipelineId: string, path: string, text: string): Promise<boolean> => {
+export const fileOf = async (workspaceId: string, path: string): Promise<Blob | null> => {
     try{
-        const response = await fetch(fileUrl(pipelineId, path), { method: 'PUT', body: text });
+        return await call(workspaceRoutes.file, { path: { id: workspaceId }, query: { path }, as: 'blob' });
+    }catch{
+        return null;
+    }
+};
 
-        return response.ok;
+export const pdfOf = async (workspaceId: string): Promise<Blob | null> => {
+    try{
+        return await call(workspaceRoutes.pdf, { path: { id: workspaceId }, as: 'blob' });
+    }catch{
+        return null;
+    }
+};
+
+export const writeText = async (workspaceId: string, path: string, text: string): Promise<boolean> => {
+    try{
+        await call(workspaceRoutes.writeFile, { path: { id: workspaceId }, query: { path }, body: { text } });
+
+        return true;
     }catch{
         return false;
     }
 };
 
-export const compile = async (pipelineId: string): Promise<CompileResult> => {
+export const compile = async (workspaceId: string): Promise<CompileResult> => {
     try{
-        const response = await fetch(`${BASE}/${pipelineId}/compile`, { method: 'POST' });
-
-        return parsed(parseResult, await response.text()) ?? UNREACHABLE;
+        return await call(workspaceRoutes.compile, { path: { id: workspaceId } });
     }catch{
         return UNREACHABLE;
     }
