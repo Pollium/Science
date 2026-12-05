@@ -79,10 +79,9 @@ export const startRunner = async (options: RunnerOptions): Promise<GatewayClient
     client.join('runner.hello', { protocol: RUNNER_PROTOCOL, version: options.version, facts });
     for(const type of Object.keys(handlers).filter(isCall)) client.answer(type, answerOf(type, handlers));
     const beat = () => client.send('runner.heartbeat', { load: loadOf() }, { queue: false });
-    const timer = setInterval(beat, HEARTBEAT_MS);
+    setInterval(beat, HEARTBEAT_MS).unref();
     client.onStatus((status) => {
         if(status === 'open') beat();
-        if(status === 'closed') clearInterval(timer);
     });
 
     return client;
