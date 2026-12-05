@@ -1,6 +1,6 @@
+import { signOut } from '@/modules/auth/utils/omni';
 import { Dropdown } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
-import { session } from '@pollium/readable-react/session/session';
 import { labRoutes } from '@science/contracts/labs/routes';
 import { useNavigate } from 'react-router-dom';
 
@@ -11,7 +11,7 @@ const UserMenu = () => {
 
     const act = (key: string | number) => {
         if(key === 'settings') void navigate('/settings');
-        if(key === 'sign-out') session.end();
+        if(key === 'sign-out') signOut();
     };
 
     return (
