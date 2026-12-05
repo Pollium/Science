@@ -36,8 +36,12 @@ export class FleetWorkspace{
         return mediaType.startsWith(TEXT_MEDIA) ? new TextDecoder().decode(bytes) : null;
     }
 
-    async write(path: string, text: string): Promise<void>{
-        await runnerHub.call(this.#workspace.clusterId, { type: 'files.write', ...this.#target(), path, bytes: new TextEncoder().encode(text) });
+    write(path: string, text: string): Promise<void>{
+        return this.writeBytes(path, new TextEncoder().encode(text));
+    }
+
+    async writeBytes(path: string, bytes: Uint8Array): Promise<void>{
+        await runnerHub.call(this.#workspace.clusterId, { type: 'files.write', ...this.#target(), path, bytes });
     }
 
     compile(): Promise<CompileResult>{

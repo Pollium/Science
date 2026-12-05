@@ -49,4 +49,15 @@ export default class ProjectService{
 
         return affected === 1;
     }
+
+    async filesFor(pipelineId: string): Promise<ProjectFile[]>{
+        const project = await ProjectImport.findOneByOrFail({ pipelineId });
+
+        return ProjectFile.find({ where: { importId: project.id }, order: { path: 'ASC' } });
+    }
+
+    async release(pipelineId: string){
+        const project = await ProjectImport.findOneByOrFail({ pipelineId });
+        await ProjectFile.delete({ importId: project.id });
+    }
 }

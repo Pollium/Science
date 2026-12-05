@@ -98,6 +98,7 @@ export const scriptedGateway = (script: Script) => {
 
 export const workspaceFiles = () => {
     const files = new Map<string, string>();
+    const written = new Map<string, Uint8Array>();
     const answers: Record<string, (data: unknown, bytes?: Uint8Array) => unknown> = {
         'workspace.start': () => ({ name: 'science-fleet-test', state: 'running' }),
         'workspace.stop': () => ({ name: 'science-fleet-test', state: 'stopped' }),
@@ -106,6 +107,7 @@ export const workspaceFiles = () => {
         'files.write': (data, bytes) => {
             const { path } = assertTargeted(data);
             files.set(path, new TextDecoder().decode(bytes));
+            written.set(path, bytes ?? new Uint8Array());
 
             return { path, size: bytes?.length ?? 0, isText: true };
         },
@@ -113,7 +115,7 @@ export const workspaceFiles = () => {
         'compile.pdf': () => binary({ mediaType: 'application/pdf' }, new TextEncoder().encode(PDF))
     };
 
-    return { files, answers };
+    return { files, written, answers };
 };
 
 export const connectRunner = (url: string, answers: Record<string, (data: unknown, bytes?: Uint8Array) => unknown>): Promise<GatewayClient> => fakeRunner(url, CREDENTIAL, answers);

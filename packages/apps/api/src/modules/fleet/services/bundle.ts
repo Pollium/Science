@@ -20,11 +20,13 @@ const filesUnder = (sources: Record<string, string>, folder: string): BundledFil
 
 export const hasTemplate = (templateId: string): boolean => filesUnder(templateSources, `${TEMPLATES}${templateId}/`).length > 0;
 
+export const buildSettings = (): BundledFile[] => filesUnder(templateSources, `${TEMPLATES}${SETTINGS_TEMPLATE}/`).filter((file) => file.path === BUILD_SETTINGS);
+
 export const templateFiles = (templateId: string): BundledFile[] => {
     const files = filesUnder(templateSources, `${TEMPLATES}${templateId}/`);
     if(files.some((file) => file.path === BUILD_SETTINGS)) return files;
 
-    return [...files, ...filesUnder(templateSources, `${TEMPLATES}${SETTINGS_TEMPLATE}/`).filter((file) => file.path === BUILD_SETTINGS)];
+    return [...files, ...buildSettings()];
 };
 
 export const craftFiles = (): BundledFile[] => filesUnder(craftSources, CRAFT);
