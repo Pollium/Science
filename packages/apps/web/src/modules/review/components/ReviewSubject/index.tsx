@@ -1,22 +1,28 @@
+import DossierSheet from '@/modules/pipelines/components/DossierSheet';
 import Meter from '@/shared/components/Meter';
+import { backTo } from '@/shared/utils/back';
 import { draftOf } from '@/mock/drafts';
 import { pipelineById } from '@/mock/pipelines';
 import { questionsOf } from '@/mock/literature';
 import { templateById } from '@/mock/templates';
 import { ReviewItem } from '@science/contracts/reviews/domain';
 import { ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const PERCENT = 100;
 
-const Open = ({ to, children }: { to: string; children: string }) => (
-    <Link to={to} className='flex w-fit items-center gap-1 text-[13px] font-medium text-foreground hover:underline'>
+const LINK = 'flex w-fit items-center gap-1 text-[13px] font-medium text-foreground hover:underline';
+
+const Open = ({ to, reviewId, children }: { to: string; reviewId: string; children: string }) => (
+    <Link to={to} state={backTo(`/review?item=${reviewId}`, 'Review')} className={LINK}>
         {children}
         <ArrowUpRight className='size-3.5' aria-hidden='true' />
     </Link>
 );
 
 const ReviewSubject = ({ item }: { item: ReviewItem }) => {
+    const [isDossierOpen, setDossierOpen] = useState(false);
     const pipeline = pipelineById(item.pipelineId);
     if(pipeline === undefined) return null;
     const base = `/pipelines/${pipeline.id}`;
@@ -31,8 +37,9 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
                 <div className='flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-muted'>
                     <span className='tabular-nums'>{question.papersRead} papers read</span>
                     <span className='flex items-center gap-2'><span className='w-20'><Meter value={question.dossier.coverage} label='Estimated coverage of the literature' /></span><span className='tabular-nums'>{Math.round(question.dossier.coverage * PERCENT)}% of the literature covered</span></span>
-                    <span className='ms-auto'><Open to={`${base}?tab=literature`}>Read the novelty dossier</Open></span>
+                    <button type='button' onClick={() => setDossierOpen(true)} className={`ms-auto ${LINK}`}>Read the novelty dossier</button>
                 </div>
+                <DossierSheet pipelineId={pipeline.id} isOpen={isDossierOpen} onClose={() => setDossierOpen(false)} />
             </div>
         );
     }
@@ -46,7 +53,7 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
                 <span className='rounded-xl bg-paper p-4'><img src={`/figures/${figure.id}.svg`} alt={figure.caption} className='mx-auto w-full max-w-[34rem]' /></span>
                 <figcaption className='flex flex-wrap items-baseline gap-x-4 gap-y-2 px-1 text-[12.5px] leading-[1.5] text-muted'>
                     <span className='min-w-0 flex-1'><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</span>
-                    <Open to={`${base}?tab=paper`}>See it in the paper</Open>
+                    <Open to={`${base}?tab=paper`} reviewId={item.id}>See it in the paper</Open>
                 </figcaption>
             </figure>
         );
@@ -73,7 +80,7 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
             </div>
             <div className='flex flex-wrap items-center justify-between gap-2 px-1'>
                 <span className='text-[12.5px] text-muted'>{draft.pages} pages in {templateById(pipeline.templateId)?.name ?? pipeline.templateId}</span>
-                <Open to={`${base}?tab=paper`}>Read the paper and its changes</Open>
+                <Open to={`${base}?tab=paper`} reviewId={item.id}>Read the paper and its changes</Open>
             </div>
         </div>
     );

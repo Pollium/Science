@@ -20,6 +20,7 @@ import { commentsOf, reviewsOf } from '@/mock/reviews';
 import { terminalsOf } from '@/mock/terminals';
 import { workspaceById } from '@/mock/workspaces';
 import { useReplay } from '@/shared/hooks/use-replay';
+import { backOf } from '@/shared/utils/back';
 import { PipelineTab, sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
 import { toast } from '@heroui/react';
 import { ChevronRight, ExternalLink, Pause } from 'lucide-react';
@@ -33,7 +34,8 @@ const LIVE_EVERY_MS = 6_000;
 
 const PipelinePage = () => {
     const { pipelineId = '' } = useParams();
-    const { search } = useLocation();
+    const { search, state } = useLocation();
+    const back = backOf(state);
     const navigate = useNavigate();
     const live = useReplay(pipelineId === LIVE_PIPELINE ? liveMessages : [], LIVE_EVERY_MS);
     const pipeline = pipelineById(pipelineId);
@@ -47,7 +49,7 @@ const PipelinePage = () => {
     const messages = [...messagesOf(pipeline.id), ...live];
     const draft = draftOf(pipeline.id);
     const reviews = reviewsOf(pipeline.id);
-    const open = (next: PipelineTab) => void navigate(tabLink(pipeline.id, next));
+    const open = (next: PipelineTab) => void navigate(tabLink(pipeline.id, next), { state });
     const options = sectionsOf(pipeline).map((section) => ({ id: section.id, label: section.label, count: section.count === 0 ? undefined : String(section.count) }));
 
     return (
@@ -64,7 +66,7 @@ const PipelinePage = () => {
                     <Tool icon={Pause} label='Pause' hint='Pause every agent and stop the containers' onPress={() => toast('Paused. The containers keep their files and resume where they stopped.')} />
                 </>
             )}>
-                <Link to='/pipelines' className='text-[13px] text-muted hover:text-foreground'>Pipelines</Link>
+                <Link to={back?.to ?? '/pipelines'} className='text-[13px] text-muted hover:text-foreground'>{back?.label ?? 'Pipelines'}</Link>
                 <ChevronRight className='size-3.5 shrink-0 text-faint' aria-hidden='true' />
                 <h1 className='truncate text-[13px] font-medium'>{pipeline.title}</h1>
             </Bar>

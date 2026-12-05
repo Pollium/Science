@@ -1,6 +1,7 @@
 import SidebarPanel from '@/app/components/SidebarPanel';
 import { pipelineById } from '@/mock/pipelines';
 import { sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
+import { backOf } from '@/shared/utils/back';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -10,15 +11,16 @@ interface PipelinePanelProps{
 }
 
 const PipelinePanel = ({ pipelineId, isActive }: PipelinePanelProps) => {
-    const { search } = useLocation();
+    const { search, state } = useLocation();
+    const back = backOf(state);
     const pipeline = pipelineById(pipelineId);
     const current = tabOf(search);
 
     return (
         <SidebarPanel name='pipeline' label={pipeline?.title ?? 'Pipeline'} isActive={isActive}>
-            <Link to='/pipelines' className='flex h-7 items-center gap-2 rounded-md px-2 text-[13px] text-muted transition-colors hover:bg-hover hover:text-foreground'>
+            <Link to={back?.to ?? '/pipelines'} className='flex h-7 items-center gap-2 rounded-md px-2 text-[13px] text-muted transition-colors hover:bg-hover hover:text-foreground'>
                 <ArrowLeft className='size-4 shrink-0' aria-hidden='true' />
-                All pipelines
+                {back === null ? 'All pipelines' : `Back to ${back.label.toLowerCase()}`}
             </Link>
             {pipeline === undefined ? null : (
                 <div className='flex flex-col gap-px'>
@@ -29,6 +31,7 @@ const PipelinePanel = ({ pipelineId, isActive }: PipelinePanelProps) => {
                             <Link
                                 key={section.id}
                                 to={tabLink(pipeline.id, section.id)}
+                                state={state}
                                 aria-current={isCurrent ? 'page' : undefined}
                                 className={`flex h-7 items-center gap-2 rounded-md px-2 text-[13px] transition-colors ${isCurrent ? 'bg-pressed font-medium text-foreground' : 'text-foreground/80 hover:bg-hover'}`}
                             >

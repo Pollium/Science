@@ -5,13 +5,16 @@ import ViewTabs from '@/shared/components/ViewTabs';
 import { reviewItems } from '@/mock/reviews';
 import { ClipboardCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 type View = 'waiting' | 'all';
 
 const ReviewPage = () => {
-    const [view, setView] = useState<View>('waiting');
+    const [params] = useSearchParams();
+    const asked = reviewItems.find((item) => item.id === params.get('item'));
+    const [view, setView] = useState<View>(asked === undefined || asked.state === 'waiting' ? 'waiting' : 'all');
     const shown = reviewItems.filter((item) => view === 'all' || item.state === 'waiting');
-    const [selectedId, setSelectedId] = useState(shown[0]?.id ?? '');
+    const [selectedId, setSelectedId] = useState(asked?.id ?? shown[0]?.id ?? '');
     const selected = shown.find((item) => item.id === selectedId) ?? shown[0];
     const waiting = reviewItems.filter((item) => item.state === 'waiting').length;
 
