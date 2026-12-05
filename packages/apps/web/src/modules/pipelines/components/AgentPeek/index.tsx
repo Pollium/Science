@@ -1,5 +1,5 @@
 import Composer from '@/shared/components/Composer';
-import MessageRow from '@/modules/pipelines/components/MessageRow';
+import MessageThread from '@/modules/pipelines/components/MessageThread';
 import Row from '@/shared/components/Row';
 import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
@@ -42,9 +42,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                 <div className='flex flex-col gap-1'>
                     <h3 className='px-4 text-[13px] font-medium'>Recent messages</h3>
                     {own.length === 0 ? <p className='px-4 text-[12.5px] text-muted'>No messages yet.</p> : (
-                        <ul className='divide-y divide-line'>
-                            {own.slice(-RECENT).map((message) => <MessageRow key={message.id} message={message} agents={agents} />)}
-                        </ul>
+                        <MessageThread messages={own.slice(-RECENT)} agents={agents} />
                     )}
                 </div>
             </div>

@@ -1,7 +1,7 @@
 import AgentGraph from '@/modules/pipelines/components/AgentGraph';
 import AgentPeek from '@/modules/pipelines/components/AgentPeek';
 import Composer from '@/shared/components/Composer';
-import MessageRow from '@/modules/pipelines/components/MessageRow';
+import MessageThread from '@/modules/pipelines/components/MessageThread';
 import StatusText, { StatusTone } from '@/shared/components/StatusText';
 import { Agent, AgentMessage, AgentStatus } from '@science/contracts/agents/domain';
 import { toast } from '@heroui/react';
@@ -33,7 +33,7 @@ const TALLY: Tally[] = [
 
 const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewProps) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const list = useRef<HTMLUListElement>(null);
+    const list = useRef<HTMLOListElement>(null);
     const selected = agents.find((agent) => agent.id === selectedId);
     const feed = messages.slice(-FEED);
     const lead = agents.find((agent) => agent.role === 'lead');
@@ -65,9 +65,7 @@ const FleetView = ({ agents, lanes, messages, freshCount, isLive }: FleetViewPro
                             <span className='text-[13px] font-medium'>Messages</span>
                             {isLive ? <span className='text-[12px] text-live'>Live</span> : null}
                         </div>
-                        <ul ref={list} className='divide-y divide-line lg:min-h-0 lg:flex-1 lg:overflow-y-auto'>
-                            {feed.map((message, index) => <MessageRow key={message.id} message={message} agents={agents} isFresh={index >= feed.length - freshCount} />)}
-                        </ul>
+                        <MessageThread ref={list} messages={feed} agents={agents} freshCount={freshCount} className='lg:min-h-0 lg:flex-1 lg:overflow-y-auto' />
                         <div className='shrink-0 border-t border-line p-3'>
                             <Composer placeholder='Message the fleet…' choice={{ label: 'Send to', value: recipient, options: recipients, onChange: setRecipient }} onSend={() => toast(`Sent to ${recipient}.`)} />
                         </div>

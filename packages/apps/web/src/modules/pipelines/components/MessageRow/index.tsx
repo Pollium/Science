@@ -1,27 +1,38 @@
 import { MESSAGE_VERB } from '@/modules/pipelines/utils/labels';
 import { clock } from '@/shared/utils/format';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
+import { ReactNode } from 'react';
 
 interface MessageRowProps{
     message: AgentMessage;
     agents: Agent[];
     isFresh?: boolean;
+    isContinued?: boolean;
 }
 
-const MessageRow = ({ message, agents, isFresh = false }: MessageRowProps) => {
+const PATH = /([A-Za-z][\w-]*(?:\/[\w.-]*[\w-])+|[A-Za-z][\w-]*\.(?:pdf|md|csv|parquet|tex|bib|py|json|svg)\b)/g;
+
+const richOf = (body: string): ReactNode[] => body.split(PATH).map((part, index) => index % 2 === 1
+    ? <span key={index} className='rounded-md bg-foreground/[0.07] px-1 py-px text-[12px] text-foreground'>{part}</span>
+    : part);
+
+const MessageRow = ({ message, agents, isFresh = false, isContinued = false }: MessageRowProps) => {
     const from = agents.find((agent) => agent.id === message.fromId);
     const to = agents.find((agent) => agent.id === message.toId);
     if(from === undefined || to === undefined) return null;
+    const isObjection = message.kind === 'objection';
 
     return (
-        <li className={`flex flex-col gap-1 px-4 py-3.5 ${isFresh ? 'animate-enter' : ''}`}>
-            <div className='flex items-baseline gap-1.5 text-[12.5px]'>
-                <span className='font-medium text-foreground'>{from.name}</span>
-                <span className={message.kind === 'objection' ? 'text-stop' : 'text-faint'}>{MESSAGE_VERB[message.kind]}</span>
-                <span className='font-medium text-foreground/80'>{to.name}</span>
-                <span className='ms-auto shrink-0 text-[12px] text-faint tabular-nums'>{clock(message.at)}</span>
-            </div>
-            <p className='text-[13px] leading-[1.55] text-foreground/85'>{message.body}</p>
+        <li className={`rounded-2xl px-3.5 py-3 transition-colors ${isObjection ? 'bg-stop/[0.06] ring-1 ring-inset ring-stop/15' : 'bg-foreground/[0.03] hover:bg-foreground/[0.05]'} ${isFresh ? 'animate-enter' : ''}`}>
+            {isContinued ? null : (
+                <div className='mb-1.5 flex items-baseline gap-1.5 text-[12.5px]'>
+                    <span className='font-semibold text-foreground'>{from.name}</span>
+                    <span className={isObjection ? 'text-stop' : 'text-faint'}>{MESSAGE_VERB[message.kind]}</span>
+                    <span className='min-w-0 truncate font-medium text-foreground/70'>{to.name}</span>
+                    <time dateTime={message.at} className='ms-auto shrink-0 text-[11.5px] text-faint tabular-nums'>{clock(message.at)}</time>
+                </div>
+            )}
+            <p className='text-[13px] leading-[1.6] text-foreground/85'>{richOf(message.body)}</p>
         </li>
     );
 };

@@ -7,6 +7,7 @@ interface StageTrackProps{
     stages: Stage[];
     tone: StatusTone;
     isCompact?: boolean;
+    isLabelFirst?: boolean;
 }
 
 const ACTIVE_BAR: Record<StatusTone, string> = {
@@ -31,13 +32,13 @@ const barOf = (stage: Stage, tone: StatusTone): string => {
     return stage.state === 'active' ? ACTIVE_BAR[tone] : 'bg-pressed';
 };
 
-const StageTrack = ({ kind, stages, tone, isCompact = false }: StageTrackProps) => {
+const StageTrack = ({ kind, stages, tone, isCompact = false, isLabelFirst = false }: StageTrackProps) => {
     const position = stages.findIndex((stage) => stage.state === 'active');
     const active = stages[position];
     const label = active === undefined ? 'Complete' : stageLabel(kind, active.id);
 
     return (
-        <span className='flex items-center gap-2.5'>
+        <span className={`flex items-center gap-2.5 ${isLabelFirst ? 'lg:flex-row-reverse' : ''}`}>
             <ol className='flex items-center gap-[3px]' aria-label='Stages'>
                 {stages.map((stage) => (
                     <li key={stage.id} title={stageLabel(kind, stage.id)} aria-current={stage.state === 'active' ? 'step' : undefined} className={`h-1 rounded-full ${isCompact ? 'w-3' : 'w-7'} ${barOf(stage, tone)}`}>
