@@ -3,6 +3,7 @@ import { hashOf } from '@/modules/clusters/services/secrets';
 import { sampleId } from '@/modules/sample/services/sample-id';
 import { SampleSeed } from '@/modules/sample/services/seed';
 import Workspace from '@/modules/workspaces/models/Workspace';
+import { editorUrlOf } from '@/modules/workspaces/services/editor-grant';
 import { MachineFacts } from '@science/contracts/clusters/domain';
 import { InstalledTool } from '@science/contracts/workspaces/domain';
 import { join } from 'node:path';
@@ -74,13 +75,12 @@ const localCredential = (): string | null => {
     return credential === '' ? null : hashOf(credential);
 };
 
-const editorUrl = (): string => `http://localhost:${process.env.WORKSPACE_PORT ?? '8443'}/?folder=/workspace`;
-
 export const seedMachines: SampleSeed = async (labId) => {
     for(const { key, joinedDaysAgo, seenMinutesAgo, ...facts } of CLUSTERS){
         await Cluster.create({ ...facts, id: sampleId(labId, `cluster:${key}`), labId, load: 0, isConnected: false, connectedAt: ago(joinedDaysAgo * DAY_MINUTES), lastSeenAt: ago(seenMinutesAgo), credentialHash: key === LOCAL ? localCredential() : null }).save();
     }
     for(const { key, pipeline, cluster, ...workspace } of WORKSPACES){
-        await Workspace.create({ ...workspace, id: sampleId(labId, `workspace:${key}`), labId, pipelineId: sampleId(labId, `pipeline:${pipeline}`), clusterId: sampleId(labId, `cluster:${cluster}`), editorUrl: editorUrl() }).save();
+        const id = sampleId(labId, `workspace:${key}`);
+        await Workspace.create({ ...workspace, id, labId, pipelineId: sampleId(labId, `pipeline:${pipeline}`), clusterId: sampleId(labId, `cluster:${cluster}`), editorUrl: editorUrlOf(id) }).save();
     }
 };

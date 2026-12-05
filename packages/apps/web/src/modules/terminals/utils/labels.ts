@@ -36,3 +36,5 @@ export const stateLabel = (terminal: Terminal): string => {
 export const isOpen = (terminal: Terminal): boolean => terminal.state === 'running' || terminal.state === 'idle';
 
 export const byActivity = (left: Terminal, right: Terminal): number => ORDER[left.state] - ORDER[right.state] || Date.parse(right.startedAt) - Date.parse(left.startedAt);
+
+export const byStart = (left: Terminal, right: Terminal): number => Date.parse(left.startedAt) - Date.parse(right.startedAt);

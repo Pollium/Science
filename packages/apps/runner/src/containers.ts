@@ -18,23 +18,23 @@ export class Containers{
     }
 
     async start(spec: WorkspaceSpec, directory: string): Promise<WorkspaceContainer>{
-        const name = this.#nameOf(spec);
+        const name = this.nameOf(spec.workspaceId);
         const presence = await this.#presenceOf(name);
         if(presence === 'running') return { name, state: 'running' };
         if(presence === 'stopped') await this.#run(['start', name]);
-        else await this.#run(['run', '-d', '--name', name, '--label', `${LABEL}=${spec.workspaceId}`, '--cpus', String(spec.cpuLimit), '--memory', `${spec.memoryGb}g`, '-v', `${directory}:/workspace`, spec.image]);
+        else await this.#run(['run', '-d', '--init', '--name', name, '--label', `${LABEL}=${spec.workspaceId}`, '--cpus', String(spec.cpuLimit), '--memory', `${spec.memoryGb}g`, '-v', `${directory}:/workspace`, spec.image]);
 
         return { name, state: 'running' };
     }
 
     async stop(target: WorkspaceTarget): Promise<WorkspaceContainer>{
-        const name = this.#nameOf(target);
+        const name = this.nameOf(target.workspaceId);
         if(await this.#presenceOf(name) === 'running') await this.#run(['stop', name]);
 
         return { name, state: 'stopped' };
     }
 
-    #nameOf({ workspaceId }: WorkspaceTarget): string{
+    nameOf(workspaceId: string): string{
         return `${this.#prefix}${workspaceId}`;
     }
 
