@@ -16,6 +16,7 @@ import { pipelineModel } from '@/modules/pipelines/services/owned';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 import { templateFor, templatesOf } from '@/modules/templates/services/lab-templates';
 import Workspace from '@/modules/workspaces/models/Workspace';
+import { editorUrlOf } from '@/modules/workspaces/services/editor-grant';
 import { RuntimeError } from '@pollium/readable-contracts/errors';
 import { RESEARCHER } from '@science/contracts/agents/domain';
 import { PaperTemplate } from '@science/contracts/templates/domain';
@@ -34,8 +35,6 @@ const pipelines = new PipelineService();
 const shareOf = (amount: number): number => Math.max(1, Math.floor(amount * MACHINE_SHARE));
 
 const latexOf = (text: string): string => text.replace(LATEX_SPECIAL, (special) => LATEX_ESCAPES[special] ?? `\\${special}`);
-
-const editorUrlOf = (workspaceId: string): string => `/workspaces/${workspaceId}/`;
 
 const workspaceOf = async (pipeline: PipelineModel): Promise<Workspace> => {
     const known = await Workspace.findOneBy({ pipelineId: pipeline.id });

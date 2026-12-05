@@ -53,8 +53,10 @@ describe('the fleet starts a pipeline', () => {
         const agents = await new AgentService().listOf(ada.labId, pipeline.id);
         const tasks = await new TaskService().listOf(ada.labId, pipeline.id);
         const orchestrator = agents.find((agent) => agent.role === 'orchestrator');
+        const workspace = await Workspace.findOneByOrFail({ pipelineId: pipeline.id });
 
-        expect(read.workspaceId).toBe((await Workspace.findOneByOrFail({ pipelineId: pipeline.id })).id);
+        expect(read.workspaceId).toBe(workspace.id);
+        expect(workspace.editorUrl).toBe(`/api/workspaces/${workspace.id}/editor/?folder=/workspace`);
         expect(files.get('paper/main.tex')).toContain('\\title{Stacking faults \\& melting}');
         expect([...files.keys()]).toEqual(expect.arrayContaining(['paper/latexmkrc', 'paper/sections/introduction.tex', 'paper/references.bib', 'craft/prose_lint.py', 'craft/figkit.py', 'craft/science.mplstyle']));
         expect(read.lanes).toEqual(['', 'Literature', 'Question']);
