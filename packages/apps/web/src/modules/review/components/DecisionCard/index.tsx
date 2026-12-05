@@ -63,7 +63,7 @@ const DecisionCard = ({ item, agentName, isFolded, onFold }: DecisionCardProps) 
 
     if(isFolded || !isOpen){
         return (
-            <button type='button' onClick={() => onFold(false)} disabled={!isOpen} className='flex h-8 items-center gap-2 rounded-full bg-raised/80 ps-3 pe-2.5 text-[12.5px] shadow-[0_0_0_1px_var(--line),0_10px_24px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl transition-colors hover:bg-band disabled:cursor-default'>
+            <button type='button' onClick={() => onFold(false)} disabled={!isOpen} className='flex h-8 items-center gap-2 glass rounded-full ps-3 pe-2.5 text-[12.5px] shadow-[0_0_0_1px_var(--line),0_10px_24px_-12px_rgba(0,0,0,0.3)] transition-colors hover:bg-raised disabled:cursor-default'>
                 <span className={`size-1.5 rounded-full ${isOpen ? 'bg-wait' : 'bg-faint'}`} aria-hidden='true' />
                 <span className='font-medium text-foreground'>{isOpen ? decision.approve : REVIEW_STATE_LABEL[state]}</span>
                 {isOpen ? <ChevronDown className='size-3.5 text-muted' aria-hidden='true' /> : null}
@@ -72,7 +72,7 @@ const DecisionCard = ({ item, agentName, isFolded, onFold }: DecisionCardProps) 
     }
 
     return (
-        <section aria-label={`${agentName} waits for your decision`} className='flex max-h-full w-[22rem] flex-col overflow-hidden rounded-2xl bg-raised/80 shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150'>
+        <section aria-label={`${agentName} waits for your decision`} className='flex max-h-full w-[22rem] flex-col overflow-hidden glass rounded-2xl shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
             <header className='flex shrink-0 items-start gap-2 px-4 pt-4 pb-1'>
                 <div className='flex min-w-0 flex-1 flex-col gap-1'>
                     <span className='text-[12px] font-medium text-wait'>{agentName} waits for you</span>

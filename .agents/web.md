@@ -47,8 +47,10 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   task after the plan, and the researcher can add one for an agent or leave it to the orchestrator.
   Above it float the decision an agent waits for (`review/components/DecisionCard`, the same claims
   and buttons as the review, folding to a pill) or the agent the researcher selected. Each is tied to
-  its node by a thin line that runs behind the other nodes, and each sits on a blurred, translucent
-  background, so covering the list is fine.
+  its node by a thin line that runs behind the other nodes, and each sits on glass, so covering the
+  list is fine. The `glass` class is Pollium's glass surface, the raised colour at 68% under a 16px
+  blur with a little saturation, and every floating container uses it, from these cards and the
+  Messages panel to dialogs, the command picker and the graph's controls.
   Messages floats alone on the right. Review decisions live in `review/utils/store`, so deciding on the
   graph or in Review is the same act, and the agent's node stops waiting once it is decided. Besides
   approving, sending back and rejecting, the researcher can let the agent decide on its own

@@ -230,14 +230,16 @@ body {
     border: 1px solid var(--line);
     border-radius: 8px;
     overflow: hidden;
-    background: var(--raised);
+    background-color: var(--glass);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    backdrop-filter: var(--glass-backdrop);
 }
 
 .react-flow__controls-button {
     width: 28px;
     height: 28px;
     border: 0;
-    background: var(--raised);
+    background: transparent;
     color: var(--muted);
 }
 
@@ -499,5 +501,23 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .reveal {
         transition: none;
+    }
+}
+
+:root {
+    --glass: color-mix(in oklab, var(--raised) 68%, transparent);
+    --glass-backdrop: blur(16px) saturate(1.2);
+}
+
+.glass {
+    background-color: var(--glass);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    backdrop-filter: var(--glass-backdrop);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    :root {
+        --glass: var(--raised);
+        --glass-backdrop: none;
     }
 }

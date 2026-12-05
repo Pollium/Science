@@ -43,7 +43,7 @@ const Dialog = ({ isOpen, onClose, label, width = 'max-w-[38rem]', placement = '
                 aria-modal='true'
                 aria-label={label}
                 onMouseDown={(event) => event.stopPropagation()}
-                className={`${PANEL[placement]} flex w-full flex-col overflow-hidden rounded-xl border border-line bg-raised/80 shadow-[0_24px_70px_rgba(0,0,0,0.28)] backdrop-blur-2xl backdrop-saturate-150 ${width}`}
+                className={`${PANEL[placement]} flex w-full flex-col overflow-hidden rounded-xl border border-line glass shadow-[0_24px_70px_rgba(0,0,0,0.28)] ${width}`}
             >
                 {children}
             </div>

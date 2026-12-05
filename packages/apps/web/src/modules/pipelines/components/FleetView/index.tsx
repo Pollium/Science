@@ -37,7 +37,7 @@ const TASK_EVERY_MS = 9_000;
 const SIDE_ROOM = 392;
 const WIDE = '(min-width: 64rem)';
 const ROOMY = '(min-width: 112rem)';
-const CARD = 'rounded-2xl bg-raised/80 shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150';
+const CARD = 'glass rounded-2xl shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]';
 
 const TALLY: Tally[] = [
     { label: 'working', tone: 'live', statuses: ['working'] },
@@ -110,7 +110,7 @@ const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshC
     return (
         <div className='relative h-[36rem] shrink-0 bg-[radial-gradient(120%_90%_at_50%_0%,var(--panel)_0%,var(--band)_75%)] lg:h-auto lg:min-h-0 lg:flex-1'>
             <AgentGraph agents={shown} lanes={lanes} messages={messages} selectedId={selectedId} aside={aside} isAsideRoomy={aside !== null && !isTasksFolded} docks={topDock()} rightRoom={isTalkOpen ? SIDE_ROOM : 0} onSelect={setSelectedId} />
-            <p className='pointer-events-none absolute left-1/2 top-4 hidden -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-raised/85 px-3.5 py-1.5 text-[12px] shadow-[0_0_0_1px_var(--line)] backdrop-blur md:flex'>
+            <p className='pointer-events-none absolute left-1/2 top-4 hidden -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full glass px-3.5 py-1.5 text-[12px] shadow-[0_0_0_1px_var(--line)] md:flex'>
                 {TALLY.map((entry) => {
                     const total = shown.filter((agent) => entry.statuses.includes(agent.status)).length;
 
@@ -135,7 +135,7 @@ const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshC
                     </div>
                 </section>
             ) : (
-                <button type='button' onClick={() => setTalkOpen(true)} className={`absolute right-4 top-4 flex h-8 items-center gap-2 rounded-full ps-3 pe-2.5 text-[12.5px] transition-colors hover:bg-band ${CARD}`}>
+                <button type='button' onClick={() => setTalkOpen(true)} className={`absolute right-4 top-4 flex h-8 items-center gap-2 rounded-full ps-3 pe-2.5 text-[12.5px] transition-colors hover:bg-raised ${CARD}`}>
                     <span className='font-medium text-foreground'>Messages</span>
                     <span className='text-muted tabular-nums'>{messages.length}</span>
                     {isLive ? <span className='size-1.5 rounded-full bg-live animate-pulse-dot' aria-hidden='true' /> : null}

@@ -18,7 +18,7 @@ const CommandPicker = ({ id, label, commands, highlighted, onHighlight, onSelect
         id={id}
         role='listbox'
         aria-label={label}
-        className='absolute bottom-full left-0 z-30 mb-2 flex max-h-72 w-80 max-w-full flex-col gap-0.5 rounded-xl border border-line bg-raised/95 p-1.5 shadow-[0_18px_44px_-18px_rgba(0,0,0,0.35)] backdrop-blur-xl'
+        className='absolute bottom-full left-0 z-30 mb-2 flex max-h-72 w-80 max-w-full flex-col gap-0.5 rounded-xl border border-line glass p-1.5 shadow-[0_18px_44px_-18px_rgba(0,0,0,0.35)]'
     >
         {commands.map((command, index) => {
             const Icon = command.icon;
