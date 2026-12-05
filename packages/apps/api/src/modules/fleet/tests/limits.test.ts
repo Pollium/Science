@@ -94,6 +94,20 @@ describe('limits', () => {
         expect((await new ReviewService().listOf(ada.labId, pipeline.id)).map((entry) => entry.state)).toEqual(['waiting', 'rejected']);
     });
 
+    it('leaves no agent shown as working while the run waits at its limit', async () => {
+        const surveyor = { calls: [{ name: 'create_agent', args: { role: 'surveyor', name: 'Surveyor', lane: 'Literature', brief: 'Map the area.', start: true } }] };
+        const looking = { calls: [{ name: 'list_files', args: { folder: 'paper' } }] };
+        scriptedGateway({ 'Orchestrator': [surveyor, KEEP_GOING], 'Surveyor': [looking, looking] });
+        const machine = await machineOf(ada.labId);
+        runner = await connectRunner(url, workspaceFiles().answers);
+        const drain = jobsRunner();
+        const pipeline = await startPipeline(ada.labId, machine, { limits: TOKEN_LIMIT });
+
+        expect(await drain()).toEqual([]);
+        expect((await FleetRun.findOneByOrFail({ pipelineId: pipeline.id })).state).toBe('halted');
+        expect((await new AgentService().listOf(ada.labId, pipeline.id)).map(({ name, status }) => ({ name, status }))).toEqual([{ name: 'Orchestrator', status: 'waiting' }, { name: 'Surveyor', status: 'idle' }]);
+    });
+
     it('sets no cap when the pipeline is unlimited', async () => {
         const { asked, pipeline } = await begin(UNLIMITED);
 

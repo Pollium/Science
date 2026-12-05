@@ -94,6 +94,12 @@ const release = async (loop: AgentLoop, state: LoopState) => {
     if(state !== 'ready' && await hasUnread(loop.agentId)) await wake(loop.agentId);
 };
 
+const hold = async (loop: AgentLoop) => {
+    await release(loop, 'ready');
+    const agent = await AgentModel.findOneByOrFail({ id: loop.agentId });
+    if(agent.status === 'working') await agents.setStatus(agent.id, { status: 'idle', task: agent.task });
+};
+
 const settle = async ({ run, loop, notes }: Step, outcome: Outcome) => {
     const state = await stateAfter(loop.agentId, outcome);
     await AgentLoop.update({ id: loop.id }, { state, claimedBy: null, history: outcome.history, summary: outcome.summary, steps: loop.steps + 1, failures: 0 });
@@ -124,11 +130,11 @@ const stepClaimed = async (loop: AgentLoop) => {
     const run = await FleetRun.findOneBy({ pipelineId: loop.pipelineId });
     if(run === null || run.state === 'finished') return release(loop, 'done');
     const pipeline = await pipelineModel(loop.pipelineId);
-    if(run.state !== 'running' || pipeline.status === 'paused') return release(loop, 'ready');
+    if(run.state !== 'running' || pipeline.status === 'paused') return hold(loop);
     const reached = reachedOf(pipeline);
     if(reached.length > 0){
         await halt(run, pipeline, reached);
-        return release(loop, 'ready');
+        return hold(loop);
     }
     const notes = await unreadOf(loop.agentId);
     const history: LoopMessage[] = notes.length === 0 ? loop.history : [...loop.history, { role: 'user', content: notes.map((note) => note.text).join('\n\n') }];
