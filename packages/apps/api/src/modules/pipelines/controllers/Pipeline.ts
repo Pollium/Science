@@ -1,6 +1,7 @@
 import { CurrentLab } from '@/modules/labs/services/current-lab';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 import { AuthenticatedController } from '@pollium/readable/auth/guards';
+import { CurrentUser } from '@pollium/readable/auth/params';
 import { Route, Status } from '@pollium/readable/http/Controller';
 import { Body, IdParam } from '@pollium/readable/http/params';
 import { CreatePipelineInput } from '@science/contracts/pipelines/domain';
@@ -21,8 +22,8 @@ export default class PipelineController extends AuthenticatedController{
 
     @Route(pipelineRoutes.create)
     @Status(201)
-    create(@CurrentLab() labId: string, @Body() input: CreatePipelineInput){
-        return this.#pipelines.create(labId, input);
+    create(@CurrentLab() labId: string, @CurrentUser() researcherId: string, @Body() input: CreatePipelineInput){
+        return this.#pipelines.create(labId, researcherId, input);
     }
 
     @Route(pipelineRoutes.pause)

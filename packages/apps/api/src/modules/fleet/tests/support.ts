@@ -3,7 +3,7 @@ import { clusterOf, fakeRunner } from '@/modules/clusters/tests/support';
 import Gateway from '@/modules/gateways/models/Gateway';
 import { CHAT_ENDPOINT, SEARCH_ENDPOINT } from '@/modules/gateways/services/gateways';
 import PipelineService from '@/modules/pipelines/services/pipelines';
-import { NEW_PIPELINE } from '@/modules/pipelines/tests/fixtures';
+import { NEW_PIPELINE, memberOf } from '@/modules/pipelines/tests/fixtures';
 import { eventBus } from '@pollium/readable/events/EventBus';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import BaseQueue from '@pollium/readable/queues/BaseQueue';
@@ -136,7 +136,7 @@ export const machineOf = async (labId: string): Promise<Machine> => {
 };
 
 export const startPipeline = async (labId: string, { cluster, gateway }: Machine, change: Partial<CreatePipelineInput>): Promise<Pipeline> => {
-    const pipeline = await new PipelineService().create(labId, { ...NEW_PIPELINE, kind: 'frontier', clusterId: cluster.id, gatewayId: gateway.id, ...change });
+    const pipeline = await new PipelineService().create(labId, await memberOf(labId), { ...NEW_PIPELINE, kind: 'frontier', clusterId: cluster.id, gatewayId: gateway.id, ...change });
     await eventBus.settled();
 
     return pipeline;

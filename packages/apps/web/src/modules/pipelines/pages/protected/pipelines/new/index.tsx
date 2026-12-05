@@ -116,7 +116,8 @@ const NewPipelinePage = () => {
     const clusters = useQuery(clusterRoutes.list).data ?? [];
     const gateways = useQuery(gatewayRoutes.list).data ?? [];
     const create = useMutation(pipelineRoutes.create);
-    const files = chat?.turns.flatMap((turn) => turn.files) ?? [];
+    const messages = chat?.turns.filter((turn) => turn.state === 'done') ?? [];
+    const files = messages.flatMap((turn) => turn.files);
     const sources = chat === undefined ? [] : sourcesOf(chat);
     const gateway = gateways.find((entry) => entry.isDefault) ?? gateways[0];
     const online = clusters.filter((entry) => entry.status !== 'offline');
@@ -144,7 +145,8 @@ const NewPipelinePage = () => {
                 gatewayId: gateway.id,
                 limits: { tokens: isTokenCapped ? Number(thousandsOfTokens) * THOUSAND : null, spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
                 checks: { question: !isRevision && asksQuestion, everyFigure: asksFigures, draft: asksDraft },
-                projectId: isRevision && project.sending.state === 'ready' ? project.sending.project.id : null
+                projectId: isRevision && project.sending.state === 'ready' ? project.sending.project.id : null,
+                chatId: chat?.id ?? null
             } });
             void navigate(`/pipelines/${created.id}`);
         }catch(cause: unknown){
@@ -234,7 +236,7 @@ const NewPipelinePage = () => {
                                     <div className='flex flex-col gap-1.5 rounded-2xl bg-foreground/[0.04] p-4'>
                                         <span className='text-[12.5px] text-muted'>Starts from your conversation</span>
                                         <Link to={`/chats/${chat.id}`} className='w-fit text-[15px] font-semibold leading-snug text-foreground hover:underline'>{chat.title}</Link>
-                                        <p className='text-[13px] leading-[1.5] text-muted'>The lead reads all {chat.turns.length} messages{sources.length === 0 ? '' : ` and the ${sources.length} sources it found`} before the fleet starts.{files.length === 0 ? '' : ` The ${files.length === 1 ? 'file you attached goes' : `${files.length} files you attached go`} into the workspace.`}</p>
+                                        <p className='text-[13px] leading-[1.5] text-muted'>The orchestrator reads all {messages.length} messages{sources.length === 0 ? '' : ` and the ${sources.length} sources the lead found`} when the fleet starts.{files.length === 0 ? '' : ` It also reads the text of the ${files.length === 1 ? 'file you attached' : `${files.length} files you attached`}, shortened if long.`}</p>
                                     </div>
                                 )}
                                 <label htmlFor='area' className='sr-only'>The area and what you care about in it</label>

@@ -1,3 +1,4 @@
+import { conversationOf } from '@/modules/fleet/services/conversation';
 import Paper from '@/modules/literature/models/Paper';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { ImportedProject, PipelineKind } from '@science/contracts/pipelines/domain';
@@ -31,6 +32,7 @@ export const briefOf = async (pipeline: PipelineModel, paper: string): Promise<s
         pipeline.question === '' ? '' : `Their question, as they wrote it, is "${pipeline.question}".`,
         seeds.length === 0 ? 'They gave no seed papers.' : `They gave ${seeds.length} seed papers, which are recorded in the literature and still have to be read and resolved: ${seeds.join(', ')}.`,
         paper,
+        pipeline.chatId === null ? '' : await conversationOf(pipeline.chatId),
         'Write the plan as tasks, create the agents that take them, and hand out the first ones.'
     ];
 

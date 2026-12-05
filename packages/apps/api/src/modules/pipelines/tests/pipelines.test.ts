@@ -1,3 +1,6 @@
+import { aChat } from '@/modules/chats/tests/fixtures';
+import Member from '@/modules/labs/models/Member';
+import Researcher from '@/modules/labs/models/Researcher';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { RoomFrame } from '@/modules/pipelines/services/live';
 import PipelineService from '@/modules/pipelines/services/pipelines';
@@ -87,6 +90,23 @@ describe('pipelines', () => {
 
         expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, clusterId: (await aCluster(grace.labId)).id } }), 400, 'Pipeline::UnknownCluster');
         expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, gatewayId: theirs.gatewayId } }), 400, 'Pipeline::UnknownGateway');
+    });
+
+    it('keeps the chat it starts from, and refuses a chat of anyone else, in the lab or outside it', async () => {
+        const body = await newPipelineFor(ada.labId);
+        const colleague = await Researcher.create({ email: 'lin@lab.test', name: 'Lin' }).save();
+        await Member.create({ labId: ada.labId, researcherId: colleague.id, role: 'researcher' }).save();
+        const mine = await aChat(ada, []);
+        const colleagues = await aChat({ labId: ada.labId, researcherId: colleague.id }, []);
+        const theirs = await aChat(grace, []);
+
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, chatId: colleagues.id } }), 404, 'Chat::NotFound');
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, chatId: theirs.id } }), 404, 'Chat::NotFound');
+        expect(await PipelineModel.countBy({ labId: ada.labId })).toBe(0);
+        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, chatId: mine.id } });
+
+        expect(res.status).toBe(201);
+        expect((await PipelineModel.findOneByOrFail({ id: res.data().id })).chatId).toBe(mine.id);
     });
 
     it('reads a pipeline of the caller\'s lab only', async () => {

@@ -21,3 +21,5 @@ export const draftOf = (text: string): PipelineDraft | null => {
 
     return object === '' ? null : parsed(parseDraft, object);
 };
+
+export const proseOf = (text: string): string => text.replace(BLOCK, '').trim();

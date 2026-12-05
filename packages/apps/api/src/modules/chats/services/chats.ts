@@ -3,9 +3,10 @@ import Chat from '@/modules/chats/models/Chat';
 import ChatTurn from '@/modules/chats/models/ChatTurn';
 import LeadQueue from '@/modules/chats/queues/LeadQueue';
 import { titleOf } from '@/modules/chats/services/drafts';
+import { ownedChat } from '@/modules/chats/services/owned';
 import { isAnswering, turnsOf } from '@/modules/chats/services/turns';
 import { chatOf, summaryOf } from '@/modules/chats/services/views';
-import { advisoryLock, findOrThrow } from '@pollium/readable/database/queries';
+import { advisoryLock } from '@pollium/readable/database/queries';
 import { Chat as ChatView, ChatModelInput, ChatSummary, RenameChatInput, StartChatInput, TurnInput } from '@science/contracts/chats/domain';
 import { ChatErrors } from '@science/contracts/chats/errors';
 
@@ -51,7 +52,7 @@ export default class ChatService{
     }
 
     async read(owner: ChatOwner, id: string): Promise<ChatView>{
-        return this.#viewOf(await this.owned(owner, id));
+        return this.#viewOf(await ownedChat(owner, id));
     }
 
     async start(owner: ChatOwner, input: StartChatInput): Promise<ChatView>{
@@ -64,14 +65,14 @@ export default class ChatService{
 
     async send(owner: ChatOwner, id: string, input: TurnInput): Promise<ChatView>{
         checkTurn(input);
-        const chat = await this.owned(owner, id);
+        const chat = await ownedChat(owner, id);
         await this.#answer(chat.id, input);
 
         return this.#viewOf(chat);
     }
 
     async retry(owner: ChatOwner, id: string): Promise<ChatView>{
-        const chat = await this.owned(owner, id);
+        const chat = await ownedChat(owner, id);
         await this.#answer(chat.id, null);
 
         return this.#viewOf(chat);
@@ -80,25 +81,21 @@ export default class ChatService{
     async rename(owner: ChatOwner, id: string, input: RenameChatInput): Promise<ChatSummary>{
         const title = input.title.trim();
         if(title === '' || title.length > MAX_TITLE_CHARS) throw ChatErrors.InvalidTitle();
-        const chat = await this.owned(owner, id);
+        const chat = await ownedChat(owner, id);
         chat.title = title;
 
         return summaryOf(await chat.save());
     }
 
     async chooseModel(owner: ChatOwner, id: string, input: ChatModelInput): Promise<ChatView>{
-        const chat = await this.owned(owner, id);
+        const chat = await ownedChat(owner, id);
         chat.model = input.model;
 
         return this.#viewOf(await chat.save());
     }
 
     async remove(owner: ChatOwner, id: string){
-        await (await this.owned(owner, id)).remove();
-    }
-
-    owned(owner: ChatOwner, id: string): Promise<Chat>{
-        return findOrThrow(Chat, { id, labId: owner.labId, researcherId: owner.researcherId }, ChatErrors.NotFound);
+        await (await ownedChat(owner, id)).remove();
     }
 
     async #viewOf(chat: Chat): Promise<ChatView>{

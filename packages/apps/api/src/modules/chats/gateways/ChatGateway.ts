@@ -1,4 +1,5 @@
 import ChatService from '@/modules/chats/services/chats';
+import { ownedChat } from '@/modules/chats/services/owned';
 import { CurrentLab } from '@/modules/labs/services/current-lab';
 import { SocketAuthenticatedRoute } from '@pollium/readable/auth/guards';
 import { CurrentUser } from '@pollium/readable/auth/params';
@@ -26,7 +27,7 @@ export default class ChatGateway extends BaseGateway{
         const owner = { labId, researcherId };
         const chatId = parseId(message.chatId);
         const chat = await this.#chats.read(owner, chatId);
-        this.connections.join(connection, roomOf(chatId), () => this.#chats.owned(owner, chatId));
+        this.connections.join(connection, roomOf(chatId), () => ownedChat(owner, chatId));
         connection.send('chat.saved', chat);
     }
 
