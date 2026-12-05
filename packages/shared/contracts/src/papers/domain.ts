@@ -12,6 +12,7 @@ export interface DraftFigure{
     id: string;
     label: string;
     caption: string;
+    path: string;
 }
 
 export interface PaperDraft{

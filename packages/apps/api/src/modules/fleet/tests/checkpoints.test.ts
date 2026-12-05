@@ -22,7 +22,7 @@ const NOVELTY_WORK = [
         { name: 'add_paper', args: { identifier: CLOSEST, title: 'Neighbour-averaged order parameters', authors: 'Lechner, Dellago', venue: 'J. Chem. Phys.', year: 2008, relation: 'closest', note: 'Recovers structure by averaging, which the question rules out.' } },
         { name: 'add_question', args: { text: 'Do classifiers keep the hcp layers of a fault distinguishable near melting?', verdict: 'open', evidence: 'No study scores a fault above 0.8 Tm.', sources: ['arXiv', 'Crossref'], coverage: 0.9, closest: [CLOSEST], unreadable: 1 } }
     ] },
-    { calls: [{ name: 'ask_researcher', args: { kind: 'question', title: TITLE, summary: 'One of three candidates is open.', claims: [{ text: 'No study scores a fault near melting.', evidence: 'Three papers recorded', strength: 'strong' }], question: 1 } }] },
+    { calls: [{ name: 'ask_researcher', args: { kind: 'question', title: TITLE, summary: 'One of three candidates is open.', claims: [{ text: 'No study scores a fault near melting.', evidence: 'Three papers recorded', strength: 'strong' }], question: 1, figure: null } }] },
     { text: 'I will carry on from your decision.' }
 ];
 

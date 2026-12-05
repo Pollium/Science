@@ -12,6 +12,7 @@ interface Ask{
     summary: string;
     state: ReviewState;
     claims: Claim[];
+    figure: string | null;
     minutes: number;
 }
 
@@ -29,6 +30,7 @@ const ASKS: Ask[] = [
             { id: 'k2', text: 'Interstitial transport is the likely path to rhenium clustering.', evidence: 'Inferred from k1, not simulated beyond 0.3 ns', strength: 'moderate' },
             { id: 'k3', text: 'The potential reproduces DFT formation energies of mixed dumbbells within 40 meV.', evidence: 'Table II, 64 configurations held out from training', strength: 'strong' }
         ],
+        figure: null,
         minutes: 38
     },
     {
@@ -43,6 +45,7 @@ const ASKS: Ask[] = [
             { id: 'k4', text: 'No published study separates the twin nucleation stress from the nucleation site in CrMnFeCoNi at 77 K.', evidence: '63 papers read, searches on arXiv, Scopus and Google Scholar', strength: 'strong' },
             { id: 'k5', text: 'The two possible answers predict different grain-size dependence of the twinning onset.', evidence: 'Argument in plan/question.md, section 2', strength: 'moderate' }
         ],
+        figure: null,
         minutes: 14
     },
     {
@@ -56,6 +59,7 @@ const ASKS: Ask[] = [
         claims: [
             { id: 'k6', text: 'Fault-layer accuracy of PTM and a-CNA drops below 65% at 0.8 Tm while bulk accuracy stays above 99%.', evidence: 'analysis/accuracy.parquet, 2,400 snapshots', strength: 'strong' }
         ],
+        figure: 'figures/fig1.pdf',
         minutes: 40
     },
     {
@@ -67,6 +71,7 @@ const ASKS: Ask[] = [
         summary: 'You approved the paper on December 2 and exported the arXiv bundle.',
         state: 'approved',
         claims: [],
+        figure: null,
         minutes: 60 * 24 * 2
     }
 ];
@@ -81,6 +86,7 @@ export const seedReviews = async (labId: string, now: Date): Promise<void> => {
         summary: ask.summary,
         state: ask.state,
         claims: ask.claims,
+        figure: ask.figure,
         note: '',
         requestedAt: agoFrom(now, ask.minutes)
     })));

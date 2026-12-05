@@ -62,7 +62,7 @@ export const halt = async (run: FleetRun, pipeline: PipelineModel, reached: Limi
     const orchestrator = await AgentModel.findOneByOrFail({ pipelineId: pipeline.id, role: 'orchestrator' });
     const nouns = reached.map((name) => WORDS[name].noun).join(' and the ');
     const summary = `The fleet paused before its next step because it reached its ${nouns}. ${reached.map((name) => sentenceOf(pipeline, name, run.firstLimits)).join(' ')} Rejecting keeps it paused with everything it made so far in the workspace.`;
-    await reviews.request(pipeline.id, { agentId: orchestrator.id, kind: 'limit', title: `The fleet reached its ${nouns}`, summary, claims: [] });
+    await reviews.request(pipeline.id, { agentId: orchestrator.id, kind: 'limit', title: `The fleet reached its ${nouns}`, summary, claims: [], figure: null });
 };
 
 export const raised = (pipeline: PipelineModel, first: Limits): Limits => {

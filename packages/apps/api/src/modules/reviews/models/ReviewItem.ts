@@ -25,6 +25,9 @@ export default class ReviewItem extends BaseModel{
     @JsonColumn()
     claims!: Claim[];
 
+    @Column({ type: 'text', nullable: true })
+    figure!: string | null;
+
     @Column({ type: 'text' })
     note!: string;
 

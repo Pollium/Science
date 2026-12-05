@@ -13,7 +13,7 @@ const DRAFT: NewDraft = {
     authors: 'Drafted by the Science fleet for review',
     abstract: 'Structure classifiers are validated on bulk crystals.',
     sections: [{ heading: '1  Introduction', paragraphs: [{ id: 'p1', text: 'Much of what atomistic simulation tells us is read off a snapshot.' }] }],
-    figures: [{ id: 'fig1', label: 'Figure 1', caption: 'Bulk accuracy hides the fault.' }],
+    figures: [{ id: 'fig:accuracy', label: 'Figure 1', caption: 'Bulk accuracy hides the fault.', path: 'figures/fig1.pdf' }],
     words: 2_840,
     pages: 6
 };

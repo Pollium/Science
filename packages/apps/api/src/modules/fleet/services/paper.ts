@@ -16,5 +16,5 @@ export const refreshDraft = async (pipelineId: string, workspace: FleetWorkspace
     const names = sectionNamesOf(main).filter((name) => present.has(sectionPath(name)));
     const sections = new Map(await Promise.all(names.map((name) => readSection(workspace, name))));
 
-    return new DraftService().save(pipelineId, draftOf({ main, sections, pdf }));
+    return new DraftService().save(pipelineId, draftOf({ main, sections, folder: PAPER, files: present, pdf }));
 };

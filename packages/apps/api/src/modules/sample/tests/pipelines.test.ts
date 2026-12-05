@@ -1,18 +1,35 @@
+import { draftOf, sectionNamesOf } from '@/modules/fleet/services/draft';
+import { MAIN, PAPER } from '@/modules/fleet/services/paper';
 import { aLab, Signed } from '@/modules/pipelines/tests/fixtures';
 import { sampleId } from '@/modules/sample/services/sample-id';
+import { seedMachines } from '@/modules/sample/services/seeds/machines';
 import { seedPipelines } from '@/modules/sample/services/seeds/pipelines';
+import Workspace from '@/modules/workspaces/models/Workspace';
 import { request } from '@pollium/readable/testing/request';
 import { agentRoutes } from '@science/contracts/agents/routes';
 import { literatureRoutes } from '@science/contracts/literature/routes';
+import { DraftFigure } from '@science/contracts/papers/domain';
 import { paperRoutes } from '@science/contracts/papers/routes';
 import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { reviewRoutes } from '@science/contracts/reviews/routes';
 import { taskRoutes } from '@science/contracts/tasks/routes';
 import { useApp } from '@tests/app';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
+
+const figuresOnDisk = async (directory: string): Promise<DraftFigure[]> => {
+    const files = new Set((await readdir(directory, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name).slice(directory.length + 1)));
+    const main = await readFile(join(directory, MAIN), 'utf8');
+    const sections = new Map(await Promise.all(sectionNamesOf(main).map(async (name): Promise<[string, string]> => [name, await readFile(join(directory, PAPER, 'sections', `${name}.tex`), 'utf8')])));
+
+    return draftOf({ main, sections, folder: PAPER, files, pdf: null }).figures;
+};
+
+const placeOf = ({ id, path }: DraftFigure) => ({ id, path });
 
 describe('the pipelines sample', () => {
     const ctx = useApp();
@@ -61,6 +78,19 @@ describe('the pipelines sample', () => {
         expect(reviews.filter((review) => review.state === 'waiting').map((review) => review.kind)).toEqual(['question', 'paper', 'figure']);
         expect(reviews.find((review) => review.kind === 'question')?.agentId).toBe(sampleId(ada.labId, 'agent:hea-cryo:lead'));
         expect(comments.map((comment) => comment.decision)).toEqual(['open', 'open', 'open', 'open', 'open']);
-        expect(drafts.map((draft) => draft.figures[0]?.id)).toEqual(['fig1']);
+        expect(drafts.map((draft) => draft.figures.map((figure) => figure.path))).toEqual([['figures/fig1.pdf']]);
+    });
+
+    it('reads the figures of each draft from its workspace\'s LaTeX, and asks about one of them', async () => {
+        await seedMachines(ada.labId);
+        const reviews = (await request(ctx.app, reviewRoutes.list, { as: ada.researcherId })).data();
+
+        for(const key of ['ptm-thermal', 'wre-revision']){
+            const [draft] = (await request(ctx.app, paperRoutes.drafts, of(key))).data();
+            const workspace = await Workspace.findOneByOrFail({ pipelineId: sampleId(ada.labId, `pipeline:${key}`) });
+
+            expect(draft.figures.map(placeOf)).toEqual((await figuresOnDisk(workspace.path)).map(placeOf));
+        }
+        expect(reviews.filter((review) => review.kind === 'figure').map((review) => [review.pipelineId, review.figure])).toEqual([[sampleId(ada.labId, 'pipeline:ptm-thermal'), 'figures/fig1.pdf']]);
     });
 });

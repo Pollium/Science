@@ -1,4 +1,4 @@
-import { COMMENT } from '@/modules/fleet/services/draft';
+import { COMMENT } from '@/modules/fleet/services/tex';
 import { templates } from '@/modules/templates/services/catalogue';
 
 const DOCUMENT_CLASS = /\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/;

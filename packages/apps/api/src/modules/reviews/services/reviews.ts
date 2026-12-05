@@ -18,6 +18,7 @@ export interface NewReview{
     title: string;
     summary: string;
     claims: Claim[];
+    figure: string | null;
 }
 
 export interface ReviewDecided{
@@ -45,6 +46,7 @@ const toReview = (review: ReviewItemModel): ReviewItem => ({
     summary: review.summary,
     state: review.state,
     claims: review.claims,
+    figure: review.figure,
     requestedAt: review.requestedAt.toISOString()
 });
 

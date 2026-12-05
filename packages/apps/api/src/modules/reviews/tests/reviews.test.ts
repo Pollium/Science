@@ -12,6 +12,7 @@ import { reviewRoutes } from '@science/contracts/reviews/routes';
 import { useApp } from '@tests/app';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+const FIGURE = 'figures/fig1.pdf';
 const CLAIMS = [{ id: 'k1', text: 'No study separates nucleation stress from site.', evidence: '63 papers read', strength: 'strong' as const }];
 
 describe('reviews', () => {
@@ -23,7 +24,7 @@ describe('reviews', () => {
     let pipeline: Pipeline;
     let lead: Agent;
 
-    const ask = (kind: ReviewKind, on: Pipeline = pipeline, agent: Agent = lead): Promise<ReviewItem> => reviews.request(on.id, { agentId: agent.id, kind, title: `Approve the ${kind}`, summary: 'Two of three questions are answered.', claims: CLAIMS });
+    const ask = (kind: ReviewKind, on: Pipeline = pipeline, agent: Agent = lead): Promise<ReviewItem> => reviews.request(on.id, { agentId: agent.id, kind, title: `Approve the ${kind}`, summary: 'Two of three questions are answered.', claims: CLAIMS, figure: kind === 'figure' ? FIGURE : null });
 
     beforeEach(async () => {
         ada = await aLab('ada@lab.test');
@@ -62,10 +63,12 @@ describe('reviews', () => {
         expectError(await request(ctx.app, reviewRoutes.list), 401, 'Auth::Unauthorized');
     });
 
-    it('lists the reviews of one pipeline of the caller\'s lab', async () => {
+    it('lists the reviews of one pipeline of the caller\'s lab, each naming the figure it is about', async () => {
         const review = await ask('figure');
+        const listed = (await request(ctx.app, reviewRoutes.ofPipeline, { as: ada.researcherId, params: { id: pipeline.id } })).data();
 
-        expect((await request(ctx.app, reviewRoutes.ofPipeline, { as: ada.researcherId, params: { id: pipeline.id } })).data()).toEqual([review]);
+        expect(listed).toEqual([review]);
+        expect(listed.map((entry) => entry.figure)).toEqual([FIGURE]);
         expectError(await request(ctx.app, reviewRoutes.ofPipeline, { as: grace.researcherId, params: { id: pipeline.id } }), 404, 'Pipeline::NotFound');
         expectError(await request(ctx.app, reviewRoutes.ofPipeline, { params: { id: pipeline.id } }), 401, 'Auth::Unauthorized');
     });

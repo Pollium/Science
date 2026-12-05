@@ -12,7 +12,9 @@ import { useApp } from '@tests/app';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const INSTALL = { title: 'Install LAMMPS', command: 'sudo apt-get install -y lammps', cwd: '.', timeoutMinutes: 30 };
-const SIGN_OFF = { kind: 'paper', title: 'Sign off the paper', summary: 'The draft is whole.', claims: [{ text: 'Fault layers lose accuracy first.', evidence: 'Fig. 1', strength: 'strong' }], question: null };
+const SIGN_OFF = { kind: 'paper', title: 'Sign off the paper', summary: 'The draft is whole.', claims: [{ text: 'Fault layers lose accuracy first.', evidence: 'Fig. 1', strength: 'strong' }], question: null, figure: null };
+const FIGURE_ASK = { kind: 'figure', title: 'Does figure 1 go into the paper?', summary: 'Bulk and fault-layer accuracy at the full arXiv width.', claims: [], question: null };
+const RESULTS = '\\section{Results}\n\n\\begin{figure}[t]\n    \\includegraphics[width=\\textwidth]{accuracy}\n    \\caption{Bulk accuracy hides the fault.}\n    \\label{fig:accuracy}\n\\end{figure}\n';
 const INTRODUCTION = '\\section{Introduction}\n\\label{sec:introduction}\n\nClassifiers have been validated where validation is easiest.\nEach test counts atoms in a crystal without defects.\n';
 
 const created = (role: AgentRole, name: string) => ({ calls: [{ name: 'create_agent', args: { role, name, lane: 'Work', brief: 'Do your part.', start: true } }] });
@@ -107,5 +109,41 @@ describe('tools', () => {
         expect(toolSaidTo(asked, 'Writer')).toBe('The paper built in 1.5 s: 2 pages and 39 words of prose.');
         expect(draft.sections.find((section) => section.heading === 'Introduction')?.paragraphs).toEqual([{ id: 'introduction-1', text: 'Classifiers have been validated where validation is easiest. Each test counts atoms in a crystal without defects.' }]);
         expect(draft.pages).toBe(2);
+    });
+
+    it('asks about the figure named by its label in the paper, and keeps the file the paper includes', async () => {
+        const { pipeline } = await run('figures', 'Figures', [
+            { name: 'write_file', args: { path: 'paper/sections/results.tex', text: RESULTS } },
+            { name: 'write_file', args: { path: 'paper/figures/accuracy.pdf', text: '%PDF-1.5' } },
+            { name: 'compile', args: {} },
+            { name: 'ask_researcher', args: { ...FIGURE_ASK, figure: 'fig:accuracy' } }
+        ]);
+        const [draft] = await new DraftService().listOf(ada.labId, pipeline.id);
+
+        expect(draft.figures).toEqual([{ id: 'fig:accuracy', label: 'Figure 1', caption: 'Bulk accuracy hides the fault.', path: 'paper/figures/accuracy.pdf' }]);
+        expect(await new ReviewService().listOf(ada.labId, pipeline.id)).toEqual([expect.objectContaining({ kind: 'figure', state: 'waiting', figure: 'paper/figures/accuracy.pdf' })]);
+    });
+
+    it('asks about a figure named by its file before the paper includes it', async () => {
+        const { pipeline } = await run('figures', 'Figures', [
+            { name: 'write_file', args: { path: 'figures/fig2.pdf', text: '%PDF-1.5' } },
+            { name: 'ask_researcher', args: { ...FIGURE_ASK, figure: './figures/fig2.pdf' } }
+        ]);
+
+        expect(await new ReviewService().listOf(ada.labId, pipeline.id)).toEqual([expect.objectContaining({ kind: 'figure', figure: 'figures/fig2.pdf' })]);
+    });
+
+    it('asks the agent to name a figure the workspace holds before it opens the review', async () => {
+        const { asked, pipeline } = await run('figures', 'Figures', [
+            { name: 'write_file', args: { path: 'figures/fig2.py', text: 'print(2)' } },
+            { name: 'ask_researcher', args: { ...FIGURE_ASK, figure: 'figures/fig2.py' } },
+            { name: 'ask_researcher', args: { ...FIGURE_ASK, figure: 'figures/fig3.pdf' } },
+            { name: 'ask_researcher', args: { ...FIGURE_ASK, figure: null } }
+        ]);
+        const said = asked.filter((entry) => entry.agent === 'Figures').at(-1)?.messages.filter((message) => message.role === 'tool').slice(-3).map((message) => message.content);
+        const unnamed = 'Name the figure in figure, by its \\label in the paper or by its file in the workspace, a PDF, PNG, JPG or SVG such as figures/fig1.pdf, and ask again.';
+
+        expect(said).toEqual([unnamed, unnamed, unnamed]);
+        expect(await new ReviewService().listOf(ada.labId, pipeline.id)).toEqual([]);
     });
 });
