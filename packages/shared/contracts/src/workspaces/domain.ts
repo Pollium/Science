@@ -1,3 +1,5 @@
+import { ChatFile } from '../chats/domain';
+
 export interface InstalledTool{
     name: string;
     version: string;
@@ -32,4 +34,23 @@ export interface CompileResult{
     isOk: boolean;
     seconds: number;
     errors: CompileError[];
+}
+
+export interface FileQuery{
+    path: string;
+}
+
+export interface FileText{
+    text: string;
+}
+
+export interface RewriteRequest{
+    model: string;
+    path: string;
+    file: string;
+    passage: string;
+    fromLine: number;
+    toLine: number;
+    request: string;
+    attached: ChatFile[];
 }
