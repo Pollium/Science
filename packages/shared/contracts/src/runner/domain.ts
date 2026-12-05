@@ -38,6 +38,15 @@ export interface CompileJob extends WorkspaceTarget{
     image: string;
 }
 
+export interface WorkspaceRemoval extends WorkspaceTarget{
+    image: string;
+}
+
+export interface RemovedWorkspace{
+    name: string;
+    directory: string | null;
+}
+
 export interface FileTarget extends WorkspaceTarget{
     path: string;
 }
@@ -121,6 +130,7 @@ interface Exchange<Input, Output>{
 export interface RunnerCalls{
     'workspace.start': Exchange<WorkspaceSpec, WorkspaceContainer>;
     'workspace.stop': Exchange<WorkspaceTarget, WorkspaceContainer>;
+    'workspace.remove': Exchange<WorkspaceRemoval, RemovedWorkspace>;
     'files.list': Exchange<WorkspaceTarget, WorkspaceFile[]>;
     'files.read': Exchange<FileTarget, FileContent>;
     'files.write': Exchange<FileWrite, WorkspaceFile>;

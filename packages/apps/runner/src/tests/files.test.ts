@@ -1,4 +1,5 @@
 import { WorkspaceFiles } from '@/files';
+import { Ledger } from '@/ledger';
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,11 +9,13 @@ const WORKSPACE_ID = 'machines-files';
 
 describe('workspace files', () => {
     let root = '';
+    let ledger = '';
     let directory = '';
-    let files = new WorkspaceFiles(tmpdir());
+    let files = new WorkspaceFiles(tmpdir(), new Ledger(tmpdir()));
 
     beforeEach(async () => {
         root = await mkdtemp(join(tmpdir(), 'science-machines-'));
+        ledger = await mkdtemp(join(tmpdir(), 'science-ledger-'));
         directory = join(root, 'ptm-thermal');
         await mkdir(join(directory, 'paper/sections'), { recursive: true });
         await mkdir(join(directory, 'paper/build'), { recursive: true });
@@ -23,11 +26,12 @@ describe('workspace files', () => {
         await writeFile(join(directory, 'paper/build/main.pdf'), '%PDF-1.5 paper');
         await writeFile(join(directory, '.git/config'), '[core]');
         await writeFile(join(root, 'secret.txt'), 'outside');
-        files = new WorkspaceFiles(root);
+        files = new WorkspaceFiles(root, new Ledger(ledger));
     });
 
     afterEach(async () => {
         await rm(root, { recursive: true, force: true });
+        await rm(ledger, { recursive: true, force: true });
     });
 
     const target = (path: string) => ({ workspaceId: WORKSPACE_ID, directory, path });

@@ -10,7 +10,7 @@ import { reasonOf } from '@/modules/fleet/services/failures';
 import { deliver } from '@/modules/fleet/services/inbox';
 import { PAPER, refreshDraft } from '@/modules/fleet/services/paper';
 import { PROCESS } from '@/modules/fleet/services/schedule';
-import { FleetWorkspace } from '@/modules/fleet/services/workspace';
+import { FleetWorkspace, workspacePathOf } from '@/modules/fleet/services/workspace';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
 import PipelineService from '@/modules/pipelines/services/pipelines';
@@ -23,7 +23,6 @@ import { ImportedProject } from '@science/contracts/pipelines/domain';
 import { PaperTemplate } from '@science/contracts/templates/domain';
 
 const WORKSPACE_IMAGE = 'science-workspace:dev';
-const WORKSPACES = 'pipelines';
 const CRAFT = 'craft';
 const TITLE_PLACEHOLDER = 'Title of the paper';
 const MACHINE_SHARE = 0.5;
@@ -47,7 +46,7 @@ const workspaceOf = async (pipeline: PipelineModel): Promise<Workspace> => {
         pipelineId: pipeline.id,
         clusterId: cluster.id,
         image: WORKSPACE_IMAGE,
-        path: `${WORKSPACES}/${pipeline.id}`,
+        path: workspacePathOf(pipeline.id),
         cpuLimit: shareOf(cluster.cores),
         memoryGb: shareOf(cluster.memoryGb),
         tools: []

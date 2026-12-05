@@ -2,6 +2,16 @@ import Cluster from '@/modules/clusters/models/Cluster';
 import { MachineFacts } from '@science/contracts/clusters/domain';
 import { In } from 'typeorm';
 
+export interface ClusterEvent{
+    clusterId: string;
+}
+
+declare global{
+    interface EventMap{
+        'cluster.connected': ClusterEvent;
+    }
+}
+
 const clampedLoad = (load: number): number => Math.min(1, Math.max(0, load));
 
 export default class PresenceService{

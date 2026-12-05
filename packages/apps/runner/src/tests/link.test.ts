@@ -7,10 +7,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('answering the api', () => {
     let root = '';
+    let ledger = '';
     let directory = '';
 
     beforeEach(async () => {
         root = await mkdtemp(join(tmpdir(), 'science-machines-'));
+        ledger = await mkdtemp(join(tmpdir(), 'science-ledger-'));
         directory = join(root, 'wre-revision');
         await mkdir(join(directory, 'paper'), { recursive: true });
         await writeFile(join(directory, 'paper/main.tex'), 'Old.');
@@ -18,9 +20,10 @@ describe('answering the api', () => {
 
     afterEach(async () => {
         await rm(root, { recursive: true, force: true });
+        await rm(ledger, { recursive: true, force: true });
     });
 
-    const handlers = () => handlersOf({ root, prefix: 'science-machines-', runtime: null }, streamsOf(null, () => undefined));
+    const handlers = () => handlersOf({ root, ledger, prefix: 'science-machines-', runtime: null }, streamsOf(null, () => undefined));
 
     it('dials the channel on the api\'s own origin', () => {
         expect(channelUrl('https://science.pollium.io/api/')).toBe('wss://science.pollium.io/api/runner/live');

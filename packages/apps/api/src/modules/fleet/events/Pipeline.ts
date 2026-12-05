@@ -1,5 +1,5 @@
-import { removeWorkspace, resumeRun, startRun } from '@/modules/fleet/services/runs';
-import { isFleetEnabled } from '@/modules/fleet/services/enabled';
+import { removeWorkspace } from '@/modules/fleet/services/removals';
+import { resumeRun, startRun } from '@/modules/fleet/services/runs';
 import { PipelineEvent } from '@/modules/pipelines/services/pipelines';
 import { DefineEventGroup, Event } from '@pollium/readable/events/EventBus';
 
@@ -17,7 +17,6 @@ export default class PipelineEvents{
 
     @Event('removed')
     async removed({ pipelineId }: PipelineEvent){
-        if(!isFleetEnabled()) return;
         await removeWorkspace(pipelineId);
     }
 }
