@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "infra": "docker compose -f docker-compose.dev.yml up -d --wait",
-    "dev": "pnpm infra && pnpm --parallel --filter @science/api --filter @science/web dev",
+    "dev": "pnpm infra && pnpm --parallel --filter @science/api --filter @science/web --filter @science/runner dev",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present --workspace-concurrency=1 test",

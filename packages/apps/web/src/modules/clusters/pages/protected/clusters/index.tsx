@@ -1,13 +1,20 @@
 import Bar from '@/shared/components/Bar';
 import ClusterRow from '@/modules/clusters/components/ClusterRow';
 import ConnectDialog from '@/modules/clusters/components/ConnectDialog';
+import Empty from '@/shared/components/Empty';
 import Stat from '@/shared/components/Stat';
-import { clusters } from '@/mock/clusters';
+import { clusterCopy } from '@/modules/clusters/utils/copy';
+import { clusterRoutes } from '@science/contracts/clusters/routes';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { Plus, Server } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 
+const LIVE_MS = 5_000;
+
 const ClustersPage = () => {
     const [params, setParams] = useSearchParams();
+    const list = useQuery(clusterRoutes.list, {}, { pollMs: LIVE_MS });
+    const clusters = list.data ?? [];
     const isConnecting = params.get('connect') === '1';
     const online = clusters.filter((cluster) => cluster.status !== 'offline');
     const gpuCount = online.reduce((sum, cluster) => sum + cluster.gpus.reduce((total, gpu) => total + gpu.count, 0), 0);
@@ -24,7 +31,7 @@ const ClustersPage = () => {
             )}>
                 <Server className='size-4 text-muted' aria-hidden='true' />
                 <h1 className='text-[13px] font-medium'>Clusters</h1>
-                <span className='text-[12.5px] text-faint'>{clusters.length}</span>
+                {list.data === null ? null : <span className='text-[12.5px] text-faint'>{clusters.length}</span>}
             </Bar>
             <div className='min-h-0 flex-1 overflow-y-auto'>
                 <div className='grid grid-cols-2 gap-px border-b border-line bg-line md:grid-cols-4'>
@@ -33,6 +40,7 @@ const ClustersPage = () => {
                     <Stat label='Cores' value={String(cores)} />
                     <Stat label='Workspaces running' value={String(workspaces)} />
                 </div>
+                {list.data === null && list.error !== undefined ? <Empty>{clusterCopy(list.error)}</Empty> : null}
                 <ul>{clusters.map((cluster) => <ClusterRow key={cluster.id} cluster={cluster} />)}</ul>
             </div>
             <ConnectDialog isOpen={isConnecting} onClose={() => setParams({})} />

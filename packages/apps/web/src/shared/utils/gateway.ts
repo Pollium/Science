@@ -108,8 +108,6 @@ export const converse = async (model: string, messages: LoopMessage[], tools: To
     return { text, calls: made };
 };
 
-export const stream = async (model: string, messages: ChatMessage[], maxTokens: number, onText: (text: string) => void): Promise<string> => (await converse(model, messages, [], maxTokens, onText)).text;
-
 export const search = async (query: string): Promise<Grounded[]> => {
     const response = await fetch(`${BASE}/res/v1/llm/context?q=${encodeURIComponent(query)}`);
     if(!response.ok) return [];
