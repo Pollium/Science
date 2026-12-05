@@ -1,4 +1,6 @@
 import AgentService, { NewAgent } from '@/modules/agents/services/agents';
+import Cluster from '@/modules/clusters/models/Cluster';
+import Gateway from '@/modules/gateways/models/Gateway';
 import LiteratureService, { unresolvedSeed } from '@/modules/literature/services/literature';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { toLab } from '@/modules/pipelines/services/live';
@@ -69,6 +71,10 @@ export default class PipelineService{
         const title = input.title.trim();
         if(title === '') throw PipelineErrors.Untitled();
         if(input.kind === 'revision' && input.project === null) throw PipelineErrors.ProjectMissing();
+        const clusterId = parseId(input.clusterId);
+        const gatewayId = parseId(input.gatewayId);
+        if(!await Cluster.existsBy({ id: clusterId, labId })) throw PipelineErrors.UnknownCluster();
+        if(!await Gateway.existsBy({ id: gatewayId, labId })) throw PipelineErrors.UnknownGateway();
         const model = await PipelineModel.create({
             labId,
             kind: input.kind,
@@ -80,8 +86,8 @@ export default class PipelineService{
             stage: FIRST_STAGE,
             lanes: FIRST_LANES,
             templateId: templateIdOf(input),
-            clusterId: parseId(input.clusterId),
-            gatewayId: parseId(input.gatewayId),
+            clusterId,
+            gatewayId,
             workspaceId: null,
             limits: input.limits,
             checks: input.checks,

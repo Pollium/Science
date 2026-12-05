@@ -11,7 +11,9 @@ const pipelineCopy = copyFor(PipelineErrors, {
     Finished: 'This pipeline has finished.',
     Untitled: 'The pipeline needs a title.',
     ProjectMissing: 'Choose the project first.',
-    UnknownTemplate: 'That template is not in the catalogue.'
+    UnknownTemplate: 'That template is not in the catalogue.',
+    UnknownCluster: 'That machine is not connected to this lab.',
+    UnknownGateway: 'That gateway is not set up in this lab.'
 });
 
 const agentCopy = copyFor(AgentErrors, {

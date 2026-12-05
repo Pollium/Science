@@ -1,3 +1,5 @@
+import Cluster from '@/modules/clusters/models/Cluster';
+import Gateway from '@/modules/gateways/models/Gateway';
 import Lab from '@/modules/labs/models/Lab';
 import Member from '@/modules/labs/models/Member';
 import Researcher from '@/modules/labs/models/Researcher';
@@ -31,4 +33,39 @@ export const aLab = async (email: string): Promise<Signed> => {
     return { researcherId: researcher.id, labId: lab.id };
 };
 
-export const aPipeline = (labId: string): Promise<Pipeline> => new PipelineService().create(labId, NEW_PIPELINE);
+export const aCluster = (labId: string): Promise<Cluster> => Cluster.create({
+    labId,
+    name: 'Office workstation',
+    host: 'ws-office',
+    os: 'linux',
+    osVersion: 'Ubuntu 24.04',
+    cores: 24,
+    memoryGb: 64,
+    diskGb: 2_000,
+    gpus: [],
+    runtime: 'Docker 27.3',
+    load: 0,
+    isConnected: false,
+    connectedAt: new Date(),
+    lastSeenAt: new Date(),
+    credentialHash: null
+}).save();
+
+export const aGateway = (labId: string): Promise<Gateway> => Gateway.create({
+    labId,
+    name: 'Pollium Gateway',
+    baseUrl: 'https://gateway.pollium.io',
+    encryptedKey: null,
+    keyHint: '',
+    isDefault: true,
+    endpoints: [],
+    models: ['claude-opus-5-5']
+}).save();
+
+export const newPipelineFor = async (labId: string): Promise<CreatePipelineInput> => ({
+    ...NEW_PIPELINE,
+    clusterId: (await aCluster(labId)).id,
+    gatewayId: (await aGateway(labId)).id
+});
+
+export const aPipeline = async (labId: string): Promise<Pipeline> => new PipelineService().create(labId, await newPipelineFor(labId));

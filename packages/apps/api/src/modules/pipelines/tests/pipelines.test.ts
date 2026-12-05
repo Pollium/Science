@@ -1,6 +1,6 @@
 import { RoomFrame } from '@/modules/pipelines/services/live';
 import PipelineService from '@/modules/pipelines/services/pipelines';
-import { NEW_PIPELINE, Signed, aLab, aPipeline } from '@/modules/pipelines/tests/fixtures';
+import { NEW_PIPELINE, Signed, aCluster, aLab, aPipeline, newPipelineFor } from '@/modules/pipelines/tests/fixtures';
 import { heard } from '@/modules/pipelines/tests/heard';
 import { eventBus } from '@pollium/readable/events/EventBus';
 import { expectError, request } from '@pollium/readable/testing/request';
@@ -32,8 +32,9 @@ describe('pipelines', () => {
     });
 
     it('creates a pipeline that starts its survey with a planned orchestrator and the seeds unread', async () => {
+        const body = await newPipelineFor(ada.labId);
         const created = heard('pipeline.created');
-        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: NEW_PIPELINE });
+        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body });
         expect(res.status).toBe(201);
         const pipeline = res.data();
         const agents = (await request(ctx.app, agentRoutes.list, { as: ada.researcherId, params: { id: pipeline.id } })).data();
@@ -51,16 +52,25 @@ describe('pipelines', () => {
 
     it('keeps a revision on the template of its project', async () => {
         const project = { name: 'wre-manuscript', files: ['main.tex', 'refs.bib'] };
-        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...NEW_PIPELINE, kind: 'revision', project } });
+        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...await newPipelineFor(ada.labId), kind: 'revision', project } });
 
         expect(res.data().templateId).toBeNull();
         expect(res.data().project).toEqual(project);
     });
 
     it('refuses a revision without its project and a paper without a known template', async () => {
-        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...NEW_PIPELINE, kind: 'revision' } }), 400, 'Pipeline::ProjectMissing');
-        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...NEW_PIPELINE, templateId: 'acm' } }), 400, 'Pipeline::UnknownTemplate');
+        const body = await newPipelineFor(ada.labId);
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, kind: 'revision' } }), 400, 'Pipeline::ProjectMissing');
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, templateId: 'acm' } }), 400, 'Pipeline::UnknownTemplate');
         expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...NEW_PIPELINE, clusterId: 'hpc-lab' } }), 400, 'Request::InvalidId');
+    });
+
+    it('refuses a machine or a gateway of another lab', async () => {
+        const body = await newPipelineFor(ada.labId);
+        const theirs = await newPipelineFor(grace.labId);
+
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, clusterId: (await aCluster(grace.labId)).id } }), 400, 'Pipeline::UnknownCluster');
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...body, gatewayId: theirs.gatewayId } }), 400, 'Pipeline::UnknownGateway');
     });
 
     it('reads a pipeline of the caller\'s lab only', async () => {
