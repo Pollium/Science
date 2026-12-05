@@ -81,8 +81,9 @@ describe('the pipelines sample', () => {
         expect(drafts.map((draft) => draft.figures.map((figure) => figure.path))).toEqual([['figures/fig1.pdf']]);
     });
 
-    it('reads the figures of each draft from its workspace\'s LaTeX', async () => {
+    it('reads the figures of each draft from its workspace\'s LaTeX, and asks about one of them', async () => {
         await seedMachines(ada.labId);
+        const reviews = (await request(ctx.app, reviewRoutes.list, { as: ada.researcherId })).data();
 
         for(const key of ['ptm-thermal', 'wre-revision']){
             const [draft] = (await request(ctx.app, paperRoutes.drafts, of(key))).data();
@@ -90,5 +91,6 @@ describe('the pipelines sample', () => {
 
             expect(draft.figures.map(placeOf)).toEqual((await figuresOnDisk(workspace.path)).map(placeOf));
         }
+        expect(reviews.filter((review) => review.kind === 'figure').map((review) => [review.pipelineId, review.figure])).toEqual([[sampleId(ada.labId, 'pipeline:ptm-thermal'), 'figures/fig1.pdf']]);
     });
 });

@@ -7,10 +7,13 @@ import { agentNamed } from '@/modules/fleet/services/tools/tasks';
 import { Tool, ToolContext, ToolResult, said, toolOf } from '@/modules/fleet/services/tools/tool';
 import CandidateQuestionModel from '@/modules/literature/models/CandidateQuestion';
 import LiteratureService from '@/modules/literature/services/literature';
+import PaperDraftModel from '@/modules/papers/models/PaperDraft';
 import CommentService from '@/modules/reviews/services/comments';
 import ReviewService from '@/modules/reviews/services/reviews';
 import { AgentRole, MessageKind, RESEARCHER } from '@science/contracts/agents/domain';
 import { Claim, CommentAuthor } from '@science/contracts/reviews/domain';
+import { extensionOf } from '@science/contracts/workspaces/files';
+import { posix } from 'node:path';
 import typia, { tags } from 'typia';
 
 interface MessageArgs{
@@ -31,6 +34,7 @@ interface AskArgs{
     summary: string;
     claims: AskedClaim[];
     question: (number & tags.Type<'uint32'> & tags.Minimum<1>) | null;
+    figure: string | null;
 }
 
 type Line = number & tags.Type<'uint32'> & tags.Minimum<1>;
@@ -52,6 +56,9 @@ const KIND_WORDS: Record<MessageKind, string> = {
     artifact: 'an artifact',
     note: 'a note'
 };
+
+const SHOWN_FIGURES = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.svg']);
+const FIGURE_UNNAMED = 'Name the figure in figure, by its \\label in the paper or by its file in the workspace, a PDF, PNG, JPG or SVG such as figures/fig1.pdf, and ask again.';
 
 const AUTHORS: Partial<Record<AgentRole, CommentAuthor>> = { editor: 'editor', reviewer: 'reviewer', figures: 'figures', citations: 'citations' };
 
@@ -103,8 +110,8 @@ const chooseQuestion = async (context: ToolContext, number: number | null): Prom
     return question.text;
 };
 
-const asked = async (context: ToolContext, { kind, title, summary, claims }: AskArgs): Promise<ToolResult> => {
-    await reviews.request(context.pipeline.id, { agentId: context.agent.id, kind, title, summary, claims: claimsOf(claims) });
+const asked = async (context: ToolContext, { kind, title, summary, claims }: AskArgs, figure: string | null): Promise<ToolResult> => {
+    await reviews.request(context.pipeline.id, { agentId: context.agent.id, kind, title, summary, claims: claimsOf(claims), figure });
 
     return { content: `You asked the researcher "${title}". Your turn ends here, and you will hear their decision.`, stop: 'wait' };
 };
@@ -112,7 +119,7 @@ const asked = async (context: ToolContext, { kind, title, summary, claims }: Ask
 const askAboutQuestion = async (context: ToolContext, args: AskArgs): Promise<ToolResult> => {
     const chosen = await chooseQuestion(context, args.question);
     if(chosen === null) return said('Name the question by its number, as add_question returned it.');
-    if(context.pipeline.checks.question) return asked(context, args);
+    if(context.pipeline.checks.question) return asked(context, args, null);
     const orchestrator = await orchestratorOf(context.pipeline.id);
     if(orchestrator.id !== context.agent.id) await deliver(orchestrator.id, `${context.agent.name} chose question ${args.question}, "${chosen}". The researcher asked not to be consulted before compute is spent on a question, so the work goes on with it.`);
 
@@ -124,19 +131,36 @@ const askAboutPaper = async (context: ToolContext, args: AskArgs): Promise<ToolR
     const refusal = await gateOf(context);
     if(refusal !== null) return said(refusal);
 
-    return asked(context, args);
+    return asked(context, args, null);
+};
+
+const figureNamed = async ({ pipeline, workspace }: ToolContext, named: string): Promise<string | null> => {
+    const draft = await PaperDraftModel.findOneBy({ pipelineId: pipeline.id });
+    const path = draft?.figures.find((figure) => figure.id === named)?.path ?? posix.normalize(named);
+    if(!SHOWN_FIGURES.has(extensionOf(path))) return null;
+    const files = await workspace.list();
+
+    return files.some((file) => file.path === path) ? path : null;
+};
+
+const askAboutFigure = async (context: ToolContext, args: AskArgs): Promise<ToolResult> => {
+    const figure = args.figure === null ? null : await figureNamed(context, args.figure.trim());
+    if(figure === null) return said(FIGURE_UNNAMED);
+
+    return asked(context, args, figure);
 };
 
 export const askResearcher: Tool = toolOf<AskArgs>({
     name: 'ask_researcher',
-    description: 'Open a checkpoint for the researcher and wait for their decision. Kind question asks them to approve the candidate question whose number you give in question, before compute is spent on it. Kind figure asks about a figure, kind claim about one claim, and kind paper asks them to sign off the paper, which first has to pass the quality gates. The title is the question they answer, the summary gives what they need to decide in two to four sentences, and claims lists what they sign off one by one, each with its evidence and how strong that evidence is.',
+    description: 'Open a checkpoint for the researcher and wait for their decision. Kind question asks them to approve the candidate question whose number you give in question, before compute is spent on it. Kind figure asks about the figure you name in figure, by its \\label in the paper or by its file in the workspace such as figures/fig1.pdf, and figure is null for every other kind. Kind claim asks about one claim, and kind paper asks them to sign off the paper, which first has to pass the quality gates. The title is the question they answer, the summary gives what they need to decide in two to four sentences, and claims lists what they sign off one by one, each with its evidence and how strong that evidence is.',
     parameters: typia.llm.parameters<AskArgs>(),
     validate: typia.createValidate<AskArgs>(),
     run: (context, args) => {
         if(args.kind === 'question') return askAboutQuestion(context, args);
         if(args.kind === 'paper') return askAboutPaper(context, args);
+        if(args.kind === 'figure') return askAboutFigure(context, args);
 
-        return asked(context, args);
+        return asked(context, args, null);
     }
 });
 

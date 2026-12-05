@@ -20,6 +20,7 @@ export interface ReviewItem{
     summary: string;
     state: ReviewState;
     claims: Claim[];
+    figure: string | null;
     requestedAt: string;
 }
 
