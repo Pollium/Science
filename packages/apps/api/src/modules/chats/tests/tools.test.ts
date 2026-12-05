@@ -3,6 +3,7 @@ import LeadTools from '@/modules/chats/services/tools';
 import { Llm, ToolCall } from '@/modules/gateways/services/llm';
 import { Cluster } from '@science/contracts/clusters/domain';
 import { Pipeline } from '@science/contracts/pipelines/domain';
+import { useApp } from '@tests/app';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const LAB = '0190f3a2-0000-7000-8000-000000000001';
@@ -22,6 +23,10 @@ const PIPELINE: Pipeline = {
     workspaceId: 'w1',
     seedIds: [],
     spend: { tokens: 1200, costUsd: 3.5, computeHours: 2 },
+    lanes: [],
+    limits: { spendUsd: null, gpuHours: null },
+    checks: { question: true, everyFigure: false, draft: true },
+    project: null,
     createdAt: AT,
     updatedAt: AT
 };
@@ -49,6 +54,7 @@ const call = (name: string, args: object = {}): ToolCall => ({ id: 'call', type:
 const tools = () => new LeadTools(LAB, new Llm({ baseUrl: 'http://gateway.test', key: 'test-key' }));
 
 describe('the lead tools', () => {
+    useApp();
     afterEach(() => {
         vi.restoreAllMocks();
     });

@@ -1,3 +1,8 @@
+import AgentService from '@/modules/agents/services/agents';
+import ClusterService from '@/modules/clusters/services/clusters';
+import PipelineService from '@/modules/pipelines/services/pipelines';
+import ReviewService from '@/modules/reviews/services/reviews';
+import TaskService from '@/modules/tasks/services/tasks';
 import { Agent } from '@science/contracts/agents/domain';
 import { Cluster } from '@science/contracts/clusters/domain';
 import { Pipeline } from '@science/contracts/pipelines/domain';
@@ -17,8 +22,26 @@ export interface LabDirectory{
     clusters(labId: string): Promise<Cluster[]>;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const readPipeline = async (labId: string, pipelineId: string): Promise<PipelineRecord | null> => {
+    if(!UUID.test(pipelineId)) return null;
+    try{
+        const pipeline = await new PipelineService().read(labId, pipelineId);
+        const [agents, tasks, reviews] = await Promise.all([
+            new AgentService().listOf(labId, pipelineId),
+            new TaskService().listOf(labId, pipelineId),
+            new ReviewService().listOf(labId, pipelineId)
+        ]);
+
+        return { pipeline, agents, tasks, reviews };
+    }catch{
+        return null;
+    }
+};
+
 export const labDirectory: LabDirectory = {
-    pipelines: async () => [],
-    pipeline: async () => null,
-    clusters: async () => []
+    pipelines: (labId) => new PipelineService().list(labId),
+    pipeline: readPipeline,
+    clusters: (labId) => new ClusterService().list(labId)
 };
