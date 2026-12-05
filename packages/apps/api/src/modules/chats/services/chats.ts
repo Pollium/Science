@@ -1,19 +1,19 @@
 import { ChatOwner } from '@/modules/chats/contracts/owner';
 import Chat from '@/modules/chats/models/Chat';
 import ChatTurn from '@/modules/chats/models/ChatTurn';
+import LeadQueue from '@/modules/chats/queues/LeadQueue';
 import { titleOf } from '@/modules/chats/services/drafts';
+import { isAnswering, turnsOf } from '@/modules/chats/services/turns';
 import { chatOf, summaryOf } from '@/modules/chats/services/views';
 import { advisoryLock, findOrThrow } from '@pollium/readable/database/queries';
 import { Chat as ChatView, ChatModelInput, ChatSummary, RenameChatInput, StartChatInput, TurnInput } from '@science/contracts/chats/domain';
 import { ChatErrors } from '@science/contracts/chats/errors';
-import { FindOptionsOrder } from 'typeorm';
 
 const MAX_FILE_CHARS = 240_000;
 const MAX_TITLE_CHARS = 120;
 const CHAT_LOCK = 4_201;
-const BY_POSITION: FindOptionsOrder<ChatTurn> = { position: 'ASC' };
 
-const checkTurn = (turn: TurnInput): void => {
+const checkTurn = (turn: TurnInput) => {
     if(turn.text.trim() === '' && turn.files.length === 0) throw ChatErrors.EmptyTurn();
     const chars = turn.files.reduce((sum, file) => sum + file.text.length, 0);
     if(chars > MAX_FILE_CHARS) throw ChatErrors.FilesTooLarge();
@@ -41,11 +41,9 @@ const leadTurn = (chatId: string, position: number): ChatTurn => ChatTurn.create
     state: 'working'
 });
 
-const isAnswering = (turn: ChatTurn): boolean => turn.state === 'working' || turn.state === 'writing';
-
-export const turnsOf = (chatId: string): Promise<ChatTurn[]> => ChatTurn.find({ where: { chatId }, order: BY_POSITION });
-
 export default class ChatService{
+    #leads = new LeadQueue();
+
     async list(owner: ChatOwner): Promise<ChatSummary[]>{
         const chats = await Chat.find({ where: { labId: owner.labId, researcherId: owner.researcherId }, order: { createdAt: 'DESC', id: 'DESC' } });
 
@@ -95,7 +93,7 @@ export default class ChatService{
         return this.#viewOf(await chat.save());
     }
 
-    async remove(owner: ChatOwner, id: string): Promise<void>{
+    async remove(owner: ChatOwner, id: string){
         await (await this.owned(owner, id)).remove();
     }
 
@@ -107,7 +105,17 @@ export default class ChatService{
         return chatOf(chat, await turnsOf(chat.id));
     }
 
-    #answer(chatId: string, turn: TurnInput | null): Promise<ChatTurn>{
+    async #answer(chatId: string, turn: TurnInput | null){
+        const lead = await this.#append(chatId, turn);
+        try{
+            await this.#leads.add({ chatId, turnId: lead.id });
+        }catch(error){
+            await ChatTurn.update({ id: lead.id }, { state: 'failed' });
+            throw error;
+        }
+    }
+
+    #append(chatId: string, turn: TurnInput | null): Promise<ChatTurn>{
         return Chat.getRepository().manager.transaction(async (manager) => {
             await advisoryLock(manager, CHAT_LOCK, chatId);
             const turns = await manager.findBy(ChatTurn, { chatId });

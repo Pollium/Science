@@ -2,11 +2,12 @@ import Member from '@/modules/labs/models/Member';
 import Researcher from '@/modules/labs/models/Researcher';
 import ChatTurn from '@/modules/chats/models/ChatTurn';
 import { useApp } from '@tests/app';
+import BaseQueue from '@pollium/readable/queues/BaseQueue';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { StartChatInput } from '@science/contracts/chats/domain';
 import { chatRoutes } from '@science/contracts/chats/routes';
 import { labRoutes } from '@science/contracts/labs/routes';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const MODEL = 'claude-opus-5-5';
 const FIRST: StartChatInput = { model: MODEL, text: 'Phonon transport in twisted bilayers', files: [], intent: 'frontier' };
@@ -45,6 +46,15 @@ describe('chats', () => {
         expect(chat.model).toBe(MODEL);
         expect(chat.turns.map((turn) => [turn.role, turn.state, turn.intent])).toEqual([['researcher', 'done', 'frontier'], ['lead', 'working', null]]);
         expect((await request(ctx.app, chatRoutes.read, { as: ada, params: { id: chat.id } })).data()).toEqual(chat);
+        expect(BaseQueue.prototype.add).toHaveBeenCalledWith({ chatId: chat.id, turnId: chat.turns[1]?.id });
+    });
+
+    it('fails the lead turn when its job cannot be queued', async () => {
+        const ada = await researcher('ada@lab.test');
+        vi.mocked(BaseQueue.prototype.add).mockRejectedValueOnce(new Error('Redis is down'));
+
+        expectError(await request(ctx.app, chatRoutes.start, { as: ada, body: FIRST }), 500, 'Server::Internal');
+        expect((await ChatTurn.findOneByOrFail({ role: 'lead' })).state).toBe('failed');
     });
 
     it('names a chat after its first line, or after the first file when there is no text', async () => {
