@@ -1,0 +1,82 @@
+import Meter from '@/shared/components/Meter';
+import { draftOf } from '@/mock/drafts';
+import { pipelineById } from '@/mock/pipelines';
+import { questionsOf } from '@/mock/literature';
+import { templateById } from '@/mock/templates';
+import { ReviewItem } from '@science/contracts/reviews/domain';
+import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+
+const PERCENT = 100;
+
+const Open = ({ to, children }: { to: string; children: string }) => (
+    <Link to={to} className='flex w-fit items-center gap-1 text-[13px] font-medium text-foreground hover:underline'>
+        {children}
+        <ArrowUpRight className='size-3.5' aria-hidden='true' />
+    </Link>
+);
+
+const ReviewSubject = ({ item }: { item: ReviewItem }) => {
+    const pipeline = pipelineById(item.pipelineId);
+    if(pipeline === undefined) return null;
+    const base = `/pipelines/${pipeline.id}`;
+
+    if(item.kind === 'question'){
+        const question = questionsOf(pipeline.id).find((entry) => entry.isChosen);
+        if(question === undefined) return null;
+
+        return (
+            <div className='flex flex-col gap-4 rounded-2xl bg-foreground/[0.04] p-5'>
+                <p className='text-balance text-[18px] font-medium leading-[1.45] tracking-[-0.01em] text-foreground'>{question.text}</p>
+                <div className='flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-muted'>
+                    <span className='tabular-nums'>{question.papersRead} papers read</span>
+                    <span className='flex items-center gap-2'><span className='w-20'><Meter value={question.dossier.coverage} label='Estimated coverage of the literature' /></span><span className='tabular-nums'>{Math.round(question.dossier.coverage * PERCENT)}% of the literature covered</span></span>
+                    <span className='ms-auto'><Open to={`${base}?tab=literature`}>Read the novelty dossier</Open></span>
+                </div>
+            </div>
+        );
+    }
+
+    if(item.kind === 'figure'){
+        const figure = draftOf(pipeline.id)?.figures[0];
+        if(figure === undefined) return null;
+
+        return (
+            <figure className='flex flex-col gap-3 rounded-2xl bg-foreground/[0.04] p-4'>
+                <span className='rounded-xl bg-paper p-4'><img src={`/figures/${figure.id}.svg`} alt={figure.caption} className='mx-auto w-full max-w-[34rem]' /></span>
+                <figcaption className='flex flex-wrap items-baseline gap-x-4 gap-y-2 px-1 text-[12.5px] leading-[1.5] text-muted'>
+                    <span className='min-w-0 flex-1'><span className='font-medium text-foreground'>{figure.label}.</span> {figure.caption}</span>
+                    <Open to={`${base}?tab=paper`}>See it in the paper</Open>
+                </figcaption>
+            </figure>
+        );
+    }
+
+    const draft = draftOf(pipeline.id);
+    if(draft === undefined) return null;
+    const opening = draft.sections[0];
+
+    return (
+        <div className='flex flex-col gap-3 rounded-2xl bg-foreground/[0.04] p-4'>
+            <div aria-hidden='true' className='relative h-[20rem] overflow-hidden rounded-xl bg-paper px-8 pt-9 text-ink shadow-[0_0_0_1px_var(--line),0_12px_28px_-18px_rgba(0,0,0,0.4)] sm:px-14'>
+                <p className='text-balance text-center text-[16px] font-semibold leading-[1.3]'>{draft.title}</p>
+                <p className='mt-2 text-center text-[11px] italic text-ink/55'>{draft.authors}</p>
+                <p className='mt-5 text-center text-[11px] font-semibold'>Abstract</p>
+                <p className='mx-auto mt-1.5 max-w-[30rem] text-justify text-[11.5px] leading-[1.6] hyphens-auto'>{draft.abstract}</p>
+                {opening === undefined ? null : (
+                    <>
+                        <p className='mt-5 text-[12px] font-semibold'>{opening.heading}</p>
+                        <p className='mt-1.5 text-justify text-[11.5px] leading-[1.6] hyphens-auto'>{opening.paragraphs[0]?.text}</p>
+                    </>
+                )}
+                <span className='absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-paper to-transparent' />
+            </div>
+            <div className='flex flex-wrap items-center justify-between gap-2 px-1'>
+                <span className='text-[12.5px] text-muted'>{draft.pages} pages in {templateById(pipeline.templateId)?.name ?? pipeline.templateId}</span>
+                <Open to={`${base}?tab=paper`}>Read the paper and its changes</Open>
+            </div>
+        </div>
+    );
+};
+
+export default ReviewSubject;

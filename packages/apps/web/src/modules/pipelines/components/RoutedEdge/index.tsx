@@ -24,6 +24,7 @@ const RoutedEdge = ({ id, data }: EdgeProps<RoutedFlowEdge>) => {
     return (
         <g>
             <path id={`route-${id}`} d={path} className='react-flow__edge-path' fill='none' />
+            {isMoving ? <path d={path} className={`edge-flow ${flow === 'backward' ? 'is-backward' : ''}`} fill='none' /> : null}
             <path d={path} className='react-flow__edge-interaction' fill='none' strokeOpacity={0} strokeWidth={14} />
             {isToTarget ? <path d={arrowAt(points[points.length - 1], points[points.length - 2])} className='edge-arrow' /> : null}
             {isToSource ? <path d={arrowAt(points[0], points[1])} className='edge-arrow' /> : null}

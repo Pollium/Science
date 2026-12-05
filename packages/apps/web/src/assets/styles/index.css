@@ -123,8 +123,47 @@ body {
 }
 
 .react-flow__edge.is-flowing .react-flow__edge-path {
-    stroke: var(--foreground);
-    stroke-opacity: 0.55;
+    stroke: var(--series);
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+}
+
+.react-flow__edge .edge-flow {
+    stroke: var(--series);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 4 12;
+    animation: edge-flow 0.9s linear infinite;
+}
+
+.react-flow__edge .edge-flow.is-backward {
+    animation-direction: reverse;
+}
+
+@keyframes edge-flow {
+    to { stroke-dashoffset: -16; }
+}
+
+.node-rail-live {
+    background: linear-gradient(90deg, transparent 0%, var(--live) 35%, var(--live) 65%, transparent 100%);
+    background-size: 200% 100%;
+    animation: node-rail 2.4s linear infinite;
+}
+
+@keyframes node-rail {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+.node-waiting {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--wait) 18%, transparent), 0 14px 30px -16px color-mix(in oklab, var(--wait) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .react-flow__edge .edge-flow,
+    .node-rail-live {
+        animation: none;
+    }
 }
 
 .react-flow__edge .edge-arrow {
@@ -132,12 +171,11 @@ body {
 }
 
 .react-flow__edge .edge-dot {
-    fill: var(--foreground);
+    fill: var(--series);
 }
 
 .react-flow__edge.is-flowing .edge-arrow {
-    fill: var(--foreground);
-    fill-opacity: 0.6;
+    fill: var(--series);
 }
 
 .react-flow__edge.is-dim .react-flow__edge-path,
