@@ -45,9 +45,9 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   only through the corridors between lanes and the gaps between rows, and wires that share a corridor
   get their own track. Messages fold into one edge per pair of agents, with an arrow at each end that
   receives. The last few messages run a dot along their edge, planned agents are dashed, and selecting
-  an agent dims every edge it is not on. Live edges and their dots take `--series` and a moving dash, a
-  working agent carries a moving rail across its top, and the agent waiting for the researcher glows
-  amber. A tally under the graph counts agents by status. xyflow 13 reads `fitView` padding as pixels,
+  an agent dims every edge it is not on. Live edges and their dots take `--series` and a moving dash, and
+  an agent's status is coloured text, with only a soft amber border on the one waiting for the
+  researcher. A tally under the graph counts agents by status. xyflow 13 reads `fitView` padding as pixels,
   not as a fraction.
 - The workspace tab frames `VITE_WORKSPACE_URL`, by default the code-server from `pnpm infra`.
 - Paper figures are SVGs in `public/figures/`, drawn with `craft/figkit.py` from the scripts in

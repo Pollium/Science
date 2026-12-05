@@ -144,24 +144,8 @@ body {
     to { stroke-dashoffset: -16; }
 }
 
-.node-rail-live {
-    background: linear-gradient(90deg, transparent 0%, var(--live) 35%, var(--live) 65%, transparent 100%);
-    background-size: 200% 100%;
-    animation: node-rail 2.4s linear infinite;
-}
-
-@keyframes node-rail {
-    from { background-position: 100% 0; }
-    to { background-position: -100% 0; }
-}
-
-.node-waiting {
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--wait) 18%, transparent), 0 14px 30px -16px color-mix(in oklab, var(--wait) 60%, transparent);
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .react-flow__edge .edge-flow,
-    .node-rail-live {
+    .react-flow__edge .edge-flow {
         animation: none;
     }
 }
