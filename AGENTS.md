@@ -92,9 +92,13 @@ This file is a router, not a manual. Read the file that matches your task before
   image. `neurips_2025.sty` (neurips.cc), `icml2026.sty` and `.bst` (icml.cc) and `sn-jnl.cls` with
   `sn-nature.bst` (springernature.com) are copied as their publishers distribute them; replace them
   with the new year's files rather than editing them.
-- **Sign-in is open only in development.** With `SIGN_IN=dev`, `POST /sessions` signs in the sample
-  researcher and answers a Readable JWT, which the web keeps in `localStorage` as `science.session`.
-  Real sign-in will go through Omni.
+- **Sign-in goes through Omni, Pollium's identity service, or through a dev door.** With `SIGN_IN=omni`
+  and `VITE_OMNI_URL` set, "Continue with Pollium" hands off to Omni and `/auth/callback` exchanges the
+  code for Omni's own JWT. The api accepts it because its `JWT_SECRET` is Omni's, reads the person from
+  Omni's directory with `OMNI_SERVICE_KEY`, and makes their lab the active Omni organization. Omni's
+  signed webhooks at `/iam/webhooks` cut revoked sessions and remove deleted accounts. With
+  `SIGN_IN=dev`, `POST /sessions` signs in the sample researcher instead, which tests and offline work
+  rely on. Either way the web keeps the token in `localStorage` as `science.session`.
 
 Code style: 4-space indent, single quotes, semicolons, `if(` / `}else{` / `try{` / `}catch{`
 with no space, `class Name extends Base{`, `interface Name{`, private `#fields`, no comments,
