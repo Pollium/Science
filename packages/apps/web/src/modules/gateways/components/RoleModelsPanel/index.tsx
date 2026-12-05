@@ -1,14 +1,19 @@
 import Dialog from '@/shared/components/Dialog';
 import DialogHead from '@/shared/components/DialogHead';
 import RoleModels from '@/modules/gateways/components/RoleModels';
+import { gatewayCopy } from '@/modules/gateways/utils/copy';
+import { modelLabel } from '@/shared/utils/models';
+import { toastFailure } from '@/shared/utils/failure';
 import { AgentRole } from '@science/contracts/agents/domain';
 import { RoleModel } from '@science/contracts/gateways/domain';
+import { gatewayRoutes } from '@science/contracts/gateways/routes';
+import { setData } from '@pollium/readable-react/query/data';
+import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { ChevronRight } from 'lucide-react';
-import { modelLabel } from '@/shared/utils/models';
 import { useState } from 'react';
 
 interface RoleModelsPanelProps{
-    initial: RoleModel[];
+    assigned: RoleModel[];
     models: string[];
 }
 
@@ -18,11 +23,19 @@ const summaryOf = (assigned: RoleModel[], models: string[]): string => models
     .map((entry) => `${entry.count} on ${modelLabel(entry.model)}`)
     .join(', ');
 
-const RoleModelsPanel = ({ initial, models }: RoleModelsPanelProps) => {
-    const [assigned, setAssigned] = useState(initial);
+const RoleModelsPanel = ({ assigned, models }: RoleModelsPanelProps) => {
     const [isOpen, setOpen] = useState(false);
+    const assignModel = useMutation(gatewayRoutes.assignModel, {
+        optimistic: (chosen) => setData(gatewayRoutes.roleModels, {}, (current) => current?.map((entry) => entry.role === chosen.role ? chosen : entry))
+    });
 
-    const assign = (role: AgentRole, model: string) => setAssigned(assigned.map((entry) => entry.role === role ? { ...entry, model } : entry));
+    const assign = async (role: AgentRole, model: string) => {
+        try{
+            await assignModel.run({ body: { role, model } });
+        }catch(cause: unknown){
+            toastFailure(cause, gatewayCopy);
+        }
+    };
 
     return (
         <>
@@ -35,7 +48,7 @@ const RoleModelsPanel = ({ initial, models }: RoleModelsPanelProps) => {
             </button>
             <Dialog isOpen={isOpen} onClose={() => setOpen(false)} label='Model for each role' placement='right' width='max-w-[32rem]'>
                 <DialogHead title='Model for each role' onClose={() => setOpen(false)} />
-                <RoleModels assigned={assigned} models={models} onAssign={assign} />
+                <RoleModels assigned={assigned} models={models} onAssign={(role, model) => { void assign(role, model); }} />
             </Dialog>
         </>
     );

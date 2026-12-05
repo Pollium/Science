@@ -1,12 +1,17 @@
 import Bar from '@/shared/components/Bar';
+import Empty from '@/shared/components/Empty';
 import TemplateCard from '@/modules/templates/components/TemplateCard';
 import TemplatePreview from '@/modules/templates/components/TemplatePreview';
-import { templates } from '@/mock/templates';
+import { describeError } from '@pollium/readable-react/errors/copy';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { QueryState } from '@pollium/readable-react/states/QueryState';
+import { templateRoutes } from '@science/contracts/templates/routes';
 import { LayoutTemplate, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 const TemplatesPage = () => {
     const [openId, setOpenId] = useState('');
+    const templates = useQuery(templateRoutes.list);
 
     return (
         <div className='flex min-h-0 flex-1 flex-col'>
@@ -19,14 +24,18 @@ const TemplatesPage = () => {
             )}>
                 <LayoutTemplate className='size-4 text-muted' aria-hidden='true' />
                 <h1 className='text-[13px] font-medium'>Templates</h1>
-                <span className='text-[12.5px] text-faint'>{templates.length}</span>
+                {templates.data === null ? null : <span className='text-[12.5px] text-faint'>{templates.data.length}</span>}
             </Bar>
             <div className='min-h-0 flex-1 overflow-y-auto'>
-                <div className='grid gap-x-3 gap-y-5 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 2xl:grid-cols-4'>
-                    {templates.map((template) => <TemplateCard key={template.id} template={template} onOpen={() => setOpenId(template.id)} />)}
-                </div>
+                <QueryState query={templates} failed={(error) => <Empty>{describeError(error)}</Empty>}>
+                    {(catalogue) => (
+                        <div className='grid gap-x-3 gap-y-5 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 2xl:grid-cols-4'>
+                            {catalogue.map((template) => <TemplateCard key={template.id} template={template} onOpen={() => setOpenId(template.id)} />)}
+                        </div>
+                    )}
+                </QueryState>
             </div>
-            <TemplatePreview template={templates.find((template) => template.id === openId)} onClose={() => setOpenId('')} />
+            <TemplatePreview template={templates.data?.find((template) => template.id === openId)} onClose={() => setOpenId('')} />
         </div>
     );
 };

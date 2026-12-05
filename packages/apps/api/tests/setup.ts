@@ -6,5 +6,6 @@ Object.assign(process.env, {
     SCIENCE_SAMPLE: 'false',
     LOG_LEVEL: 'silent',
     GATEWAY_URL: 'http://gateway.test',
-    GATEWAY_KEY: 'test-key'
+    GATEWAY_KEY: 'test-key',
+    ENCRYPTION_KEY: '5ce1e0ce5ce1e0ce5ce1e0ce5ce1e0ce5ce1e0ce5ce1e0ce5ce1e0ce5ce1e0ce'
 });

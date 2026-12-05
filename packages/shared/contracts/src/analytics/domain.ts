@@ -4,6 +4,8 @@ export type MetricUnit = 'usd' | 'count' | 'tokens' | 'hours';
 
 export type Better = 'up' | 'down' | 'either';
 
+export type UsageMetric = 'requests' | 'spend' | 'tokens' | 'messages' | 'objections' | 'compute' | 'exported';
+
 export interface Metric{
     id: string;
     label: string;

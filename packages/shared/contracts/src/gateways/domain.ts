@@ -20,6 +20,17 @@ export interface Gateway{
     costTodayUsd: number;
 }
 
+export interface GatewayInput{
+    name: string;
+    baseUrl: string;
+    key: string;
+}
+
+export interface GatewayStatus{
+    isReachable: boolean;
+    canSearch: boolean;
+}
+
 export interface RoleModel{
     role: AgentRole;
     model: string;
