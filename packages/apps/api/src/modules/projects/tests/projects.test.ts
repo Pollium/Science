@@ -78,6 +78,29 @@ describe('importing a LaTeX project', () => {
         expect(res.data()).toMatchObject({ mainFile: 'paper/main.tex', templateId: 'revtex', files: ['README.md', 'figures/fig3.pdf', 'paper/main.tex', 'paper/sections/results.tex'] });
     });
 
+    it('keeps the .bbl of a project that ships no .bib, as the bibliography of paper/main.tex', async () => {
+        const bibliography = '\\begin{thebibliography}{1}\n\\bibitem{ma2021} Ma et al., Cascades.\n\\end{thebibliography}\n';
+        const archive = zipOf({
+            'ms.tex': text(REVTEX_MAIN),
+            'ms.bbl': text(bibliography),
+            'ms.blg': text('This is BibTeX'),
+            'sections/results.tex': text('Rhenium moves with interstitials.')
+        });
+        const res = await uploaded(ctx.app, ada.researcherId, archive, 'arxiv-source.zip');
+
+        expect(res.data()).toMatchObject({ mainFile: 'ms.tex', files: ['paper/main.bbl', 'paper/main.tex', 'paper/sections/results.tex'] });
+        expect(new TextDecoder().decode((await ProjectFile.findOneByOrFail({ path: 'paper/main.bbl' })).bytes)).toBe(bibliography);
+    });
+
+    it('drops the .bbl when the project carries the .bib the paper names, and keeps it beside one it does not name', async () => {
+        const built = '\\begin{thebibliography}{1}\n\\end{thebibliography}\n';
+        const named = zipOf({ 'main.tex': text(REVTEX_MAIN), 'references.bib': text('@article{ma2021, title={Cascades}}'), 'main.bbl': text(built) });
+        const unnamed = zipOf({ 'main.tex': text(REVTEX_MAIN), 'notes/reading.bib': text('@article{ma2021, title={Cascades}}'), 'main.bbl': text(built) });
+
+        expect((await uploaded(ctx.app, ada.researcherId, named, 'named.zip')).data().files).toEqual(['paper/main.tex', 'paper/references.bib']);
+        expect((await uploaded(ctx.app, ada.researcherId, unnamed, 'unnamed.zip')).data().files).toEqual(['paper/main.bbl', 'paper/main.tex', 'paper/notes/reading.bib']);
+    });
+
     it('refuses a path that leaves the project and stores nothing', async () => {
         for(const path of ['../escape.tex', '/etc/cron.d/escape', 'paper\\..\\..\\escape.tex']){
             const archive = zipOf({ 'main.tex': text(REVTEX_MAIN), [path]: text('planted') });
