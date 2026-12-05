@@ -7,7 +7,7 @@ import { Route } from '@pollium/readable/http/Controller';
 import { Body, IdParam, Query, Reply } from '@pollium/readable/http/params';
 import { FileQuery, FileText, RewriteRequest } from '@science/contracts/workspaces/domain';
 import { workspaceRoutes } from '@science/contracts/workspaces/routes';
-import { FastifyReply } from 'fastify';
+import type { FastifyReply } from 'fastify';
 
 const MEGABYTE = 1024 * 1024;
 const FILE_LIMIT = 2 * MEGABYTE;

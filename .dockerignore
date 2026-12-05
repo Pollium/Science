@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+**/build
+.git
+.claude
+deploy/workspace

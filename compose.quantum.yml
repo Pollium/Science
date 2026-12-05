@@ -1,0 +1,86 @@
+# Stack inputs, set on the stack in Quantum:
+#   POSTGRES_PASSWORD  password of the science role in the stack's own Postgres, URL-safe characters only
+#   JWT_SECRET         Omni's JWT secret, so the api accepts the sessions Omni signs
+#   OMNI_URL           Omni's web, where "Continue with Pollium" hands off, such as https://omni.pollium.io
+#   OMNI_API_URL       Omni's api, which the api reads the directory from and the web exchanges the code with
+#   OMNI_SERVICE_KEY   Science's service key on Omni, which also signs Omni's webhooks
+#   OMNI_ROLE          optional, an Omni role a researcher must hold to get in
+#   ENCRYPTION_KEY     64 hex characters that encrypt the keys a lab adds for its own gateways
+#   GATEWAY_KEY        the server's key for the default gateway
+#   GATEWAY_URL        optional, the default gateway, https://gateway.pollium.io unless set
+
+services:
+    postgres:
+        image: postgres:18-alpine
+        environment:
+            POSTGRES_USER: science
+            POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}'
+            POSTGRES_DB: science
+        volumes:
+            - postgres-data:/var/lib/postgresql
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "science", "-d", "science"]
+            interval: 5s
+            timeout: 3s
+            retries: 30
+        restart: unless-stopped
+
+    redis:
+        image: redis:7-alpine
+        command: redis-server --appendonly yes
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 30
+        restart: unless-stopped
+
+    api:
+        build:
+            context: .
+            dockerfile: packages/apps/api/Dockerfile
+        environment:
+            PORT: 4300
+            TZ: UTC
+            LOG_LEVEL: info
+            HOST: 0.0.0.0
+            DATABASE_URL: 'postgres://science:${POSTGRES_PASSWORD}@postgres:5432/science'
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            SIGN_IN: omni
+            JWT_SECRET: '${JWT_SECRET}'
+            OMNI_API_URL: '${OMNI_API_URL}'
+            OMNI_SERVICE_KEY: '${OMNI_SERVICE_KEY}'
+            OMNI_ROLE: '${OMNI_ROLE:-}'
+            ENCRYPTION_KEY: '${ENCRYPTION_KEY}'
+            GATEWAY_URL: '${GATEWAY_URL:-https://gateway.pollium.io}'
+            GATEWAY_KEY: '${GATEWAY_KEY}'
+            SCIENCE_SAMPLE: "false"
+            FLEET_ENABLED: "true"
+        ports:
+            - "4300"
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        restart: unless-stopped
+
+    web:
+        build:
+            context: .
+            dockerfile: packages/apps/web/Dockerfile
+            args:
+                VITE_OMNI_URL: '${OMNI_URL}'
+                VITE_OMNI_API_URL: '${OMNI_API_URL}'
+        ports:
+            - "80"
+        depends_on:
+            - api
+        restart: unless-stopped
+
+volumes:
+    postgres-data:
+    redis-data:

@@ -4,7 +4,7 @@ import { EditorRoute, EditorUpgrade, EditorWorkspace } from '@/modules/workspace
 import BaseController, { Route } from '@pollium/readable/http/Controller';
 import { Middleware } from '@pollium/readable/http/middleware';
 import { Body, Req } from '@pollium/readable/http/params';
-import { FastifyRequest } from 'fastify';
+import type { FastifyRequest } from 'fastify';
 import { Readable } from 'node:stream';
 
 const EDITOR_PATH = '/:id/editor/*';
