@@ -1,6 +1,6 @@
 export type FileKind = 'text' | 'figure';
 
-const TEXT = new Set(['', '.tex', '.bib', '.cls', '.sty', '.bst', '.bbx', '.cbx', '.def', '.cfg', '.clo', '.tikz', '.pgf', '.dat', '.py', '.md', '.csv', '.tsv', '.json', '.txt', '.mplstyle']);
+const TEXT = new Set(['', '.tex', '.bib', '.bbl', '.cls', '.sty', '.bst', '.bbx', '.cbx', '.def', '.cfg', '.clo', '.tikz', '.pgf', '.dat', '.py', '.md', '.csv', '.tsv', '.json', '.txt', '.mplstyle']);
 const FIGURES = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.eps']);
 const SKIPPED = new Set(['build', 'node_modules', '__pycache__', '__MACOSX']);
 const HIDDEN = '.';

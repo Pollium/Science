@@ -1,7 +1,8 @@
 import { ArchivedFile } from '@/modules/projects/services/archive';
-import { classOf, sourceOf, templateIdOf } from '@/modules/projects/services/latex';
+import { bibliographiesOf, classOf, sourceOf, templateIdOf } from '@/modules/projects/services/latex';
 import { ProjectErrors } from '@science/contracts/projects/errors';
 import { extensionOf } from '@science/contracts/workspaces/files';
+import { posix } from 'node:path';
 
 export interface ProjectLayout{
     mainFile: string;
@@ -14,6 +15,7 @@ const MAIN = 'main.tex';
 const MAIN_PATH = `${PAPER}/${MAIN}`;
 const TEX = '.tex';
 const PDF = '.pdf';
+const BBL = '.bbl';
 const STANDALONE = 'standalone';
 
 const topOf = (path: string): string => path.split('/')[0];
@@ -61,21 +63,34 @@ const placedOf = (path: string, folder: string): string | null => {
     return beside === null || topOf(beside) === PAPER ? null : beside;
 };
 
-const builtOf = (mainPath: string): string => `${mainPath.slice(0, -TEX.length)}${PDF}`;
+const outputOf = (texPath: string, extension: string): string => `${texPath.slice(0, -TEX.length)}${extension}`;
+
+const MAIN_BBL_PATH = outputOf(MAIN_PATH, BBL);
+
+const isRebuilt = (files: ArchivedFile[], folder: string): boolean => {
+    const paths = new Set(files.map(({ path }) => path));
+    const named = files.filter(({ path }) => extensionOf(path) === TEX).flatMap(({ bytes }) => bibliographiesOf(sourceOf(bytes)));
+
+    return named.length > 0 && named.every((name) => paths.has(posix.join(folder, name)));
+};
 
 export const layoutOf = (archived: ArchivedFile[]): ProjectLayout => {
     const files = strippedOf(archived);
     const main = files.filter(isMain).sort(byPlace).at(0);
     if(main === undefined) throw ProjectErrors.NoMainFile();
     const folder = folderOf(main.path);
-    const built = builtOf(main.path);
-    const placed = files.filter((file) => file !== main && file.path !== built).flatMap((file) => {
+    const built = outputOf(main.path, PDF);
+    const bibliography = outputOf(main.path, BBL);
+    const rebuilt = isRebuilt(files, folder);
+    const kept = files.filter((file) => file !== main && file.path !== built && !(rebuilt && extensionOf(file.path) === BBL));
+    const placed = kept.filter((file) => file.path !== bibliography).flatMap((file) => {
         const path = placedOf(file.path, folder);
 
         return path === null ? [] : [{ path, bytes: file.bytes }];
     });
     if(placed.some((file) => file.path === MAIN_PATH)) throw ProjectErrors.MainTaken();
-    const unique = new Map([{ path: MAIN_PATH, bytes: main.bytes }, ...placed].map((file) => [file.path, file]));
+    const own = kept.filter((file) => file.path === bibliography).map(({ bytes }) => ({ path: MAIN_BBL_PATH, bytes }));
+    const unique = new Map([{ path: MAIN_PATH, bytes: main.bytes }, ...placed, ...own].map((file) => [file.path, file]));
 
     return { mainFile: main.path, templateId: templateIdOf(sourceOf(main.bytes)), files: [...unique.values()] };
 };
