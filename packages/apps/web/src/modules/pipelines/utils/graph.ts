@@ -70,7 +70,7 @@ const pairsOf = (agents: Agent[], messages: AgentMessage[]): Pair[] => {
     }
     const maker = agents.find((agent) => agent.role === 'orchestrator') ?? agents.find((agent) => agent.role === 'lead');
     for(const agent of agents.filter((entry) => entry.status === 'planned')){
-        if(maker === undefined) continue;
+        if(maker === undefined || maker.id === agent.id) continue;
         const key = keyOf(maker.id, agent.id);
         if(!pairs.has(key)) pairs.set(key, { id: key, source: maker.id, target: agent.id, isToTarget: true, isToSource: false, count: 0, isPlanned: true, last: null });
     }

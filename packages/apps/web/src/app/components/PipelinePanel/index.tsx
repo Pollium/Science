@@ -1,7 +1,9 @@
 import SidebarPanel from '@/app/components/SidebarPanel';
-import { pipelineById } from '@/mock/pipelines';
-import { sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
+import { usePipelineSections } from '@/modules/pipelines/hooks/use-pipeline-sections';
+import { tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
 import { backOf } from '@/shared/utils/back';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -13,7 +15,8 @@ interface PipelinePanelProps{
 const PipelinePanel = ({ pipelineId, isActive }: PipelinePanelProps) => {
     const { search, state } = useLocation();
     const back = backOf(state);
-    const pipeline = pipelineById(pipelineId);
+    const pipeline = useQuery(pipelineRoutes.read, { path: { id: pipelineId } }).data;
+    const sections = usePipelineSections(pipelineId);
     const current = tabOf(search);
 
     return (
@@ -22,9 +25,9 @@ const PipelinePanel = ({ pipelineId, isActive }: PipelinePanelProps) => {
                 <ArrowLeft className='size-4 shrink-0' aria-hidden='true' />
                 {back === null ? 'All pipelines' : `Back to ${back.label.toLowerCase()}`}
             </Link>
-            {pipeline === undefined ? null : (
+            {pipeline === null ? null : (
                 <div className='flex flex-col gap-px'>
-                    {sectionsOf(pipeline).map((section) => {
+                    {sections.map((section) => {
                         const isCurrent = isActive && section.id === current;
 
                         return (

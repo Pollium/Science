@@ -2,27 +2,27 @@ import AgentGraph, { Dock } from '@/modules/pipelines/components/AgentGraph';
 import AgentPeek from '@/modules/pipelines/components/AgentPeek';
 import MessageThread from '@/modules/pipelines/components/MessageThread';
 import TasksPanel from '@/modules/pipelines/components/TasksPanel';
-import { applyTasks } from '@/modules/pipelines/utils/tasks';
+import { useSendMessage } from '@/modules/pipelines/hooks/use-send-message';
+import { toastFailure } from '@/modules/pipelines/utils/copy';
 import DecisionCard from '@/modules/review/components/DecisionCard';
-import { useVerdicts } from '@/modules/review/hooks/use-verdicts';
 import Composer from '@/shared/components/Composer';
 import StatusText, { StatusTone } from '@/shared/components/StatusText';
-import { useReplay } from '@/shared/hooks/use-replay';
 import { ScrollShadow, toast } from '@heroui/react';
+import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { Agent, AgentMessage, AgentStatus } from '@science/contracts/agents/domain';
-import { ReviewItem, ReviewKind, ReviewState } from '@science/contracts/reviews/domain';
-import { PipelineTask, TaskEvent } from '@science/contracts/tasks/domain';
+import { ReviewItem } from '@science/contracts/reviews/domain';
+import { PipelineTask } from '@science/contracts/tasks/domain';
+import { taskRoutes } from '@science/contracts/tasks/routes';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 interface FleetViewProps{
+    pipelineId: string;
     agents: Agent[];
     lanes: string[];
     messages: AgentMessage[];
     reviews: ReviewItem[];
     tasks: PipelineTask[];
-    taskEvents: TaskEvent[];
-    freshCount: number;
     isLive: boolean;
 }
 
@@ -33,7 +33,6 @@ interface Tally{
 }
 
 const FEED = 30;
-const TASK_EVERY_MS = 9_000;
 const SIDE_ROOM = 392;
 const WIDE = '(min-width: 64rem)';
 const ROOMY = '(min-width: 112rem)';
@@ -47,42 +46,22 @@ const TALLY: Tally[] = [
     { label: 'planned', tone: 'done', statuses: ['planned'] }
 ];
 
-const AFTER: Record<ReviewKind, string> = {
-    question: 'Starting the experiments you approved',
-    paper: 'Exporting the paper you approved',
-    figure: 'Placing the figure you approved in the paper',
-    claim: 'Carrying on with the claim you approved'
-};
-
-const afterDecision = (agent: Agent, item: ReviewItem, state: ReviewState): Agent => {
-    if(state === 'waiting') return agent;
-    if(state === 'rejected') return { ...agent, status: 'idle', task: 'Recording why you rejected it' };
-    if(state === 'changes') return { ...agent, status: 'working', task: 'Working on the changes you asked for' };
-    if(state === 'delegated') return { ...agent, status: 'working', task: 'Deciding on its own, and will tell you what it chose' };
-
-    return { ...agent, status: 'working', task: AFTER[item.kind] };
-};
-
-const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshCount, isLive }: FleetViewProps) => {
+const FleetView = ({ pipelineId, agents, lanes, messages, reviews, tasks, isLive }: FleetViewProps) => {
+    const [openedAt] = useState(() => Date.now());
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [isTalkOpen, setTalkOpen] = useState(() => window.matchMedia(ROOMY).matches);
     const [isCardFolded, setCardFolded] = useState(() => !window.matchMedia(WIDE).matches);
     const [isTasksFolded, setTasksFolded] = useState(() => !window.matchMedia(WIDE).matches);
-    const [mine, setMine] = useState<PipelineTask[]>([]);
-    const verdicts = useVerdicts(reviews);
-    const liveTasks = useReplay(taskEvents, TASK_EVERY_MS);
+    const addTask = useMutation(taskRoutes.add, { path: { id: pipelineId } });
+    const send = useSendMessage(pipelineId);
     const thread = useRef<HTMLDivElement>(null);
-    const shown = agents.map((agent) => {
-        const item = reviews.find((entry) => entry.agentId === agent.id && entry.state === 'waiting');
-
-        return item === undefined ? agent : afterDecision(agent, item, verdicts.get(item.id) ?? 'waiting');
-    });
-    const selected = shown.find((agent) => agent.id === selectedId);
-    const waiting = shown.find((agent) => agent.status === 'waiting');
-    const review = waiting === undefined ? undefined : reviews.find((item) => item.agentId === waiting.id && verdicts.get(item.id) === 'waiting');
+    const isFresh = (at: string): boolean => Date.parse(at) > openedAt;
+    const selected = agents.find((agent) => agent.id === selectedId);
+    const waiting = agents.find((agent) => agent.status === 'waiting');
+    const review = waiting === undefined ? undefined : reviews.find((item) => item.agentId === waiting.id && item.state === 'waiting');
     const feed = messages.slice(-FEED);
-    const allTasks = [...applyTasks(tasks, liveTasks), ...mine];
-    const freshIds = [...liveTasks.flatMap((event) => event.kind === 'add' ? [event.task.id] : []), ...mine.map((task) => task.id)];
+    const freshIds = tasks.filter((task) => isFresh(task.addedAt)).map((task) => task.id);
+    const freshCount = messages.some((message) => isFresh(message.at)) ? 1 : 0;
     const lead = agents.find((agent) => agent.role === 'lead');
     const [recipient, setRecipient] = useState(lead?.name ?? 'Lead');
     const people = agents.filter((agent) => agent.status !== 'planned' && agent.role !== 'orchestrator').map((agent) => agent.name);
@@ -92,27 +71,36 @@ const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshC
         if(element !== null) element.scrollTop = element.scrollHeight;
     }, [feed.length, isTalkOpen]);
 
-    const addTask = (title: string, ownerId: string | null) => {
-        const owner = agents.find((agent) => agent.id === ownerId);
-        setMine([...mine, { id: `mine-${mine.length + 1}`, pipelineId: agents[0]?.pipelineId ?? '', title, state: 'pending', ownerId, addedById: 'researcher', addedAt: new Date().toISOString(), note: '' }]);
-        toast(owner === undefined ? 'Added. The orchestrator will give it to an agent.' : `Added for ${owner.name}.`);
+    const add = async (title: string, ownerId: string | null) => {
+        try{
+            await addTask.run({ body: { title, ownerId } });
+            const owner = agents.find((agent) => agent.id === ownerId);
+            toast(owner === undefined ? 'Added. The orchestrator will give it to an agent.' : `Added for ${owner.name}.`);
+        }catch(cause: unknown){
+            toastFailure(cause);
+        }
+    };
+
+    const sendToRecipient = (text: string) => {
+        const to = agents.find((agent) => agent.name === recipient);
+        if(to !== undefined) send(to, text);
     };
 
     const topDock = (): Dock[] => {
-        if(selected !== undefined) return [{ key: 'agent', agentId: selected.id, tone: 'line', isRoomy: true, content: <AgentPeek agent={selected} agents={shown} messages={messages} onClose={() => setSelectedId(null)} /> }];
+        if(selected !== undefined) return [{ key: 'agent', agentId: selected.id, tone: 'line', isRoomy: true, content: <AgentPeek agent={selected} agents={agents} messages={messages} onClose={() => setSelectedId(null)} /> }];
         if(review === undefined || waiting === undefined) return [];
 
         return [{ key: 'decision', agentId: waiting.id, tone: 'wait', isRoomy: !isCardFolded, content: <DecisionCard item={review} agentName={waiting.name} isFolded={isCardFolded} onFold={setCardFolded} /> }];
     };
 
-    const aside = allTasks.length === 0 ? null : <TasksPanel tasks={allTasks} agents={shown} freshIds={freshIds} isFolded={isTasksFolded} onFold={setTasksFolded} onSelectAgent={setSelectedId} onAdd={addTask} />;
+    const aside = tasks.length === 0 ? null : <TasksPanel tasks={tasks} agents={agents} freshIds={freshIds} isFolded={isTasksFolded} onFold={setTasksFolded} onSelectAgent={setSelectedId} onAdd={(title, ownerId) => void add(title, ownerId)} />;
 
     return (
         <div className='relative h-[36rem] shrink-0 bg-[radial-gradient(120%_90%_at_50%_0%,var(--panel)_0%,var(--band)_75%)] lg:h-auto lg:min-h-0 lg:flex-1'>
-            <AgentGraph agents={shown} lanes={lanes} messages={messages} selectedId={selectedId} aside={aside} isAsideRoomy={aside !== null && !isTasksFolded} docks={topDock()} rightRoom={isTalkOpen ? SIDE_ROOM : 0} onSelect={setSelectedId} />
+            <AgentGraph agents={agents} lanes={lanes} messages={messages} selectedId={selectedId} aside={aside} isAsideRoomy={aside !== null && !isTasksFolded} docks={topDock()} rightRoom={isTalkOpen ? SIDE_ROOM : 0} onSelect={setSelectedId} />
             <p className='pointer-events-none absolute left-1/2 top-4 hidden -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full glass px-3.5 py-1.5 text-[12px] shadow-[0_0_0_1px_var(--line)] md:flex'>
                 {TALLY.map((entry) => {
-                    const total = shown.filter((agent) => entry.statuses.includes(agent.status)).length;
+                    const total = agents.filter((agent) => entry.statuses.includes(agent.status)).length;
 
                     return total === 0 ? null : <span key={entry.label}><StatusText tone={entry.tone}>{total} {entry.label}</StatusText></span>;
                 })}
@@ -131,7 +119,7 @@ const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshC
                         <MessageThread messages={feed} agents={agents} freshCount={freshCount} />
                     </ScrollShadow>
                     <div className='shrink-0 p-2.5'>
-                        <Composer placeholder='Message the fleet…' choice={{ label: 'Send to', value: recipient, options: people, onChange: setRecipient }} onSend={() => toast(`Sent to ${recipient}.`)} />
+                        <Composer placeholder='Message the fleet…' choice={{ label: 'Send to', value: recipient, options: people, onChange: setRecipient }} onSend={(turn) => sendToRecipient(turn.text)} />
                     </div>
                 </section>
             ) : (

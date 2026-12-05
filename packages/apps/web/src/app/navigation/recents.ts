@@ -1,8 +1,9 @@
 import { everyPlace } from '@/app/navigation/places';
 import { chatOf } from '@/modules/chats/utils/store';
 import { parsed } from '@/shared/utils/json';
-import { pipelineById } from '@/mock/pipelines';
-import { sectionsOf, tabOf } from '@/modules/pipelines/utils/tabs';
+import { sectionLabel, tabOf } from '@/modules/pipelines/utils/tabs';
+import { prefetch } from '@pollium/readable-react/query/useQuery';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import typia from 'typia';
 import { useSyncExternalStore } from 'react';
 
@@ -28,15 +29,13 @@ const load = (): Recent[] => {
 let recents = load();
 const listeners = new Set<() => void>();
 
-const recentOf = (pathname: string, search: string): Recent | null => {
+const recentOf = async (pathname: string, search: string): Promise<Recent | null> => {
     const [, root = '', id = ''] = pathname.split('/');
     if(root === 'pipelines' && id === 'new') return { to: pathname, section: 'Pipelines', name: 'New pipeline' };
     if(root === 'pipelines' && id !== ''){
-        const pipeline = pipelineById(id);
-        if(pipeline === undefined) return null;
-        const tab = tabOf(search);
+        const pipeline = await prefetch(pipelineRoutes.read, { path: { id } });
 
-        return { to: `${pathname}${search}`, section: sectionsOf(pipeline).find((section) => section.id === tab)?.label ?? 'Fleet', name: pipeline.title };
+        return pipeline === null ? null : { to: `${pathname}${search}`, section: sectionLabel(tabOf(search)), name: pipeline.title };
     }
     if(root === 'chats' && id !== ''){
         const chat = chatOf(id);
@@ -48,8 +47,8 @@ const recentOf = (pathname: string, search: string): Recent | null => {
     return place === undefined || place.to === '/' ? null : { to: pathname, section: '', name: place.label };
 };
 
-export const visit = (pathname: string, search: string) => {
-    const recent = recentOf(pathname, search);
+export const visit = async (pathname: string, search: string) => {
+    const recent = await recentOf(pathname, search);
     if(recent === null) return;
     recents = [recent, ...recents.filter((entry) => entry.to !== recent.to)].slice(0, KEPT);
     try{

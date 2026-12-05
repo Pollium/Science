@@ -2,6 +2,8 @@ export type ReviewKind = 'paper' | 'question' | 'claim' | 'figure';
 
 export type ReviewState = 'waiting' | 'approved' | 'changes' | 'rejected' | 'delegated';
 
+export type ReviewOutcome = Exclude<ReviewState, 'waiting'>;
+
 export interface Claim{
     id: string;
     text: string;
@@ -21,7 +23,14 @@ export interface ReviewItem{
     requestedAt: string;
 }
 
+export interface ReviewDecision{
+    state: ReviewOutcome;
+    note: string;
+}
+
 export type CommentAuthor = 'editor' | 'reviewer' | 'figures' | 'citations';
+
+export type CommentDecision = 'open' | 'applied' | 'approved' | 'dismissed';
 
 export interface PaperComment{
     id: string;
@@ -33,4 +42,9 @@ export interface PaperComment{
     body: string;
     proposal: string;
     isRewrite: boolean;
+    decision: CommentDecision;
+}
+
+export interface CommentDecisionInput{
+    decision: CommentDecision;
 }

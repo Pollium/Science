@@ -6,13 +6,17 @@ import SeedPapers from '@/modules/pipelines/components/SeedPapers';
 import TemplateTile from '@/modules/pipelines/components/TemplateTile';
 import Toggle from '@/modules/pipelines/components/Toggle';
 import { KIND_LABEL } from '@/modules/pipelines/utils/labels';
-import { clusters } from '@/mock/clusters';
-import { gateways } from '@/mock/gateways';
-import { templates } from '@/mock/templates';
+import { toastFailure } from '@/modules/pipelines/utils/copy';
+import { briefOf, namingOf } from '@/modules/pipelines/utils/naming';
 import { useChat } from '@/modules/chats/hooks/use-chats';
 import { sourcesOf } from '@/modules/chats/utils/lead';
-import { toast } from '@heroui/react';
+import { useMutation } from '@pollium/readable-react/query/useMutation';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { clusterRoutes } from '@science/contracts/clusters/routes';
+import { gatewayRoutes } from '@science/contracts/gateways/routes';
 import { PipelineKind } from '@science/contracts/pipelines/domain';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
+import { templateRoutes } from '@science/contracts/templates/routes';
 import { ChevronRight } from 'lucide-react';
 import { FormEvent, ReactNode, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -42,9 +46,29 @@ const STEP: Record<StepId, StepCopy> = {
 };
 
 const SEED_EXAMPLE = ['10.1088/0965-0393/24/5/055007', '10.1103/PhysRevB.73.054104', '10.1073/pnas.1505788112'];
-const LAUNCH_TARGET = '/pipelines/gb-diffusion';
 const FIELD = 'rounded-2xl bg-foreground/[0.04] text-[15px] text-foreground outline-none transition-shadow placeholder:text-faint focus:shadow-[inset_0_0_0_1.5px_var(--foreground)]';
 const GROUP = 'flex flex-col overflow-hidden rounded-2xl bg-foreground/[0.04]';
+
+interface Readiness{
+    step: StepId;
+    hasBrief: boolean;
+    hasProject: boolean;
+    hasCluster: boolean;
+    hasLimits: boolean;
+    hasGateway: boolean;
+}
+
+const blockerOf = ({ step, hasBrief, hasProject, hasCluster, hasLimits, hasGateway }: Readiness): string | null => {
+    if(step === 'area' && !hasBrief) return 'Describe the area or add a paper first';
+    if(step === 'project' && !hasProject) return 'Choose the project first';
+    if(step === 'compute' && !hasCluster) return 'Connect a machine first';
+    if(step === 'compute' && !hasLimits) return 'Write each limit as a number';
+    if(step === 'review' && !hasGateway) return 'Add a gateway first';
+
+    return null;
+};
+
+const isAmount = (text: string): boolean => text.trim() !== '' && Number.isFinite(Number(text)) && Number(text) > 0;
 
 const isKind = (value: string | null): value is PipelineKind => KINDS.some((kind) => kind.id === value);
 
@@ -68,11 +92,11 @@ const NewPipelinePage = () => {
     const draft = chat?.draft ?? null;
     const [kind, setKind] = useState<PipelineKind>(draft?.kind ?? (isKind(requested) ? requested : 'frontier'));
     const [stepIndex, setStepIndex] = useState(draft !== null || isKind(requested) ? 1 : 0);
-    const [area, setArea] = useState(draft === null ? '' : `${draft.area} ${draft.question}`);
+    const [area, setArea] = useState(briefOf(draft));
     const [seeds, setSeeds] = useState<string[]>(draft?.seeds ?? SEED_EXAMPLE);
     const [picked, setPicked] = useState<Picked | null>(null);
     const [templateId, setTemplateId] = useState('arxiv');
-    const [clusterId, setClusterId] = useState('hpc-lab');
+    const [pickedClusterId, setClusterId] = useState<string | null>(null);
     const [budget, setBudget] = useState('400');
     const [gpuHours, setGpuHours] = useState('300');
     const [isSpendCapped, setSpendCapped] = useState(true);
@@ -80,9 +104,15 @@ const NewPipelinePage = () => {
     const [asksQuestion, setAsksQuestion] = useState(true);
     const [asksFigures, setAsksFigures] = useState(false);
     const [asksDraft, setAsksDraft] = useState(true);
+    const templates = useQuery(templateRoutes.list).data ?? [];
+    const clusters = useQuery(clusterRoutes.list).data ?? [];
+    const gateways = useQuery(gatewayRoutes.list).data ?? [];
+    const create = useMutation(pipelineRoutes.create);
     const files = chat?.turns.flatMap((turn) => turn.files) ?? [];
     const sources = chat === undefined ? [] : sourcesOf(chat);
-    const gateway = gateways[0];
+    const gateway = gateways.find((entry) => entry.isDefault) ?? gateways[0];
+    const online = clusters.filter((entry) => entry.status !== 'offline');
+    const clusterId = pickedClusterId ?? online[0]?.id ?? null;
     const steps = stepsOf(kind);
     const step = steps[Math.min(stepIndex, steps.length - 1)] ?? 'kind';
     const isLast = step === 'review';
@@ -90,9 +120,29 @@ const NewPipelinePage = () => {
     const cluster = clusters.find((entry) => entry.id === clusterId);
     const template = templates.find((entry) => entry.id === templateId);
     const asks = [isRevision ? null : asksQuestion ? 'before spending compute on a question' : null, asksFigures ? 'for every figure' : 'for figures it is unsure of', asksDraft ? 'before the paper is final' : null].filter((entry) => entry !== null);
-    const blocker = step === 'area' && area.trim() === '' && seeds.length === 0 ? 'Describe the area or add a paper first' : step === 'project' && picked === null ? 'Choose the project first' : null;
+    const blocker = blockerOf({ step, hasBrief: area.trim() !== '' || seeds.length > 0, hasProject: picked !== null, hasCluster: cluster !== undefined, hasLimits: (!isSpendCapped || isAmount(budget)) && (!isGpuCapped || isAmount(gpuHours)), hasGateway: gateway !== undefined });
 
     const go = (index: number) => setStepIndex(Math.max(0, Math.min(index, steps.length - 1)));
+
+    const launch = async () => {
+        if(cluster === undefined || gateway === undefined) return;
+        try{
+            const created = await create.run({ body: {
+                kind,
+                ...namingOf({ kind, brief: area, seeds, picked, draft }),
+                seeds: isRevision ? [] : seeds,
+                templateId: isRevision ? null : templateId,
+                clusterId: cluster.id,
+                gatewayId: gateway.id,
+                limits: { spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
+                checks: { question: !isRevision && asksQuestion, everyFigure: asksFigures, draft: asksDraft },
+                project: isRevision && picked !== null ? { name: picked.name, files: picked.files } : null
+            } });
+            void navigate(`/pipelines/${created.id}`);
+        }catch(cause: unknown){
+            toastFailure(cause);
+        }
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -101,8 +151,7 @@ const NewPipelinePage = () => {
             go(stepIndex + 1);
             return;
         }
-        toast('In this mockup, launching opens a sample pipeline that has just started its survey.');
-        void navigate(LAUNCH_TARGET);
+        void launch();
     };
 
     const chooseKind = (next: PipelineKind) => {
@@ -201,7 +250,7 @@ const NewPipelinePage = () => {
                         {step === 'compute' ? (
                             <div className='flex flex-col gap-3'>
                                 <div className='flex flex-col gap-2.5'>
-                                    {clusters.filter((entry) => entry.status !== 'offline').map((entry) => (
+                                    {online.map((entry) => (
                                         <Choice
                                             key={entry.id}
                                             name='cluster'
@@ -231,7 +280,7 @@ const NewPipelinePage = () => {
                                         </div>
                                     ))}
                                 </div>
-                                <p className='px-4 text-[12.5px] leading-[1.5] text-muted'>{isSpendCapped && isGpuCapped ? '' : 'Without a limit the fleet runs until the work is done. You can pause it at any time. '}The agents think and search through {gateway.name}. <Link to='/gateways' className='text-foreground hover:underline'>Models for each role</Link></p>
+                                <p className='px-4 text-[12.5px] leading-[1.5] text-muted'>{isSpendCapped && isGpuCapped ? '' : 'Without a limit the fleet runs until the work is done. You can pause it at any time. '}{gateway === undefined ? '' : `The agents think and search through ${gateway.name}. `}<Link to='/gateways' className='text-foreground hover:underline'>Models for each role</Link></p>
                             </div>
                         ) : null}
 
@@ -257,7 +306,7 @@ const NewPipelinePage = () => {
                     </section>
 
                     <div className='mt-auto flex flex-col items-center gap-3 pt-12'>
-                        <button type='submit' disabled={blocker !== null} className='flex h-12 min-w-[15rem] items-center justify-center rounded-full bg-foreground px-8 text-[15px] font-medium text-panel transition-opacity hover:opacity-90 disabled:opacity-35'>
+                        <button type='submit' disabled={blocker !== null || create.loading} className='flex h-12 min-w-[15rem] items-center justify-center rounded-full bg-foreground px-8 text-[15px] font-medium text-panel transition-opacity hover:opacity-90 disabled:opacity-35'>
                             {isLast ? 'Launch the fleet' : 'Continue'}
                         </button>
                         <span className='min-h-5 text-center text-[13px] text-muted'>{blocker ?? (isLast ? `About ${isRevision ? 7 : 14} agents. You can watch, message or pause any of them.` : '')}</span>

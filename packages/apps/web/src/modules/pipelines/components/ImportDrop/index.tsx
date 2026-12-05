@@ -2,6 +2,7 @@ import { ChangeEvent, DragEvent, useState } from 'react';
 
 export interface Picked{
     name: string;
+    files: string[];
     tex: string[];
     others: number;
 }
@@ -11,12 +12,12 @@ const LISTED = 6;
 
 const fromFiles = (files: File[]): Picked => {
     const single = files.length === 1 ? files[0] : null;
-    if(single !== null && single.name.toLowerCase().endsWith('.zip')) return { name: single.name, tex: [], others: 1 };
+    if(single !== null && single.name.toLowerCase().endsWith('.zip')) return { name: single.name, files: [single.name], tex: [], others: 1 };
 
     const paths = files.map((file) => file.webkitRelativePath === '' ? file.name : file.webkitRelativePath);
     const tex = paths.filter((path) => TEX.test(path));
 
-    return { name: paths[0]?.split('/')[0] ?? 'Selection', tex, others: paths.length - tex.length };
+    return { name: paths[0]?.split('/')[0] ?? 'Selection', files: paths, tex, others: paths.length - tex.length };
 };
 
 interface ImportDropProps{

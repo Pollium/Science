@@ -1,12 +1,6 @@
-import { ReviewItem, ReviewState } from '@science/contracts/reviews/domain';
-
-export interface Verdict{
-    state: ReviewState;
-    signed: string[];
-}
-
-const verdicts = new Map<string, Verdict>();
+const signedClaims = new Map<string, string[]>();
 const listeners = new Set<() => void>();
+const NONE: string[] = [];
 
 export const subscribe = (listener: () => void): (() => void) => {
     listeners.add(listener);
@@ -14,16 +8,9 @@ export const subscribe = (listener: () => void): (() => void) => {
     return () => listeners.delete(listener);
 };
 
-export const verdictOf = (item: ReviewItem): Verdict => {
-    const known = verdicts.get(item.id);
-    if(known !== undefined) return known;
-    const fresh = { state: item.state, signed: [] };
-    verdicts.set(item.id, fresh);
+export const signedOf = (reviewId: string): string[] => signedClaims.get(reviewId) ?? NONE;
 
-    return fresh;
-};
-
-export const setVerdict = (id: string, verdict: Verdict): void => {
-    verdicts.set(id, verdict);
+export const setSigned = (reviewId: string, signed: string[]): void => {
+    signedClaims.set(reviewId, signed);
     for(const listener of listeners) listener();
 };

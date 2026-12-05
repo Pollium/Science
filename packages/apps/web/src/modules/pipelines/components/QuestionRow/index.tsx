@@ -15,7 +15,7 @@ const QuestionRow = ({ question }: { question: CandidateQuestion }) => (
             </summary>
             <div className='flex flex-col gap-3 pb-4 pe-4 ps-4 sm:ps-[8.5rem]'>
                 <p className='text-[12.5px] leading-[1.5] text-foreground/80'>{question.evidence}</p>
-                <Dossier dossier={question.dossier} />
+                <Dossier pipelineId={question.pipelineId} dossier={question.dossier} />
             </div>
         </details>
     </li>

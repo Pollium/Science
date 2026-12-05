@@ -1,10 +1,11 @@
 import PaperLine from '@/modules/pipelines/components/PaperLine';
 import { QUESTION_VERDICT } from '@/modules/pipelines/utils/labels';
-import { papersOf, questionsOf } from '@/mock/literature';
 import Dialog from '@/shared/components/Dialog';
 import DialogHead from '@/shared/components/DialogHead';
 import Meter from '@/shared/components/Meter';
 import { ScrollShadow } from '@heroui/react';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { literatureRoutes } from '@science/contracts/literature/routes';
 
 interface DossierSheetProps{
     pipelineId: string;
@@ -15,7 +16,9 @@ interface DossierSheetProps{
 const PERCENT = 100;
 
 const DossierSheet = ({ pipelineId, isOpen, onClose }: DossierSheetProps) => {
-    const questions = questionsOf(pipelineId);
+    const target = { path: { id: pipelineId } };
+    const questions = useQuery(literatureRoutes.questions, target).data ?? [];
+    const papers = useQuery(literatureRoutes.papers, target).data ?? [];
     const chosen = questions.find((question) => question.isChosen);
     const others = questions.filter((question) => !question.isChosen);
     if(chosen === undefined) return null;
@@ -40,7 +43,7 @@ const DossierSheet = ({ pipelineId, isOpen, onClose }: DossierSheetProps) => {
                 </section>
                 <section aria-label='Closest prior work' className='flex flex-col gap-2'>
                     <h3 className='px-5 text-[13px] font-medium'>Closest prior work</h3>
-                    <ul className='border-y border-line'>{papersOf(dossier.closestIds).map((paper) => <PaperLine key={paper.id} paper={paper} />)}</ul>
+                    <ul className='border-y border-line'>{papers.filter((paper) => dossier.closestIds.includes(paper.id)).map((paper) => <PaperLine key={paper.id} paper={paper} />)}</ul>
                 </section>
                 {others.length === 0 ? null : (
                     <section aria-label='Also considered' className='mt-6 flex flex-col gap-2'>

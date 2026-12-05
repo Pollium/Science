@@ -1,7 +1,8 @@
 import Grain, { Palette } from '@/shared/components/Grain';
 import { REVIEW_KIND_LABEL } from '@/modules/review/utils/labels';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { ReviewItem, ReviewKind } from '@science/contracts/reviews/domain';
-import { pipelineById } from '@/mock/pipelines';
 import { Link } from 'react-router-dom';
 
 const PALETTE: Record<ReviewKind, Palette> = {
@@ -12,7 +13,7 @@ const PALETTE: Record<ReviewKind, Palette> = {
 };
 
 const Highlight = ({ item, waiting }: { item: ReviewItem; waiting: number }) => {
-    const pipeline = pipelineById(item.pipelineId);
+    const pipeline = useQuery(pipelineRoutes.list).data?.find((entry) => entry.id === item.pipelineId);
     const palette = PALETTE[item.kind];
 
     return (

@@ -1,5 +1,8 @@
 import { ago } from '@/mock/time';
-import { Pipeline, Stage, StageId } from '@science/contracts/pipelines/domain';
+import { Checkpoints, Limits, Pipeline, Stage, StageId } from '@science/contracts/pipelines/domain';
+
+const LIMITS: Limits = { spendUsd: 400, gpuHours: 300 };
+const CHECKS: Checkpoints = { question: true, everyFigure: false, draft: true };
 
 const ORDER: StageId[] = ['survey', 'gap', 'plan', 'run', 'write', 'critique', 'review'];
 
@@ -21,12 +24,16 @@ export const pipelines: Pipeline[] = [
         area: 'Atomistic simulation · structure identification',
         status: 'running',
         stages: stagesAt('run'),
+        lanes: ['', 'Literature', 'Plan', 'Benchmarks', 'Paper'],
         templateId: 'arxiv',
         clusterId: 'ws-office',
         gatewayId: 'pollium',
         workspaceId: 'ws-ptm',
         seedIds: ['larsen2016', 'stukowski2012', 'ackland2006', 'lazar2015', 'chung2022'],
         spend: { tokens: 18_400_000, costUsd: 212.4, computeHours: 61 },
+        limits: LIMITS,
+        checks: CHECKS,
+        project: null,
         createdAt: ago(60 * 52),
         updatedAt: ago(2)
     },
@@ -38,12 +45,16 @@ export const pipelines: Pipeline[] = [
         area: 'High-entropy alloys · deformation twinning',
         status: 'waiting',
         stages: stagesAt('gap'),
+        lanes: ['', 'Literature', 'Question', 'Plan', 'Run and write'],
         templateId: 'arxiv',
         clusterId: 'hpc-lab',
         gatewayId: 'pollium',
         workspaceId: 'ws-hea',
         seedIds: ['cantor2004', 'laplanche2016', 'choi2018'],
         spend: { tokens: 6_100_000, costUsd: 71.9, computeHours: 0 },
+        limits: LIMITS,
+        checks: CHECKS,
+        project: null,
         createdAt: ago(60 * 9),
         updatedAt: ago(14)
     },
@@ -55,12 +66,16 @@ export const pipelines: Pipeline[] = [
         area: 'Fusion materials · radiation damage',
         status: 'review',
         stages: stagesAt('review'),
+        lanes: ['', 'Read', 'Plan', 'Critique', 'Apply'],
         templateId: 'revtex',
         clusterId: 'ws-office',
         gatewayId: 'pollium',
         workspaceId: 'ws-wre',
         seedIds: ['byggmastar2019', 'thompson2015', 'bartok2010'],
         spend: { tokens: 9_800_000, costUsd: 118.2, computeHours: 7 },
+        limits: LIMITS,
+        checks: CHECKS,
+        project: { name: 'revision', files: ['paper/main.tex', 'paper/references.bib', 'paper/sections/abstract.tex', 'paper/sections/introduction.tex', 'paper/sections/methods.tex', 'paper/sections/results.tex', 'figures/fig3.pdf'] },
         createdAt: ago(60 * 30),
         updatedAt: ago(38)
     },
@@ -72,12 +87,16 @@ export const pipelines: Pipeline[] = [
         area: 'Interfaces · diffusion',
         status: 'running',
         stages: stagesAt('survey'),
+        lanes: ['', 'Literature', 'Question'],
         templateId: 'arxiv',
         clusterId: 'hpc-lab',
         gatewayId: 'pollium',
         workspaceId: 'ws-gb',
         seedIds: ['olmsted2009', 'frolov2013', 'suzuki2005'],
         spend: { tokens: 2_300_000, costUsd: 24.6, computeHours: 0 },
+        limits: LIMITS,
+        checks: CHECKS,
+        project: null,
         createdAt: ago(95),
         updatedAt: ago(1)
     },
@@ -89,12 +108,16 @@ export const pipelines: Pipeline[] = [
         area: 'Machine-learned interatomic potentials',
         status: 'done',
         stages: stagesAt('complete'),
+        lanes: ['', 'Run', 'Lead', 'Paper'],
         templateId: 'arxiv',
         clusterId: 'win-lab',
         gatewayId: 'pollium',
         workspaceId: 'ws-mlip',
         seedIds: ['batzner2022', 'musaelian2023', 'batatia2022'],
         spend: { tokens: 31_700_000, costUsd: 366.0, computeHours: 140 },
+        limits: LIMITS,
+        checks: CHECKS,
+        project: null,
         createdAt: ago(60 * 24 * 11),
         updatedAt: ago(60 * 24 * 2)
     }

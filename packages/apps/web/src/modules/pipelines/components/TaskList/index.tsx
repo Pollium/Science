@@ -1,6 +1,6 @@
 import { elapsed } from '@/shared/utils/format';
 import { ScrollShadow } from '@heroui/react';
-import { Agent } from '@science/contracts/agents/domain';
+import { Agent, RESEARCHER } from '@science/contracts/agents/domain';
 import { PipelineTask, TaskState } from '@science/contracts/tasks/domain';
 import { Circle, CircleCheck, CircleMinus, LoaderCircle, LucideIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
@@ -13,7 +13,6 @@ interface TaskListProps{
 }
 
 const LATER_MS = 60 * 60_000;
-const RESEARCHER = 'researcher';
 const OPENING = 8;
 
 const ICON: Record<TaskState, { icon: LucideIcon; className: string }> = {

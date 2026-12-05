@@ -3,8 +3,8 @@ import FileTree from '@/modules/paper/components/FileTree';
 import Lazo from '@/modules/paper/components/Lazo';
 import PdfPreview from '@/modules/paper/components/PdfPreview';
 import SourceEditor from '@/modules/paper/components/SourceEditor';
+import { useCommentDecision } from '@/modules/paper/hooks/use-comment-decision';
 import { useMargin } from '@/modules/paper/hooks/use-margin';
-import { Decision } from '@/modules/paper/utils/decisions';
 import { languageOf, monaco } from '@/modules/paper/utils/monaco';
 import { PdfSource, sourceOf } from '@/modules/paper/utils/pdf';
 import { Proposal, ProposalStatus, Target, targetOf } from '@/modules/paper/utils/proposal';
@@ -28,6 +28,7 @@ import { Check, ChevronDown, FolderTree, MessageSquareText } from 'lucide-react'
 import { Fragment, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 interface PaperEditorProps{
+    pipelineId: string;
     workspaceId: string;
     comments: PaperComment[];
 }
@@ -102,7 +103,7 @@ const Crumbs = ({ path }: { path: string }) => (
     </p>
 );
 
-const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
+const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) => {
     const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
     const [files, setFiles] = useState<WorkspaceFile[]>([]);
     const [load, setLoad] = useState<Load>('loading');
@@ -122,7 +123,6 @@ const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
     const [isAuto, setAuto] = useState(() => stored(AUTO_KEY) !== BY_HAND);
     const [isTreeOpen, setTreeOpen] = useState(() => window.matchMedia(WIDE).matches);
     const [activeId, setActiveId] = useState<string | null>(null);
-    const [decisions, setDecisions] = useState<Record<string, Decision>>({});
     const [target, setTarget] = useState<Target | null>(null);
     const [isWriting, setWriting] = useState(false);
     const [chosenModel, setChosenModel] = useState<string | null>(null);
@@ -147,13 +147,13 @@ const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
 
     const here = comments.filter((comment) => comment.file === openPath && comment.from > 0);
     const pinned = previewPath === null ? [] : comments.filter((comment) => comment.file === previewPath);
-    const decisionOf = (id: string): Decision => decisions[id] ?? 'open';
-    const openIds = comments.filter((comment) => decisionOf(comment.id) === 'open').map((comment) => comment.id);
-    const hiddenKey = comments.filter((comment) => decisionOf(comment.id) !== 'open').map((comment) => comment.id).join(',');
+    const decide = useCommentDecision(pipelineId);
+    const openIds = comments.filter((comment) => comment.decision === 'open').map((comment) => comment.id);
+    const hiddenKey = comments.filter((comment) => comment.decision !== 'open').map((comment) => comment.id).join(',');
     const errors = result?.errors ?? [];
     const errorKey = errors.filter((error) => error.file === openPath).map((error) => error.line).join(',');
     const counts = new Map<string, number>();
-    for(const comment of comments.filter((entry) => decisionOf(entry.id) === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
+    for(const comment of comments.filter((entry) => entry.decision === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
     const tree = useMemo(() => treeOf(files), [files]);
     const writerModel = chosenModel ?? roleModels?.find((entry) => entry.role === 'writer')?.model ?? WRITER_FALLBACK;
     const writerModels = gateways?.find((gateway) => gateway.isDefault)?.models ?? [writerModel];
@@ -332,8 +332,6 @@ const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
         }
     };
 
-    const decide = (id: string, decision: Decision) => setDecisions((current) => ({ ...current, [id]: decision }));
-
     const replace = (id: string, text: string): boolean => {
         const model = editor?.getModel() ?? null;
         const mark = remarks?.markOf(id);
@@ -361,7 +359,7 @@ const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
 
     const undo = (comment: PaperComment) => {
         const original = originals.current.get(comment.id);
-        if(decisionOf(comment.id) === 'applied' && original !== undefined) replace(comment.id, original);
+        if(comment.decision === 'applied' && original !== undefined) replace(comment.id, original);
         decide(comment.id, 'open');
     };
 
@@ -564,7 +562,6 @@ const PaperEditor = ({ workspaceId, comments }: PaperEditorProps) => {
                                 pinned={pinned}
                                 tops={margin.tops}
                                 activeId={activeId}
-                                decisions={decisions}
                                 railRef={rail}
                                 onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
                                 cardRef={margin.cardRef}

@@ -4,13 +4,14 @@ import Row from '@/shared/components/Row';
 import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
 import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE } from '@/modules/pipelines/utils/labels';
+import { useSendMessage } from '@/modules/pipelines/hooks/use-send-message';
 import { modelLabel } from '@/shared/utils/models';
 import { count } from '@/shared/utils/format';
 import { terminalsOf } from '@/mock/terminals';
 import { isOpen } from '@/modules/terminals/utils/labels';
 import { Link } from 'react-router-dom';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
-import { ScrollShadow, toast } from '@heroui/react';
+import { ScrollShadow } from '@heroui/react';
 import { X } from 'lucide-react';
 
 interface AgentPeekProps{
@@ -24,9 +25,10 @@ const RECENT = 4;
 
 const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
     const own = messages.filter((message) => message.fromId === agent.id || message.toId === agent.id);
-    const peers = [...new Set(own.map((message) => message.fromId === agent.id ? message.toId : message.fromId))];
+    const peers = [...new Set(own.map((message) => message.fromId === agent.id ? message.toId : message.fromId))].flatMap((id) => agents.filter((peer) => peer.id === id));
     const terminals = terminalsOf(agent.pipelineId).filter((terminal) => terminal.agentId === agent.id);
     const open = terminals.filter(isOpen).length;
+    const send = useSendMessage(agent.pipelineId);
 
     return (
         <aside aria-label={agent.name} className='flex max-h-full w-[22rem] flex-col overflow-hidden glass rounded-2xl shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
@@ -47,7 +49,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                             <Link to={`/pipelines/${agent.pipelineId}?tab=terminals&agent=${encodeURIComponent(agent.id)}`} className='hover:underline'>{open === 0 ? `${terminals.length} closed` : `${open} open`}</Link>
                         </Row>
                     )}
-                    <Row label='Talks with'>{peers.length === 0 ? <span className='text-faint'>Nobody yet</span> : peers.map((id) => agents.find((peer) => peer.id === id)?.name).join(', ')}</Row>
+                    <Row label='Talks with'>{peers.length === 0 ? <span className='text-faint'>Nobody yet</span> : peers.map((peer) => peer.name).join(', ')}</Row>
                 </div>
                 <div className='flex flex-col gap-1'>
                     <h3 className='px-4 text-[13px] font-medium'>Recent messages</h3>
@@ -57,7 +59,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                 </div>
             </ScrollShadow>
             <div className='shrink-0 p-2.5'>
-                <Composer placeholder={`Message ${agent.name}…`} onSend={() => toast(`Sent to ${agent.name}.`)} />
+                <Composer placeholder={`Message ${agent.name}…`} onSend={(turn) => send(agent, turn.text)} />
             </div>
         </aside>
     );

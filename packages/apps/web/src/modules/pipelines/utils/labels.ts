@@ -78,5 +78,6 @@ export const MESSAGE_VERB: Record<MessageKind, string> = {
     question: 'asks',
     objection: 'objects to',
     handoff: 'hands off to',
-    artifact: 'shares with'
+    artifact: 'shares with',
+    note: 'writes to'
 };

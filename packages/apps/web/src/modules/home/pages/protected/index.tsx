@@ -8,10 +8,11 @@ import StatusText from '@/shared/components/StatusText';
 import { AnalyticsRange } from '@science/contracts/analytics/domain';
 import { STATUS_LABEL, STATUS_TONE } from '@/modules/pipelines/utils/labels';
 import { elapsed } from '@/shared/utils/format';
-import { metricsOf } from '@/mock/analytics';
-import { pipelines } from '@/mock/pipelines';
-import { reviewItems } from '@/mock/reviews';
 import { useRecents } from '@/app/navigation/recents';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { analyticsRoutes } from '@science/contracts/analytics/routes';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
+import { reviewRoutes } from '@science/contracts/reviews/routes';
 import { useState } from 'react';
 
 const ROWS = 5;
@@ -24,9 +25,9 @@ const isRange = (value: string): value is AnalyticsRange => RANGES.some((range) 
 const HomePage = () => {
     const recents = useRecents();
     const [range, setRange] = useState<AnalyticsRange>('24h');
-    const open = pipelines.filter((pipeline) => pipeline.status !== 'done');
-    const waiting = reviewItems.filter((item) => item.state === 'waiting').sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
-    const metrics = metricsOf(range);
+    const open = (useQuery(pipelineRoutes.list).data ?? []).filter((pipeline) => pipeline.status !== 'done');
+    const waiting = (useQuery(reviewRoutes.list).data ?? []).filter((item) => item.state === 'waiting').sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
+    const metrics = useQuery(analyticsRoutes.metrics, { query: { range } }).data ?? [];
 
     return (
         <div className='flex min-h-0 flex-1 flex-col'>

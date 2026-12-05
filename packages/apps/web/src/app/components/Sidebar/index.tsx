@@ -1,7 +1,6 @@
 import AppPanel from '@/app/components/AppPanel';
 import ChatsPanel from '@/app/components/ChatsPanel';
 import PipelinePanel from '@/app/components/PipelinePanel';
-import { pipelineById } from '@/mock/pipelines';
 import { Search, SquarePen } from 'lucide-react';
 import { useSidebarCollapsed } from '@/app/navigation/sidebar';
 import { useState } from 'react';
@@ -12,11 +11,12 @@ interface SidebarProps{
 }
 
 const PIPELINE_PATH = '/pipelines/:pipelineId';
+const NEW_PIPELINE = 'new';
 
 const Sidebar = ({ onSearch }: SidebarProps) => {
     const { pathname } = useLocation();
     const openId = matchPath(PIPELINE_PATH, pathname)?.params.pipelineId;
-    const insideId = openId !== undefined && pipelineById(openId) !== undefined ? openId : null;
+    const insideId = openId !== undefined && openId !== NEW_PIPELINE ? openId : null;
     const isChats = pathname === '/chats' || pathname.startsWith('/chats/');
     const isCollapsed = useSidebarCollapsed();
     const [lastId, setLastId] = useState(insideId);

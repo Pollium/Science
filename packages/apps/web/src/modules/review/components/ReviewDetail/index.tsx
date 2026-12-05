@@ -4,10 +4,11 @@ import ReviewSubject from '@/modules/review/components/ReviewSubject';
 import Section from '@/shared/components/Section';
 import { DECISION } from '@/modules/review/utils/decision';
 import { REVIEW_KIND_LABEL, REVIEW_STATE_LABEL } from '@/modules/review/utils/labels';
-import { agentsOf } from '@/mock/agents';
-import { pipelineById } from '@/mock/pipelines';
 import { relative } from '@/shared/utils/format';
 import { useDecision } from '@/modules/review/hooks/use-decision';
+import { useQuery } from '@pollium/readable-react/query/useQuery';
+import { agentRoutes } from '@science/contracts/agents/routes';
+import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { ReviewItem } from '@science/contracts/reviews/domain';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,9 +19,11 @@ const ReviewDetail = ({ item }: { item: ReviewItem }) => {
     const { state, signed, isOpen, left, toggle, decide } = useDecision(item);
     const [note, setNote] = useState('');
     const [isWriting, setWriting] = useState(false);
-    const pipeline = pipelineById(item.pipelineId);
+    const target = { path: { id: item.pipelineId } };
+    const pipeline = useQuery(pipelineRoutes.read, target).data;
+    const agents = useQuery(agentRoutes.list, target).data;
     const decision = DECISION[item.kind];
-    const asker = agentsOf(item.pipelineId).find((agent) => agent.id === item.agentId);
+    const asker = agents?.find((agent) => agent.id === item.agentId);
 
     return (
         <div className='@container w-full'>
@@ -29,7 +32,7 @@ const ReviewDetail = ({ item }: { item: ReviewItem }) => {
                     <header className='flex flex-col gap-2'>
                         <span className='flex min-w-0 items-center gap-1 text-[12px] text-muted'>
                             <span className='shrink-0'>{REVIEW_KIND_LABEL[item.kind]} · {relative(item.requestedAt)}</span>
-                            {pipeline === undefined ? null : <Link to={`/pipelines/${pipeline.id}`} className='truncate hover:text-foreground hover:underline'>· {pipeline.title}</Link>}
+                            {pipeline === null ? null : <Link to={`/pipelines/${pipeline.id}`} className='truncate hover:text-foreground hover:underline'>· {pipeline.title}</Link>}
                         </span>
                         <h2 className='text-[22px] font-semibold tracking-[-0.02em]'>{item.title}</h2>
                         <p className='max-w-[48rem] text-[13.5px] leading-[1.6] text-foreground/80'>{item.summary}</p>
@@ -53,24 +56,24 @@ const ReviewDetail = ({ item }: { item: ReviewItem }) => {
                         </div>
                         {isOpen ? (
                             <>
-                                <button type='button' disabled={left > 0} onClick={() => decide('approved')} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>{decision.approve}</button>
+                                <button type='button' disabled={left > 0} onClick={() => decide('approved', '')} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>{decision.approve}</button>
                                 {left > 0 ? <p className='-mt-2 text-center text-[12px] text-muted'>Sign off {left === 1 ? 'the last claim' : `the ${left} claims`} first</p> : null}
                                 {isWriting ? (
                                     <div className='flex flex-col gap-2'>
                                         <label htmlFor={`note-${item.id}`} className='sr-only'>What the fleet should change</label>
                                         <textarea id={`note-${item.id}`} value={note} onChange={(event) => setNote(event.target.value)} rows={3} autoFocus placeholder='What should the fleet change?' className='resize-none rounded-[1.25rem] bg-foreground/[0.06] px-4 py-3 text-[13.5px] leading-[1.5] outline-none placeholder:text-muted' />
                                         <div className='flex gap-1.5'>
-                                            <button type='button' disabled={note.trim() === ''} onClick={() => decide('changes')} className={`${PILL} flex-1 bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]`}>Send it back</button>
+                                            <button type='button' disabled={note.trim() === ''} onClick={() => decide('changes', note)} className={`${PILL} flex-1 bg-foreground/[0.08] text-foreground hover:bg-foreground/[0.12]`}>Send it back</button>
                                             <button type='button' onClick={() => setWriting(false)} className={`${PILL} text-muted hover:bg-foreground/10`}>Cancel</button>
                                         </div>
                                     </div>
                                 ) : (
                                     <div className='grid grid-cols-2 gap-1.5'>
                                         <button type='button' onClick={() => setWriting(true)} className={`${PILL} bg-foreground/[0.06] text-foreground hover:bg-foreground/10`}>Send back</button>
-                                        <button type='button' onClick={() => decide('rejected')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-stop`}>Reject</button>
+                                        <button type='button' onClick={() => decide('rejected', '')} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-stop`}>Reject</button>
                                     </div>
                                 )}
-                                {asker === undefined ? null : <button type='button' onClick={() => decide('delegated')} className='-mt-1 text-center text-[12.5px] text-muted hover:text-foreground'>Let {asker.name} decide</button>}
+                                {asker === undefined ? null : <button type='button' onClick={() => decide('delegated', '')} className='-mt-1 text-center text-[12.5px] text-muted hover:text-foreground'>Let {asker.name} decide</button>}
                             </>
                         ) : null}
                     </section>
