@@ -15,8 +15,15 @@ loads the root `.env` without overriding variables already set, then hands Reada
 because vite-node closes its dev server once the entry returns and Readable discovers modules after that.
 Tests run against `sqlite::memory:` through `useApp` in `tests/app.ts`.
 
-A researcher belongs to a lab through a member row, and while `SIGN_IN=dev`, `POST /sessions` signs them
-in and creates their lab the first time. Controllers take the lab from the session with `CurrentLab()`
+A researcher signs in through Omni, Pollium's identity service, when `SIGN_IN=omni`. The web hands off
+to Omni and exchanges the code it brings back for Omni's own JWT, which the api accepts because the two
+share `JWT_SECRET`. On the first call the iam module reads the person from Omni's directory, creates the
+researcher under their Omni id, and opens the lab that is their active Omni organization, or a lab of
+their own while that is Omni's default organization, which holds every account. Omni's signed webhooks
+at `/iam/webhooks` cut sessions a password change revokes, remove deleted accounts and follow an
+organization switch, and an admission is cached for 30 seconds per api instance. While `SIGN_IN=dev`,
+`POST /sessions` signs the sample researcher in instead. A researcher belongs to a lab through a member
+row. Controllers take the lab from the session with `CurrentLab()`
 and every query filters on it, so another lab's records answer 404 and a pipeline is refused unless its
 cluster and gateway belong to its lab. The lab's settings hold the gates, which the fleet reads with
 `gatesOf`. With `SCIENCE_SAMPLE=true` the first sign-in also seeds the lab through one seed per slice in
