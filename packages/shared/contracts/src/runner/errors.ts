@@ -12,6 +12,7 @@ export const RunnerErrors = defineErrors({
         FileMissing: 404,
         NotText: 415,
         NoRuntime: 503,
-        ContainerFailed: 500
+        ContainerFailed: 500,
+        ExecMissing: 404
     }
 });

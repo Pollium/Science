@@ -1,4 +1,4 @@
-import { answerOf, channelUrl, handlersOf } from '@/link';
+import { answerOf, channelUrl, handlersOf, streamsOf } from '@/link';
 import { Binary } from '@pollium/readable-contracts/gateway';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ describe('answering the api', () => {
         await rm(root, { recursive: true, force: true });
     });
 
-    const handlers = () => handlersOf({ root, prefix: 'science-machines-', runtime: null });
+    const handlers = () => handlersOf({ root, prefix: 'science-machines-', runtime: null }, streamsOf(null, () => undefined));
 
     it('dials the channel on the api\'s own origin', () => {
         expect(channelUrl('https://science.pollium.io/api/')).toBe('wss://science.pollium.io/api/runner/live');

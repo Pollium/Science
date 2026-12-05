@@ -1,12 +1,15 @@
 import { Compiler } from '@/compile';
 import { Containers } from '@/containers';
+import { Execs } from '@/exec';
 import { apiBase } from '@/exchange';
 import { factsOf, loadOf } from '@/facts';
 import { WorkspaceFiles } from '@/files';
+import { Push } from '@/push';
 import { ContainerRuntime } from '@/runtime';
+import { Tunnels } from '@/tunnels';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { binary } from '@pollium/readable-contracts/gateway';
-import { RUNNER_PROTOCOL, RunnerCall, RunnerInput, RunnerOutput } from '@science/contracts/runner/domain';
+import { RUNNER_PROTOCOL, RunnerCall, RunnerInput, RunnerOutput, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { runnerGateway } from '@science/contracts/runner/routes';
 import { fromWire, toWire } from '@science/contracts/runner/wire';
@@ -24,6 +27,11 @@ export interface RunnerOptions extends Machine{
     version: string;
 }
 
+export interface Streams{
+    execs: Execs;
+    tunnels: Tunnels;
+}
+
 type Handler<T extends RunnerCall> = (input: RunnerInput<T>) => Promise<RunnerOutput<T>>;
 
 type InputGuard<T extends RunnerCall> = (value: unknown) => value is RunnerInput<T>;
@@ -37,8 +45,14 @@ const INPUTS: { [T in RunnerCall]: InputGuard<T> } = {
     'files.read': typia.createIs<RunnerInput<'files.read'>>(),
     'files.write': typia.createIs<RunnerInput<'files.write'>>(),
     'compile': typia.createIs<RunnerInput<'compile'>>(),
-    'compile.pdf': typia.createIs<RunnerInput<'compile.pdf'>>()
+    'compile.pdf': typia.createIs<RunnerInput<'compile.pdf'>>(),
+    'exec.start': typia.createIs<RunnerInput<'exec.start'>>(),
+    'exec.kill': typia.createIs<RunnerInput<'exec.kill'>>(),
+    'tunnel.open': typia.createIs<RunnerInput<'tunnel.open'>>()
 };
+
+const isTunnelData = typia.createIs<TunnelData>();
+const isTunnelTarget = typia.createIs<TunnelTarget>();
 
 const HEARTBEAT_MS = 15_000;
 
@@ -46,7 +60,9 @@ const isCall = (type: string): type is RunnerCall => type in INPUTS;
 
 export const channelUrl = (api: string): string => `${apiBase(api).replace(/^http/, 'ws')}${runnerGateway.channel}`;
 
-export const handlersOf = ({ root, prefix, runtime }: Machine): Handlers => {
+export const streamsOf = (runtime: ContainerRuntime | null, push: Push): Streams => ({ execs: new Execs(runtime, push), tunnels: new Tunnels(runtime, push) });
+
+export const handlersOf = ({ root, prefix, runtime }: Machine, { execs, tunnels }: Streams): Handlers => {
     const files = new WorkspaceFiles(root);
     const compiler = new Compiler(runtime, prefix);
     const containers = new Containers(runtime, prefix);
@@ -58,7 +74,10 @@ export const handlersOf = ({ root, prefix, runtime }: Machine): Handlers => {
         'files.read': (target) => files.read(target),
         'files.write': (target) => files.write(target),
         'compile': async (job) => compiler.compile(job, await files.directoryOf(job)),
-        'compile.pdf': (target) => files.pdf(target)
+        'compile.pdf': (target) => files.pdf(target),
+        'exec.start': async (spec) => execs.start(spec, await containers.start(spec, await files.directoryOf(spec))),
+        'exec.kill': (target) => execs.kill(target),
+        'tunnel.open': async (spec) => tunnels.open(spec, containers.nameOf(spec.workspaceId))
     };
 };
 
@@ -72,12 +91,34 @@ export const answerOf = <T extends RunnerCall>(type: T, handlers: Handlers) => a
     return answer.bytes === undefined ? answer.fields : binary(answer.fields, answer.bytes);
 };
 
+export const pushOf = (client: GatewayClient): Push => (type, frame) => {
+    const { fields, bytes } = toWire(frame);
+    client.send(type, fields, { bytes, queue: false });
+};
+
+const listen = (client: GatewayClient, { execs, tunnels }: Streams) => {
+    client.on('tunnel.data', (data, bytes) => {
+        const frame = fromWire(data, bytes);
+        if(isTunnelData(frame)) tunnels.write(frame);
+    });
+    client.on('tunnel.close', (data) => {
+        if(isTunnelTarget(data)) tunnels.end(data);
+    });
+    client.onStatus((status) => {
+        if(status === 'open') return;
+        execs.stopAll();
+        tunnels.closeAll();
+    });
+};
+
 export const startRunner = async (options: RunnerOptions): Promise<GatewayClient> => {
     const facts = await factsOf(options.root, options.runtime);
-    const handlers = handlersOf(options);
     const client = new GatewayClient(channelUrl(options.api), { token: options.credential });
+    const streams = streamsOf(options.runtime, pushOf(client));
+    const handlers = handlersOf(options, streams);
     client.join('runner.hello', { protocol: RUNNER_PROTOCOL, version: options.version, facts });
     for(const type of Object.keys(handlers).filter(isCall)) client.answer(type, answerOf(type, handlers));
+    listen(client, streams);
     const beat = () => client.send('runner.heartbeat', { load: loadOf() }, { queue: false });
     setInterval(beat, HEARTBEAT_MS).unref();
     client.onStatus((status) => {

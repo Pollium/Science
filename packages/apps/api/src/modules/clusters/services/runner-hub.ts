@@ -16,7 +16,10 @@ const ANSWERS: { [T in RunnerCall]: AnswerGuard<T> } = {
     'files.read': typia.createIs<RunnerOutput<'files.read'>>(),
     'files.write': typia.createIs<RunnerOutput<'files.write'>>(),
     'compile': typia.createIs<RunnerOutput<'compile'>>(),
-    'compile.pdf': typia.createIs<RunnerOutput<'compile.pdf'>>()
+    'compile.pdf': typia.createIs<RunnerOutput<'compile.pdf'>>(),
+    'exec.start': typia.createIs<RunnerOutput<'exec.start'>>(),
+    'exec.kill': typia.createIs<RunnerOutput<'exec.kill'>>(),
+    'tunnel.open': typia.createIs<RunnerOutput<'tunnel.open'>>()
 };
 
 const SECOND_MS = 1_000;
@@ -28,7 +31,10 @@ const TIMEOUT_MS: Record<RunnerCall, number> = {
     'files.read': 30 * SECOND_MS,
     'files.write': 30 * SECOND_MS,
     'compile': 300 * SECOND_MS,
-    'compile.pdf': 30 * SECOND_MS
+    'compile.pdf': 30 * SECOND_MS,
+    'exec.start': 600 * SECOND_MS,
+    'exec.kill': 30 * SECOND_MS,
+    'tunnel.open': 30 * SECOND_MS
 };
 
 const RUNNER_STATUSES = new Map<string, number>(Object.entries(RunnerErrors.causes));
@@ -67,9 +73,15 @@ export class RunnerHub{
         return this.#links.has(clusterId);
     }
 
-    async call<T extends RunnerCall>(clusterId: string, request: RunnerRequest<T>): Promise<RunnerOutput<T>>{
+    linkOf(clusterId: string): Connection{
         const connection = this.#links.get(clusterId);
         if(connection === undefined) throw RunnerErrors.Offline();
+
+        return connection;
+    }
+
+    async call<T extends RunnerCall>(clusterId: string, request: RunnerRequest<T>): Promise<RunnerOutput<T>>{
+        const connection = this.linkOf(clusterId);
         const { type, ...input } = request;
         const value = await this.#ask(connection, type, input);
         const isAnswer: AnswerGuard<T> = ANSWERS[type];
