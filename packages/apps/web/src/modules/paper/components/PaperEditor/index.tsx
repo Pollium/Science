@@ -18,22 +18,20 @@ import Empty from '@/shared/components/Empty';
 import Keys from '@/shared/components/Keys';
 import Shimmer from '@/shared/components/Shimmer';
 import Tool from '@/shared/components/Tool';
-import ViewTabs from '@/shared/components/ViewTabs';
 import { chatFilesOf } from '@/shared/utils/files';
 import { stream } from '@/shared/utils/gateway';
 import { modelLabel } from '@/shared/utils/models';
-import { ScrollShadow, toast } from '@heroui/react';
+import { Dropdown, ScrollShadow, toast } from '@heroui/react';
 import { PaperComment } from '@science/contracts/reviews/domain';
 import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
-import { FolderTree } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, FolderTree, MessageSquareText } from 'lucide-react';
+import { Fragment, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 interface PaperEditorProps{
     pipelineId: string;
     comments: PaperComment[];
 }
 
-type Pane = 'preview' | 'comments';
 type Load = 'loading' | 'ready' | 'missing';
 
 interface Handlers{
@@ -51,8 +49,45 @@ interface ProposalKeys{
 }
 
 const AUTOSAVE_MS = 700;
+const AUTO_COMPILE_MS = 1_500;
 const MAIN = 'paper/main.tex';
 const WIDE = '(min-width: 80rem)';
+const DESKTOP = '(min-width: 64rem)';
+const REVIEW_WIDE = '(min-width: 96rem)';
+const SPLIT_KEY = 'science.paper.split';
+const AUTO_KEY = 'science.paper.auto';
+const SPLIT = 0.42;
+const MIN_SPLIT = 0.25;
+const MAX_SPLIT = 0.7;
+const SPLIT_STEP = 0.02;
+const EDITOR_ROOM = 320;
+const RAIL_ROOM = 304;
+const AUTO = 'auto';
+const BY_HAND = 'by-hand';
+
+const stored = (key: string): string | null => {
+    try{
+        return localStorage.getItem(key);
+    }catch{
+        return null;
+    }
+};
+
+const store = (key: string, value: string): void => {
+    try{
+        localStorage.setItem(key, value);
+    }catch{
+        return;
+    }
+};
+
+const clampSplit = (value: number): number => Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, value));
+
+const storedSplit = (): number => {
+    const value = Number(stored(SPLIT_KEY));
+
+    return Number.isFinite(value) && value > 0 ? clampSplit(value) : SPLIT;
+};
 const PILL = 'flex h-8 shrink-0 items-center gap-2 rounded-full px-3.5 text-[12.5px] transition-colors motion-reduce:transition-none';
 
 const Crumbs = ({ path }: { path: string }) => (
@@ -78,8 +113,11 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [isBuilding, setBuilding] = useState(false);
     const [result, setResult] = useState<CompileResult | null>(null);
     const [version, setVersion] = useState(0);
-    const [pane, setPane] = useState<Pane>(comments.length === 0 ? 'preview' : 'comments');
+    const [isReviewing, setReviewing] = useState(() => comments.length > 0 && window.matchMedia(REVIEW_WIDE).matches);
     const [isSide, setSide] = useState(false);
+    const [split, setSplit] = useState(storedSplit);
+    const [isResizing, setResizing] = useState(false);
+    const [isAuto, setAuto] = useState(() => stored(AUTO_KEY) !== BY_HAND);
     const [isTreeOpen, setTreeOpen] = useState(() => window.matchMedia(WIDE).matches);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [decisions, setDecisions] = useState<Record<string, Decision>>({});
@@ -87,6 +125,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [isWriting, setWriting] = useState(false);
     const [writerModel, setWriterModel] = useState(WRITER_MODEL);
     const desk = useRef<HTMLDivElement>(null);
+    const work = useRef<HTMLDivElement>(null);
+    const queued = useRef(false);
     const rail = useRef<HTMLDivElement>(null);
     const prompt = useRef<HTMLDivElement>(null);
     const models = useRef(new Map<string, monaco.editor.ITextModel>());
@@ -113,7 +153,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const tree = useMemo(() => treeOf(files), [files]);
     const gateway = gateways[0];
 
-    const margin = useMargin({ editor, remarks, desk, rail, placed: here.map((comment) => comment.id), linked: here.filter((comment) => openIds.includes(comment.id)).map((comment) => comment.id), activeId, isShown: pane === 'comments' });
+    const margin = useMargin({ editor, remarks, desk, rail, placed: here.map((comment) => comment.id), linked: here.filter((comment) => openIds.includes(comment.id)).map((comment) => comment.id), activeId, isShown: isReviewing && window.matchMedia(DESKTOP).matches });
 
     const dirtyPaths = (): string[] => [...models.current].filter(([path, model]) => model.getAlternativeVersionId() !== savedVersions.current.get(path)).map(([path]) => path);
     const refreshUnsaved = () => setUnsaved(new Set(dirtyPaths()));
@@ -138,7 +178,10 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     };
 
     const build = async (): Promise<void> => {
-        if(buildingRef.current) return;
+        if(buildingRef.current){
+            queued.current = true;
+            return;
+        }
         buildingRef.current = true;
         setBuilding(true);
         await saveAll();
@@ -147,6 +190,44 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         setBuilding(false);
         setResult(next);
         setVersion((current) => current + 1);
+        if(queued.current){
+            queued.current = false;
+            void build();
+        }
+    };
+
+    const chooseAuto = (next: boolean) => {
+        setAuto(next);
+        store(AUTO_KEY, next ? AUTO : BY_HAND);
+    };
+
+    const resize = (event: ReactPointerEvent<HTMLDivElement>) => {
+        const area = work.current?.getBoundingClientRect();
+        if(event.button !== 0 || area === undefined) return;
+        event.preventDefault();
+        setResizing(true);
+        let latest = split;
+        const most = (area.width - EDITOR_ROOM - (isReviewing ? RAIL_ROOM : 0)) / area.width;
+        const move = (next: PointerEvent) => {
+            latest = Math.min(clampSplit((area.right - next.clientX) / area.width), Math.max(MIN_SPLIT, most));
+            setSplit(latest);
+        };
+        const stop = () => {
+            setResizing(false);
+            store(SPLIT_KEY, String(latest));
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', stop);
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', stop);
+    };
+
+    const nudge = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        if(event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const next = clampSplit(split + (event.key === 'ArrowLeft' ? SPLIT_STEP : -SPLIT_STEP));
+        setSplit(next);
+        store(SPLIT_KEY, String(next));
     };
 
     const onProposal = (view: Proposal, status: ProposalStatus | null) => {
@@ -197,7 +278,6 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
             return;
         }
         setPreviewPath(path);
-        setPane('preview');
         setSide(true);
     };
 
@@ -277,7 +357,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
             changed: () => {
                 refreshUnsaved();
                 window.clearTimeout(timer.current);
-                timer.current = window.setTimeout(() => void saveAll(), AUTOSAVE_MS);
+                timer.current = isAuto ? window.setTimeout(() => void build(), AUTO_COMPILE_MS) : window.setTimeout(() => void saveAll(), AUTOSAVE_MS);
                 handlers.current.selected();
             },
             selected: () => {
@@ -289,7 +369,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                 const mark = position === null ? undefined : remarks?.markAt(position);
                 if(mark === undefined) return;
                 setActiveId(mark.id);
-                setPane('comments');
+                setReviewing(true);
             },
             save: () => void build(),
             prompt: () => prompt.current?.querySelector('textarea')?.focus(),
@@ -378,7 +458,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
 
     const lines = target === null ? '' : target.fromLine === target.toLine ? `line ${target.fromLine}` : `lines ${target.fromLine} to ${target.toLine}`;
     const promptHint = target === null ? 'Put the cursor in a paragraph to ask the writer' : `Ask the writer to change ${lines}`;
-    const isErrorShown = pane === 'preview' && previewPath === null && errors.length > 0;
+    const isErrorShown = previewPath === null && errors.length > 0;
 
     return (
         <div className='flex min-h-[36rem] flex-1 flex-col lg:min-h-0'>
@@ -391,14 +471,40 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                     {isBuilding ? <Shimmer>Compiling</Shimmer> : null}
                     {!isBuilding && result !== null && result.isOk ? <span className='hidden text-[12px] text-faint sm:inline'>Compiled in {result.seconds} s</span> : null}
                     {!isBuilding && result !== null && !result.isOk ? (
-                        <button type='button' onClick={() => { setPane('preview'); setPreviewPath(null); setSide(true); }} className='text-[12.5px] text-stop hover:underline'>
+                        <button type='button' onClick={() => { setPreviewPath(null); setSide(true); }} className='text-[12.5px] text-stop hover:underline'>
                             {errors.length === 1 ? '1 error' : `${errors.length} errors`}
                         </button>
                     ) : null}
-                    <button type='button' onClick={() => void build()} disabled={isBuilding} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90 disabled:opacity-60`}>
-                        Compile
-                        <span className='hidden opacity-70 md:inline'><Keys keys={['⌘', 'S']} /></span>
-                    </button>
+                    {comments.length === 0 ? null : (
+                        <button type='button' aria-pressed={isReviewing} onClick={() => setReviewing(!isReviewing)} className={`${PILL} hidden px-3 lg:flex ${isReviewing ? 'bg-foreground/[0.08] text-foreground' : 'text-muted hover:bg-foreground/10 hover:text-foreground'}`}>
+                            <MessageSquareText className='size-[15px]' aria-hidden='true' />
+                            Review
+                            {openIds.length === 0 ? null : <span className='tabular-nums text-muted'>{openIds.length}</span>}
+                        </button>
+                    )}
+                    <div className='flex shrink-0 items-center rounded-full bg-foreground text-panel'>
+                        <button type='button' onClick={() => void build()} disabled={isBuilding} className={`${PILL} rounded-e-none pe-2.5 font-medium hover:opacity-90 disabled:opacity-60`}>
+                            Compile
+                            <span className='hidden opacity-70 md:inline'><Keys keys={['⌘', 'S']} /></span>
+                        </button>
+                        <Dropdown>
+                            <Dropdown.Trigger aria-label='When to compile' className='flex h-8 items-center rounded-e-full border-s border-panel/20 pe-2.5 ps-2 outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-foreground/30'>
+                                <ChevronDown className='size-3.5' aria-hidden='true' />
+                            </Dropdown.Trigger>
+                            <Dropdown.Popover placement='bottom end' className='min-w-[14rem] rounded-xl border border-line bg-raised'>
+                                <Dropdown.Menu aria-label='When to compile' onAction={(key) => chooseAuto(key === AUTO)} className='p-1'>
+                                    <Dropdown.Item id={AUTO} textValue='Compile as you type' className='justify-between gap-3 rounded-lg text-[13px]'>
+                                        Compile as you type
+                                        {isAuto ? <Check className='size-4 shrink-0' aria-hidden='true' /> : null}
+                                    </Dropdown.Item>
+                                    <Dropdown.Item id={BY_HAND} textValue='Compile only when I ask' className='justify-between gap-3 rounded-lg text-[13px]'>
+                                        Compile only when I ask
+                                        {isAuto ? null : <Check className='size-4 shrink-0' aria-hidden='true' />}
+                                    </Dropdown.Item>
+                                </Dropdown.Menu>
+                            </Dropdown.Popover>
+                        </Dropdown>
+                    </div>
                     <button type='button' onClick={() => setSide(!isSide)} className={`${PILL} text-muted hover:bg-foreground/10 hover:text-foreground lg:hidden`}>{isSide ? 'Source' : 'Preview'}</button>
                 </div>
             </div>
@@ -408,30 +514,55 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                         <FileTree root={tree} openPath={openPath} unsaved={unsaved} counts={counts} onOpen={(path) => void open(path)} />
                     </aside>
                 ) : null}
-                <div ref={desk} className={`relative min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>
-                    <section aria-label='Source' className={`relative min-w-0 flex-1 bg-panel ${isSide ? 'hidden lg:block' : ''}`}>
-                        <SourceEditor onReady={setEditor} />
-                        <div className='pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-5'>
-                            <div ref={prompt} className='pointer-events-auto w-full max-w-[40rem] rounded-[1.625rem] bg-panel shadow-[0_0_0_1px_var(--line),0_12px_32px_rgba(0,0,0,0.08)]'>
-                                <Composer
-                                    placeholder={promptHint}
-                                    isBusy={isWriting || target === null}
-                                    choice={{ label: 'Model', value: writerModel, options: gateway.models, labelOf: modelLabel, onChange: setWriterModel }}
-                                    onSend={(turn) => void ask(turn)}
-                                />
+                <div ref={work} className={`min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>
+                    <div ref={desk} className={`relative flex-1 ${isSide ? 'hidden lg:flex' : 'flex'}`}>
+                        <section aria-label='Source' className='relative min-w-0 flex-1 bg-panel lg:min-w-[20rem]'>
+                            <SourceEditor onReady={setEditor} />
+                            <div className='pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-5'>
+                                <div ref={prompt} className='pointer-events-auto w-full max-w-[40rem] rounded-[1.625rem] bg-panel shadow-[0_0_0_1px_var(--line),0_12px_32px_rgba(0,0,0,0.08)]'>
+                                    <Composer
+                                        placeholder={promptHint}
+                                        isBusy={isWriting || target === null}
+                                        choice={{ label: 'Model', value: writerModel, options: gateway.models, labelOf: modelLabel, onChange: setWriterModel }}
+                                        onSend={(turn) => void ask(turn)}
+                                    />
+                                </div>
                             </div>
-                        </div>
-                    </section>
-                    <section aria-label='Preview and comments' className={`min-w-0 flex-col border-line bg-band lg:flex lg:w-[46%] lg:max-w-[52rem] lg:shrink-0 lg:border-s ${isSide ? 'flex flex-1' : 'hidden'}`}>
-                        <header className='flex h-10 shrink-0 items-center gap-2 border-b border-line px-3'>
-                            <ViewTabs value={pane} options={[{ id: 'preview', label: 'Preview' }, { id: 'comments', label: 'Comments', count: openIds.length === 0 ? undefined : String(openIds.length) }]} onChange={setPane} />
-                            {pane === 'preview' && previewPath !== null ? (
-                                <span className='ms-auto flex min-w-0 items-center gap-2 text-[12.5px]'>
-                                    <span className='truncate text-muted'>{nameOf(previewPath)}</span>
-                                    <button type='button' onClick={() => setPreviewPath(null)} className='shrink-0 text-foreground hover:underline'>Show the paper</button>
-                                </span>
-                            ) : null}
-                        </header>
+                        </section>
+                        {isReviewing ? (
+                            <aside aria-label='Comments' className='hidden w-[19rem] shrink-0 flex-col border-s border-line bg-band lg:flex'>
+                                <CommentRail
+                                    here={here}
+                                    elsewhere={elsewhere}
+                                    tops={margin.tops}
+                                    activeId={activeId}
+                                    decisions={decisions}
+                                    railRef={rail}
+                                    onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
+                                    cardRef={margin.cardRef}
+                                    onActivate={(comment) => setActiveId(comment.id)}
+                                    onOpen={showComment}
+                                    onAccept={accept}
+                                    onDismiss={(comment) => decide(comment.id, 'dismissed')}
+                                    onUndo={undo}
+                                />
+                            </aside>
+                        ) : null}
+                        {isReviewing ? <Lazo lazos={margin.lazos} /> : null}
+                    </div>
+                    <div
+                        role='separator'
+                        aria-orientation='vertical'
+                        aria-label='Resize the preview'
+                        aria-valuenow={Math.round(split * 100)}
+                        aria-valuemin={Math.round(MIN_SPLIT * 100)}
+                        aria-valuemax={Math.round(MAX_SPLIT * 100)}
+                        tabIndex={0}
+                        onPointerDown={resize}
+                        onKeyDown={nudge}
+                        className={`relative z-10 hidden w-px shrink-0 cursor-col-resize outline-none after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-[''] hover:bg-foreground/30 focus-visible:bg-foreground/40 lg:block ${isResizing ? 'bg-foreground/40' : 'bg-line'}`}
+                    />
+                    <section aria-label='Preview' style={{ width: `${split * 100}%` }} className={`min-w-0 flex-col bg-band lg:flex lg:flex-initial ${isSide ? 'flex flex-1' : 'hidden'}`}>
                         {isErrorShown ? (
                             <ScrollShadow hideScrollBar size={16} className='max-h-40 shrink-0 border-b border-line bg-panel'>
                                 <ul aria-label='Compile errors' className='py-1'>
@@ -446,26 +577,18 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                                 </ul>
                             </ScrollShadow>
                         ) : null}
-                        {pane === 'preview' ? <PdfPreview url={previewPath === null ? pdfUrl(pipelineId, version) : fileUrl(pipelineId, previewPath)} /> : null}
-                        {pane === 'comments' ? (
-                            <CommentRail
-                                here={here}
-                                elsewhere={elsewhere}
-                                tops={margin.tops}
-                                activeId={activeId}
-                                decisions={decisions}
-                                railRef={rail}
-                                onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
-                                cardRef={margin.cardRef}
-                                onActivate={(comment) => setActiveId(comment.id)}
-                                onOpen={showComment}
-                                onAccept={accept}
-                                onDismiss={(comment) => decide(comment.id, 'dismissed')}
-                                onUndo={undo}
-                            />
-                        ) : null}
+                        <PdfPreview
+                            url={previewPath === null ? pdfUrl(pipelineId, version) : fileUrl(pipelineId, previewPath)}
+                            fileName={previewPath === null ? 'paper.pdf' : nameOf(previewPath)}
+                            lead={previewPath === null ? null : (
+                                <>
+                                    <span className='truncate text-muted'>{nameOf(previewPath)}</span>
+                                    <button type='button' onClick={() => setPreviewPath(null)} className='shrink-0 text-foreground hover:underline'>Show the paper</button>
+                                </>
+                            )}
+                        />
                     </section>
-                    {pane === 'comments' ? <Lazo lazos={margin.lazos} /> : null}
+                    {isResizing ? <div aria-hidden='true' className='fixed inset-0 z-50 cursor-col-resize' /> : null}
                 </div>
             </div>
         </div>

@@ -37,7 +37,7 @@ const TASK_EVERY_MS = 9_000;
 const SIDE_ROOM = 392;
 const WIDE = '(min-width: 64rem)';
 const ROOMY = '(min-width: 112rem)';
-const CARD = 'rounded-2xl bg-raised shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]';
+const CARD = 'rounded-2xl bg-raised/80 shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150';
 
 const TALLY: Tally[] = [
     { label: 'working', tone: 'live', statuses: ['working'] },
@@ -80,7 +80,6 @@ const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshC
     const selected = shown.find((agent) => agent.id === selectedId);
     const waiting = shown.find((agent) => agent.status === 'waiting');
     const review = waiting === undefined ? undefined : reviews.find((item) => item.agentId === waiting.id && verdicts.get(item.id) === 'waiting');
-    const orchestrator = shown.find((agent) => agent.role === 'orchestrator');
     const feed = messages.slice(-FEED);
     const allTasks = [...applyTasks(tasks, liveTasks), ...mine];
     const freshIds = [...liveTasks.flatMap((event) => event.kind === 'add' ? [event.task.id] : []), ...mine.map((task) => task.id)];
@@ -100,24 +99,17 @@ const FleetView = ({ agents, lanes, messages, reviews, tasks, taskEvents, freshC
     };
 
     const topDock = (): Dock[] => {
-        if(selected !== undefined) return [{ key: 'agent', agentId: selected.id, tone: 'line', isRoomy: true, isGrowing: false, content: <AgentPeek agent={selected} agents={shown} messages={messages} onClose={() => setSelectedId(null)} /> }];
+        if(selected !== undefined) return [{ key: 'agent', agentId: selected.id, tone: 'line', isRoomy: true, content: <AgentPeek agent={selected} agents={shown} messages={messages} onClose={() => setSelectedId(null)} /> }];
         if(review === undefined || waiting === undefined) return [];
 
-        return [{ key: 'decision', agentId: waiting.id, tone: 'wait', isRoomy: !isCardFolded, isGrowing: false, content: <DecisionCard item={review} agentName={waiting.name} isFolded={isCardFolded} onFold={setCardFolded} /> }];
+        return [{ key: 'decision', agentId: waiting.id, tone: 'wait', isRoomy: !isCardFolded, content: <DecisionCard item={review} agentName={waiting.name} isFolded={isCardFolded} onFold={setCardFolded} /> }];
     };
 
-    const taskDock: Dock[] = orchestrator === undefined || allTasks.length === 0 ? [] : [{
-        key: 'tasks',
-        agentId: orchestrator.id,
-        tone: 'line',
-        isRoomy: !isTasksFolded,
-        isGrowing: !isTasksFolded,
-        content: <TasksPanel tasks={allTasks} agents={shown} freshIds={freshIds} isFolded={isTasksFolded} onFold={setTasksFolded} onSelectAgent={setSelectedId} onAdd={addTask} />
-    }];
+    const aside = allTasks.length === 0 ? null : <TasksPanel tasks={allTasks} agents={shown} freshIds={freshIds} isFolded={isTasksFolded} onFold={setTasksFolded} onSelectAgent={setSelectedId} onAdd={addTask} />;
 
     return (
         <div className='relative h-[36rem] shrink-0 bg-[radial-gradient(120%_90%_at_50%_0%,var(--panel)_0%,var(--band)_75%)] lg:h-auto lg:min-h-0 lg:flex-1'>
-            <AgentGraph agents={shown} lanes={lanes} messages={messages} selectedId={selectedId} docks={[...topDock(), ...taskDock]} rightRoom={isTalkOpen ? SIDE_ROOM : 0} onSelect={setSelectedId} />
+            <AgentGraph agents={shown} lanes={lanes} messages={messages} selectedId={selectedId} aside={aside} isAsideRoomy={aside !== null && !isTasksFolded} docks={topDock()} rightRoom={isTalkOpen ? SIDE_ROOM : 0} onSelect={setSelectedId} />
             <p className='pointer-events-none absolute left-1/2 top-4 hidden -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-raised/85 px-3.5 py-1.5 text-[12px] shadow-[0_0_0_1px_var(--line)] backdrop-blur md:flex'>
                 {TALLY.map((entry) => {
                     const total = shown.filter((agent) => entry.statuses.includes(agent.status)).length;

@@ -40,12 +40,15 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   and renders into `document.body` so it works inside transformed parents.
 - The fleet tab is a whiteboard at full width with floating panels, and the graph fits itself into the
   room they leave. Every pipeline starts with an orchestrator in the first lane, which writes the plan
-  as tasks and creates the agents that take them. The left column holds cards tied to their node by a
-  thin line that runs behind the other nodes. On top sits the decision an agent waits for
-  (`review/components/DecisionCard`, the same claims and buttons as the review, folding to a pill) or
-  the agent the researcher selected. Under it Tasks hangs from the orchestrator. It is the pipeline's
+  as tasks and creates the agents that take them. Tasks is pinned to the left of the whiteboard as
+  Pollium's to-do list, with no card around it. It has a title with the count that folds to the task
+  in progress, a rail of steps with Pollium's icons, and a scroll of its own. It is the pipeline's
   to-do list (`contracts/tasks`), which agents tick off and grow as they go, naming whoever added a
   task after the plan, and the researcher can add one for an agent or leave it to the orchestrator.
+  Above it float the decision an agent waits for (`review/components/DecisionCard`, the same claims
+  and buttons as the review, folding to a pill) or the agent the researcher selected. Each is tied to
+  its node by a thin line that runs behind the other nodes, and each sits on a blurred, translucent
+  background, so covering the list is fine.
   Messages floats alone on the right. Review decisions live in `review/utils/store`, so deciding on the
   graph or in Review is the same act, and the agent's node stops waiting once it is decided. Besides
   approving, sending back and rejecting, the researcher can let the agent decide on its own
@@ -83,8 +86,13 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   kept per pipeline in `science.terminals.<id>`. Below 48rem they stack in a column. Chips filter by
   agent and `?agent=` preselects one (the agent panel in the fleet links there). In the mock, `feedOf` generates live output from a seed per tick, LAMMPS thermo rows for
   the experimenters and per-snapshot accuracies for the analyst.
-- The Paper tab is a LaTeX editor in the manner of Prism, in `modules/paper`. Files sit on the left,
-  Monaco in the middle and, on the right, the compiled PDF drawn with pdf.js or the fleet's comments.
+- The Paper tab is a LaTeX editor laid out like Overleaf, in `modules/paper`. Files sit on the left,
+  Monaco in the middle and the compiled PDF always on the right, drawn with pdf.js under a toolbar
+  with the page you are on, zoom out and in, fit to width and download. A divider between source and
+  PDF drags to any split from a quarter to seven tenths (`science.paper.split`), and it stops before
+  the editor gets too narrow. Review toggles the fleet's comments as a margin between the source and
+  the PDF, on by default on wide screens when there are comments. The paper compiles as you type
+  after a short pause, or only on ⌘S when the menu beside Compile says so (`science.paper.auto`).
   `paper/utils/monaco` loads only the editor core, the contributions it needs and the Python and
   Markdown grammars, registers Monarch grammars for LaTeX and BibTeX, and defines a light and a dark
   theme from the tokens, following the `dark` class on the root. Each file is a Monaco model, so undo

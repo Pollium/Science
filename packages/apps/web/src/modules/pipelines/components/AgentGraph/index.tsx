@@ -14,7 +14,6 @@ export interface Dock{
     agentId: string;
     tone: DockTone;
     isRoomy: boolean;
-    isGrowing: boolean;
     content: ReactNode;
 }
 
@@ -23,6 +22,8 @@ interface AgentGraphProps{
     lanes: string[];
     messages: AgentMessage[];
     selectedId: string | null;
+    aside: ReactNode;
+    isAsideRoomy: boolean;
     docks: Dock[];
     rightRoom: number;
     onSelect: (agentId: string | null) => void;
@@ -49,13 +50,13 @@ const STROKE: Record<DockTone, string> = { wait: 'var(--wait)', line: 'var(--fai
 
 const fitOf = (left: number, right: number) => ({ padding: { top: PADDING + 24, right: right + PADDING, bottom: PADDING + 24, left: Math.max(left, PADDING) }, maxZoom: 1 });
 
-const AgentGraph = ({ agents, lanes, messages, selectedId, docks, rightRoom, onSelect }: AgentGraphProps) => {
+const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, docks, rightRoom, onSelect }: AgentGraphProps) => {
     const box = useRef<HTMLDivElement>(null);
     const column = useRef<HTMLDivElement>(null);
     const holders = useRef(new Map<string, HTMLElement>());
     const [flow, setFlow] = useState<ReactFlowInstance<AgentFlowNode | LaneFlowNode, RoutedFlowEdge> | null>(null);
     const [ties, setTies] = useState<Tie[]>([]);
-    const leftRoom = docks.some((dock) => dock.isRoomy) ? DOCK_ROOM : PADDING;
+    const leftRoom = isAsideRoomy || docks.some((dock) => dock.isRoomy) ? DOCK_ROOM : PADDING;
     const anchorKey = docks.map((dock) => [dock.key, dock.agentId, dock.tone].join(FIELD)).join(ENTRY);
 
     const measure = useCallback(() => {
@@ -134,10 +135,15 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, docks, rightRoom, onS
                 )}
                 <Controls showInteractive={false} orientation='horizontal' position='bottom-center' />
             </ReactFlow>
+            {aside === null ? null : (
+                <div className={`pointer-events-none absolute bottom-4 left-5 flex w-[21rem] max-w-[calc(100%-2.5rem)] flex-col ${docks.length > 0 && !docks.some((dock) => dock.isRoomy) ? 'top-16' : 'top-4'}`}>
+                    <div className='pointer-events-auto flex min-h-0 flex-col'>{aside}</div>
+                </div>
+            )}
             {docks.length === 0 ? null : (
                 <div ref={column} className='pointer-events-none absolute bottom-4 left-4 top-4 flex w-[22rem] max-w-[calc(100%-2rem)] flex-col gap-3'>
                     {docks.map((dock) => (
-                        <div key={dock.key} ref={holderRef(dock.key)} className={`pointer-events-auto flex min-h-0 ${dock.isGrowing ? 'flex-1' : 'max-h-[66%] shrink-0'}`}>
+                        <div key={dock.key} ref={holderRef(dock.key)} className='pointer-events-auto flex min-h-0 shrink-0'>
                             {dock.content}
                         </div>
                     ))}

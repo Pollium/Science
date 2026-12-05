@@ -29,7 +29,7 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
     const open = terminals.filter(isOpen).length;
 
     return (
-        <aside aria-label={agent.name} className='flex max-h-full w-[22rem] flex-col overflow-hidden rounded-2xl bg-raised shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)]'>
+        <aside aria-label={agent.name} className='flex max-h-full w-[22rem] flex-col overflow-hidden rounded-2xl bg-raised/80 shadow-[0_0_0_1px_var(--line),0_24px_48px_-20px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150'>
             <div className='flex h-12 shrink-0 items-center gap-2 ps-4 pe-2'>
                 <span className='min-w-0 truncate text-[14px] font-semibold tracking-[-0.01em]'>{agent.name}</span>
                 <span className='ms-auto'><Tool icon={X} hint='Close' onPress={onClose} /></span>
