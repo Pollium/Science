@@ -160,7 +160,7 @@ export default readableConfig({
         workspaceApi()
     ],
     server: {
-        port: 5181,
+        port: Number(process.env.WEB_PORT ?? 5181),
         proxy: {
             '^/gateway/': {
                 target: env.GATEWAY_URL ?? 'https://gateway.pollium.io',
@@ -170,4 +170,4 @@ export default readableConfig({
             }
         }
     }
-}, { api: 'http://localhost:4300' });
+}, { api: process.env.API_URL ?? 'http://localhost:4300' });
