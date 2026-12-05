@@ -62,6 +62,12 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   the suggested rewrite one sentence per line, and Undo puts them back. Proposals that are not a
   rewrite go back to the fleet. Testing the tab writes to those folders, so restore them before
   committing.
+- The composer floating over the source asks the writer to change the selected lines, or the
+  paragraph under the cursor, and ⌘I focuses it (⌘K belongs to search). `paper/utils/writer` holds
+  the prompt, which sends the whole file for context, states the writing standard as moves with a
+  sentence-length band and one anchor paragraph, and forbids new numbers, results and citations. The
+  reply streams into a block under the passage as a word diff (`utils/diff`, `utils/proposal`), and
+  the document changes only on Accept (⌘↵). Discard or Esc drops it, and ⌘Z undoes an accepted edit.
 - Paper figures are SVGs in `public/figures/`, drawn with `craft/figkit.py` from the scripts in
   `scripts/figures/`. Each script also writes the PDF its workspace paper includes, and `fig1.py` the
   one the template previews use.

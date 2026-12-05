@@ -7,14 +7,18 @@ import { useMargin } from '@/modules/paper/hooks/use-margin';
 import { Decision } from '@/modules/paper/utils/decisions';
 import { latexSetup } from '@/modules/paper/utils/latex';
 import { markInit, marksIn, setActiveMark, setErrorLines, setHiddenMarks } from '@/modules/paper/utils/marks';
+import { Target, proposalIn, proposalSetup, reviseProposal, setProposal, targetOf } from '@/modules/paper/utils/proposal';
 import { latexOf } from '@/modules/paper/utils/rewrite';
 import { nameOf, treeOf } from '@/modules/paper/utils/tree';
 import { compile, fileUrl, filesOf, pdfUrl, readText, writeText } from '@/modules/paper/utils/workspace';
+import { WRITER_MODEL, WRITER_TOKENS, cleaned, writerMessages } from '@/modules/paper/utils/writer';
+import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import Empty from '@/shared/components/Empty';
 import Keys from '@/shared/components/Keys';
 import Shimmer from '@/shared/components/Shimmer';
 import Tool from '@/shared/components/Tool';
 import ViewTabs from '@/shared/components/ViewTabs';
+import { stream } from '@/shared/utils/gateway';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { EditorState, Text } from '@codemirror/state';
 import { EditorView, ViewUpdate, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
@@ -35,6 +39,7 @@ type Load = 'loading' | 'ready' | 'missing';
 interface Handlers{
     update: (update: ViewUpdate) => void;
     save: () => void;
+    prompt: () => void;
     activate: (id: string) => void;
     start: (found: WorkspaceFile[]) => void;
 }
@@ -71,6 +76,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [isTreeOpen, setTreeOpen] = useState(() => window.matchMedia(WIDE).matches);
     const [activeId, setActiveId] = useState<string | null>(null);
     const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+    const [target, setTarget] = useState<Target | null>(null);
+    const [isWriting, setWriting] = useState(false);
     const desk = useRef<HTMLDivElement>(null);
     const rail = useRef<HTMLDivElement>(null);
     const states = useRef(new Map<string, EditorState>());
@@ -79,7 +86,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const openRef = useRef('');
     const buildingRef = useRef(false);
     const timer = useRef(0);
-    const handlers = useRef<Handlers>({ update: () => undefined, save: () => undefined, activate: () => undefined, start: () => undefined });
+    const handlers = useRef<Handlers>({ update: () => undefined, save: () => undefined, prompt: () => undefined, activate: () => undefined, start: () => undefined });
+    const prompt = useRef<HTMLDivElement>(null);
 
     const here = comments.filter((comment) => comment.file === openPath && comment.from > 0);
     const elsewhere = comments.filter((comment) => !here.includes(comment));
@@ -137,8 +145,9 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
             highlightActiveLine(),
             drawSelection(),
             history(),
-            keymap.of([{ key: 'Mod-s', preventDefault: true, run: () => { handlers.current.save(); return true; } }, indentWithTab, ...defaultKeymap, ...historyKeymap]),
+            keymap.of([{ key: 'Mod-s', preventDefault: true, run: () => { handlers.current.save(); return true; } }, { key: 'Mod-i', preventDefault: true, run: () => { handlers.current.prompt(); return true; } }, indentWithTab, ...defaultKeymap, ...historyKeymap]),
             latexSetup,
+            proposalSetup,
             markInit(Text.of(text.split('\n')), comments.filter((comment) => comment.file === path).map((comment) => ({ id: comment.id, from: comment.from, to: comment.to })), errorLinesOf(path)),
             EditorView.updateListener.of((update) => handlers.current.update(update)),
             EditorView.domEventHandlers({
@@ -166,10 +175,12 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
             state = createState(text, path);
         }
         if(path !== openRef.current){
+            if(proposalIn(view)?.status === 'writing') view.dispatch({ effects: setProposal.of(null) });
             if(openRef.current !== '') states.current.set(openRef.current, view.state);
             view.setState(state);
             openRef.current = path;
             setOpenPath(path);
+            setTarget(targetOf(state));
         }
         view.dispatch({ effects: [setActiveMark.of(activeId), setHiddenMarks.of(hiddenIds), setErrorLines.of(errorLinesOf(path))] });
         if(line > 0){
@@ -190,6 +201,35 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         setPreviewPath(path);
         setPane('preview');
         setSide(true);
+    };
+
+    const ask = async (turn: ComposerTurn): Promise<void> => {
+        const chosen = view === null ? null : targetOf(view.state);
+        if(view === null || chosen === null) return;
+        const path = openRef.current;
+        const passage = view.state.sliceDoc(chosen.from, chosen.to);
+        const messages = writerMessages({ path, file: view.state.doc.toString(), passage, fromLine: chosen.fromLine, toLine: chosen.toLine, request: turn.text });
+        const isHere = () => openRef.current === path;
+        view.dispatch({ effects: setProposal.of({ from: chosen.from, to: chosen.to, text: '', status: 'writing' }) });
+        setWriting(true);
+        try{
+            const text = cleaned(await stream(WRITER_MODEL, messages, WRITER_TOKENS, (partial) => {
+                if(isHere()) view.dispatch({ effects: reviseProposal.of({ text: cleaned(partial), status: 'writing' }) });
+            }));
+            if(!isHere()) return;
+            if(text === passage){
+                view.dispatch({ effects: setProposal.of(null) });
+                toast('The writer left the passage as it was.');
+                return;
+            }
+            view.dispatch({ effects: reviseProposal.of({ text, status: 'ready' }) });
+            requestAnimationFrame(() => view.dom.querySelector('.cm-proposal')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+        }catch{
+            if(isHere()) view.dispatch({ effects: setProposal.of(null) });
+            toast('The writer did not answer. Try again in a moment.');
+        }finally{
+            setWriting(false);
+        }
     };
 
     const decide = (id: string, decision: Decision) => setDecisions((current) => ({ ...current, [id]: decision }));
@@ -222,6 +262,10 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     useEffect(() => {
         handlers.current = {
             update: (update) => {
+                if(update.docChanged || update.selectionSet){
+                    const next = targetOf(update.state);
+                    if(next?.fromLine !== target?.fromLine || next?.toLine !== target?.toLine) setTarget(next);
+                }
                 if(update.docChanged){
                     refreshUnsaved();
                     window.clearTimeout(timer.current);
@@ -230,6 +274,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                 if(update.docChanged || update.geometryChanged || update.viewportChanged || update.heightChanged) margin.schedule();
             },
             save: () => void build(),
+            prompt: () => prompt.current?.querySelector('textarea')?.focus(),
             activate: (id) => {
                 setActiveId(id);
                 setPane('comments');
@@ -283,6 +328,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
 
     if(load === 'missing') return <Empty>The workspace is not reachable. Its files open here once the machine running it is online.</Empty>;
 
+    const lines = target === null ? '' : target.fromLine === target.toLine ? `line ${target.fromLine}` : `lines ${target.fromLine} to ${target.toLine}`;
+    const promptHint = target === null ? 'Put the cursor in a paragraph to ask the writer' : `Ask the writer to change ${lines}`;
     const isErrorShown = pane === 'preview' && previewPath === null && errors.length > 0;
 
     return (
@@ -314,8 +361,13 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                     </aside>
                 ) : null}
                 <div ref={desk} className={`relative min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>
-                    <section aria-label='Source' className={`min-w-0 flex-1 bg-panel ${isSide ? 'hidden lg:block' : ''}`}>
+                    <section aria-label='Source' className={`relative min-w-0 flex-1 bg-panel ${isSide ? 'hidden lg:block' : ''}`}>
                         <SourceEditor onReady={setView} />
+                        <div className='pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-5'>
+                            <div ref={prompt} className='pointer-events-auto w-full max-w-[38rem] rounded-[1.625rem] bg-panel shadow-[0_0_0_1px_var(--line),0_12px_32px_rgba(0,0,0,0.08)]'>
+                                <Composer placeholder={promptHint} isBusy={isWriting || target === null} canAttach={false} onSend={(turn) => void ask(turn)} />
+                            </div>
+                        </div>
                     </section>
                     <section aria-label='Preview and comments' className={`min-w-0 flex-col border-line bg-band lg:flex lg:w-[46%] lg:max-w-[52rem] lg:shrink-0 lg:border-s ${isSide ? 'flex flex-1' : 'hidden'}`}>
                         <header className='flex h-10 shrink-0 items-center gap-2 border-b border-line px-3'>

@@ -1,4 +1,4 @@
-import { ChatMessage, Grounded, complete, search, stream } from '@/modules/chats/utils/gateway';
+import { ChatMessage, Grounded, complete, search, stream } from '@/shared/utils/gateway';
 import { LEAD_PROMPT, SEARCH_PROMPT } from '@/modules/chats/utils/prompts';
 import { chatOf, putChat, updateChat, updateTurn } from '@/modules/chats/utils/store';
 import { parsed } from '@/shared/utils/json';

@@ -328,6 +328,22 @@ body {
     to { background-position: -120% 0; }
 }
 
+.cm-diff-applied {
+    border-radius: 2px;
+    animation: diff-applied 1.6s ease-out both;
+}
+
+@keyframes diff-applied {
+    from { background-color: color-mix(in oklab, var(--live) 26%, transparent); }
+    to { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cm-diff-applied {
+        animation: none;
+    }
+}
+
 @keyframes heading-reveal {
     from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
     to { -webkit-mask-position: 0 0; mask-position: 0 0; }
