@@ -5,7 +5,7 @@ export interface Paper{
     title: string;
     authors: string;
     venue: string;
-    year: number;
+    year: number | null;
     identifier: string;
     relation: PaperRelation;
     note: string;
@@ -30,4 +30,9 @@ export interface CandidateQuestion{
     papersRead: number;
     isChosen: boolean;
     dossier: NoveltyDossier;
+}
+
+export interface PipelinePaper{
+    pipelineId: string;
+    paper: Paper;
 }

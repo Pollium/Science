@@ -1,3 +1,5 @@
+export const RESEARCHER = 'researcher';
+
 export type AgentRole =
     | 'orchestrator'
     | 'lead'
@@ -28,7 +30,7 @@ export interface Agent{
     row: number;
 }
 
-export type MessageKind = 'finding' | 'question' | 'objection' | 'handoff' | 'artifact';
+export type MessageKind = 'finding' | 'question' | 'objection' | 'handoff' | 'artifact' | 'note';
 
 export interface AgentMessage{
     id: string;
@@ -38,4 +40,9 @@ export interface AgentMessage{
     kind: MessageKind;
     body: string;
     at: string;
+}
+
+export interface SendMessageInput{
+    toId: string;
+    body: string;
 }

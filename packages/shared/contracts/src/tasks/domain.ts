@@ -11,4 +11,9 @@ export interface PipelineTask{
     note: string;
 }
 
-export type TaskEvent = { kind: 'add'; task: PipelineTask } | { kind: 'move'; taskId: string; state: TaskState; ownerId: string | null };
+export type TaskEvent = { kind: 'add'; task: PipelineTask } | { kind: 'move'; pipelineId: string; taskId: string; state: TaskState; ownerId: string | null; note: string };
+
+export interface AddTaskInput{
+    title: string;
+    ownerId: string | null;
+}

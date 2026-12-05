@@ -1,0 +1,155 @@
+import AgentService, { NewAgent } from '@/modules/agents/services/agents';
+import LiteratureService, { unresolvedSeed } from '@/modules/literature/services/literature';
+import PipelineModel from '@/modules/pipelines/models/Pipeline';
+import { toLab } from '@/modules/pipelines/services/live';
+import { ownedPipeline, pipelineModel } from '@/modules/pipelines/services/owned';
+import { announce, present, presentAll } from '@/modules/pipelines/services/present';
+import { FIRST_STAGE, stageAfter } from '@/modules/pipelines/services/stages';
+import { templateOf } from '@/modules/templates/services/catalogue';
+import { eventBus } from '@pollium/readable/events/EventBus';
+import { parseId } from '@pollium/readable/http/params';
+import { CreatePipelineInput, Pipeline, PipelineStatus } from '@science/contracts/pipelines/domain';
+import { PipelineErrors } from '@science/contracts/pipelines/errors';
+
+export interface PipelineEvent{
+    labId: string;
+    pipelineId: string;
+}
+
+export interface Usage{
+    agentId: string | null;
+    tokens: number;
+    costUsd: number;
+    computeHours: number;
+}
+
+declare global{
+    interface EventMap{
+        'pipeline.created': PipelineEvent;
+        'pipeline.paused': PipelineEvent;
+        'pipeline.resumed': PipelineEvent;
+        'pipeline.removed': PipelineEvent;
+    }
+}
+
+const ORCHESTRATOR: NewAgent = {
+    role: 'orchestrator',
+    name: 'Orchestrator',
+    model: 'claude-opus-5-5',
+    status: 'planned',
+    task: 'Will write the plan as tasks and create the agents it needs',
+    lane: 0,
+    row: 0
+};
+
+const FIRST_LANES = [''];
+
+const templateIdOf = (input: CreatePipelineInput): string | null => {
+    if(input.kind === 'revision') return null;
+    if(input.templateId === null || templateOf(input.templateId) === undefined) throw PipelineErrors.UnknownTemplate();
+
+    return input.templateId;
+};
+
+const seedsOf = (input: CreatePipelineInput): string[] => [...new Set(input.seeds.map((seed) => seed.trim()).filter((seed) => seed !== ''))];
+
+export default class PipelineService{
+    #agents = new AgentService();
+    #literature = new LiteratureService();
+
+    async list(labId: string): Promise<Pipeline[]>{
+        return presentAll(await PipelineModel.find({ where: { labId }, order: { createdAt: 'DESC', id: 'DESC' } }));
+    }
+
+    async read(labId: string, pipelineId: string): Promise<Pipeline>{
+        return present(await ownedPipeline(labId, pipelineId));
+    }
+
+    async create(labId: string, input: CreatePipelineInput): Promise<Pipeline>{
+        const title = input.title.trim();
+        if(title === '') throw PipelineErrors.Untitled();
+        if(input.kind === 'revision' && input.project === null) throw PipelineErrors.ProjectMissing();
+        const model = await PipelineModel.create({
+            labId,
+            kind: input.kind,
+            title,
+            question: input.question.trim(),
+            area: input.area.trim(),
+            status: 'running',
+            pausedFrom: null,
+            stage: FIRST_STAGE,
+            lanes: FIRST_LANES,
+            templateId: templateIdOf(input),
+            clusterId: parseId(input.clusterId),
+            gatewayId: parseId(input.gatewayId),
+            workspaceId: null,
+            limits: input.limits,
+            checks: input.checks,
+            project: input.kind === 'revision' ? input.project : null
+        }).save();
+        await this.#agents.create(model.id, ORCHESTRATOR);
+        for(const seed of seedsOf(input)) await this.#literature.addPaper(model.id, unresolvedSeed(seed));
+        const pipeline = await present(model);
+        toLab(labId, 'pipeline.changed', pipeline);
+        eventBus.emit('pipeline.created', { labId, pipelineId: model.id });
+
+        return pipeline;
+    }
+
+    async pause(labId: string, pipelineId: string): Promise<Pipeline>{
+        const model = await ownedPipeline(labId, pipelineId);
+        if(model.status === 'done') throw PipelineErrors.Finished();
+        if(model.status === 'paused') return present(model);
+        const pipeline = await announce(Object.assign(model, { status: 'paused', pausedFrom: model.status }));
+        eventBus.emit('pipeline.paused', { labId, pipelineId });
+
+        return pipeline;
+    }
+
+    async resume(labId: string, pipelineId: string): Promise<Pipeline>{
+        const model = await ownedPipeline(labId, pipelineId);
+        if(model.status !== 'paused') return present(model);
+        const pipeline = await announce(Object.assign(model, { status: model.pausedFrom ?? 'running', pausedFrom: null }));
+        eventBus.emit('pipeline.resumed', { labId, pipelineId });
+
+        return pipeline;
+    }
+
+    async remove(labId: string, pipelineId: string): Promise<void>{
+        const model = await ownedPipeline(labId, pipelineId);
+        await model.remove();
+        toLab(labId, 'pipeline.removed', { id: pipelineId });
+        eventBus.emit('pipeline.removed', { labId, pipelineId });
+    }
+
+    async advanceStage(pipelineId: string): Promise<Pipeline>{
+        const model = await pipelineModel(pipelineId);
+        if(model.stage === 'complete') throw PipelineErrors.Finished();
+        const stage = stageAfter(model.stage);
+        if(stage !== 'complete') return announce(Object.assign(model, { stage }));
+
+        return announce(Object.assign(model, { stage, status: 'done', pausedFrom: null }));
+    }
+
+    async addSpend(pipelineId: string, usage: Usage): Promise<Pipeline>{
+        const model = await pipelineModel(pipelineId);
+        if(usage.agentId !== null) await this.#agents.addTokens(usage.agentId, usage.tokens);
+
+        return announce(Object.assign(model, {
+            tokens: model.tokens + usage.tokens,
+            costUsd: model.costUsd + usage.costUsd,
+            computeHours: model.computeHours + usage.computeHours
+        }));
+    }
+
+    async setLanes(pipelineId: string, lanes: string[]): Promise<Pipeline>{
+        return announce(Object.assign(await pipelineModel(pipelineId), { lanes }));
+    }
+
+    async setStatus(pipelineId: string, status: Exclude<PipelineStatus, 'paused'>): Promise<Pipeline>{
+        const model = await pipelineModel(pipelineId);
+        if(model.status === 'paused') return announce(Object.assign(model, { pausedFrom: status }));
+
+        return announce(Object.assign(model, { status }));
+    }
+}

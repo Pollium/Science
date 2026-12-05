@@ -79,7 +79,7 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
                 <span className='absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-paper to-transparent' />
             </div>
             <div className='flex flex-wrap items-center justify-between gap-2 px-1'>
-                <span className='text-[12.5px] text-muted'>{draft.pages} pages in {templateById(pipeline.templateId)?.name ?? pipeline.templateId}</span>
+                <span className='text-[12.5px] text-muted'>{draft.pages} pages in {templateById(pipeline.templateId ?? '')?.name ?? pipeline.templateId}</span>
                 <Open to={`${base}?tab=paper`} reviewId={item.id}>Read the paper and its changes</Open>
             </div>
         </div>

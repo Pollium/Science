@@ -17,6 +17,22 @@ export interface Spend{
     computeHours: number;
 }
 
+export interface Limits{
+    spendUsd: number | null;
+    gpuHours: number | null;
+}
+
+export interface Checkpoints{
+    question: boolean;
+    everyFigure: boolean;
+    draft: boolean;
+}
+
+export interface ImportedProject{
+    name: string;
+    files: string[];
+}
+
 export interface Pipeline{
     id: string;
     kind: PipelineKind;
@@ -25,12 +41,34 @@ export interface Pipeline{
     area: string;
     status: PipelineStatus;
     stages: Stage[];
-    templateId: string;
+    lanes: string[];
+    templateId: string | null;
     clusterId: string;
     gatewayId: string;
-    workspaceId: string;
+    workspaceId: string | null;
     seedIds: string[];
     spend: Spend;
+    limits: Limits;
+    checks: Checkpoints;
+    project: ImportedProject | null;
     createdAt: string;
     updatedAt: string;
+}
+
+export interface CreatePipelineInput{
+    kind: PipelineKind;
+    title: string;
+    question: string;
+    area: string;
+    seeds: string[];
+    templateId: string | null;
+    clusterId: string;
+    gatewayId: string;
+    limits: Limits;
+    checks: Checkpoints;
+    project: ImportedProject | null;
+}
+
+export interface RemovedPipeline{
+    id: string;
 }

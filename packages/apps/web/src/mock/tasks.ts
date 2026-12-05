@@ -77,10 +77,10 @@ const tasks = [...ptm, ...hea, ...wre];
 
 const LIVE: Record<string, TaskEvent[]> = {
     'ptm-thermal': [
-        { kind: 'move', taskId: 'ptm-thermal:t14', state: 'done', ownerId: 'ptm-thermal:analyst' },
+        { kind: 'move', pipelineId: 'ptm-thermal', taskId: 'ptm-thermal:t14', state: 'done', ownerId: 'ptm-thermal:analyst', note: '' },
         { kind: 'add', task: { id: 'ptm-thermal:t23', pipelineId: 'ptm-thermal', title: 'Classify the 0.85 Tm snapshots as they are written', state: 'active', ownerId: 'ptm-thermal:analyst', addedById: 'ptm-thermal:analyst', addedAt: ago(0), note: '' } },
-        { kind: 'move', taskId: 'ptm-thermal:t18', state: 'pending', ownerId: 'ptm-thermal:exp-1' },
-        { kind: 'move', taskId: 'ptm-thermal:t19', state: 'active', ownerId: 'ptm-thermal:method' },
+        { kind: 'move', pipelineId: 'ptm-thermal', taskId: 'ptm-thermal:t18', state: 'pending', ownerId: 'ptm-thermal:exp-1', note: '' },
+        { kind: 'move', pipelineId: 'ptm-thermal', taskId: 'ptm-thermal:t19', state: 'active', ownerId: 'ptm-thermal:method', note: '' },
         { kind: 'add', task: { id: 'ptm-thermal:t24', pipelineId: 'ptm-thermal', title: 'Check figure 1 at single-column width for the supplement', state: 'pending', ownerId: 'ptm-thermal:figures', addedById: 'ptm-thermal:figures', addedAt: ago(0), note: '' } }
     ]
 };
