@@ -9,8 +9,7 @@ const REASONS: Record<string, string> = {
     'Runner::OutsideRoot': 'the workspace folder is outside the runner\'s root',
     'Runner::NotText': 'only text files can be read or written this way',
     'Gateway::Timeout': 'the machine did not answer in time',
-    'Gateway::Closed': 'the machine disconnected',
-    'Fleet::CommandsUnavailable': 'commands cannot run in workspaces yet'
+    'Gateway::Closed': 'the machine disconnected'
 };
 
 export const reasonOf = (error: RuntimeError): string => {

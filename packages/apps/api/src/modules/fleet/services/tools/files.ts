@@ -1,4 +1,4 @@
-import { CommandResult, commandRunner } from '@/modules/fleet/services/commands';
+import { CommandResult, commandRunner, endingOf } from '@/modules/fleet/services/commands';
 import { refreshDraft } from '@/modules/fleet/services/paper';
 import { NO_PARAMETERS, Tool, ToolContext, toolOf } from '@/modules/fleet/services/tools/tool';
 import PipelineService from '@/modules/pipelines/services/pipelines';
@@ -100,8 +100,8 @@ export const runCommand: Tool = toolOf<CommandArgs>({
     parameters: typia.llm.parameters<CommandArgs>(),
     validate: typia.createValidate<CommandArgs>(),
     run: async (context, args) => {
-        const { exitCode, tail } = await ran(context, args);
+        const result = await ran(context, args);
 
-        return `${args.command} exited with ${exitCode}.\n${tail}`;
+        return `${args.command} ${endingOf(result)}.\n${result.tail}`;
     }
 });

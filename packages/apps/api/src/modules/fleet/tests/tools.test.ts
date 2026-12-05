@@ -7,6 +7,7 @@ import { Signed, aLab } from '@/modules/pipelines/tests/fixtures';
 import ReviewService from '@/modules/reviews/services/reviews';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { AgentRole } from '@science/contracts/agents/domain';
+import { RunnerErrors } from '@science/contracts/runner/errors';
 import { useApp } from '@tests/app';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -51,14 +52,22 @@ describe('tools', () => {
         return { asked, files, pipeline };
     };
 
-    it('answers through the command seam that commands cannot run yet', async () => {
+    it('tells the agent why a command could not start', async () => {
+        vi.spyOn(commandRunner, 'runCommand').mockRejectedValue(RunnerErrors.Offline());
         const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
 
-        expect(toolSaidTo(asked, 'Environment')).toBe('run_command failed because commands cannot run in workspaces yet (Fleet::CommandsUnavailable).');
+        expect(toolSaidTo(asked, 'Environment')).toBe('run_command failed because the machine is offline (Runner::Offline).');
+    });
+
+    it('tells the agent when a command was stopped rather than exiting', async () => {
+        vi.spyOn(commandRunner, 'runCommand').mockResolvedValue({ exitCode: null, end: 'timeout', tail: 'Step 140000' });
+        const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
+
+        expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps was stopped at its time limit.\nStep 140000');
     });
 
     it('runs a command through the seam once it is pointed at a runner', async () => {
-        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValue({ exitCode: 0, tail: 'lammps is already the newest version' });
+        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValue({ exitCode: 0, end: 'exit', tail: 'lammps is already the newest version' });
         const { asked, pipeline } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
         const workspaceId = (await new PipelineService().read(ada.labId, pipeline.id)).workspaceId;
 
@@ -67,20 +76,21 @@ describe('tools', () => {
     });
 
     it('keeps the paper from the researcher while prose_lint cannot run', async () => {
+        vi.spyOn(commandRunner, 'runCommand').mockRejectedValue(RunnerErrors.Offline());
         const { asked, pipeline } = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
 
-        expect(toolSaidTo(asked, 'Writer')).toBe('The paper cannot reach the researcher yet, because prose_lint has to pass first and it could not run: commands cannot run in workspaces yet (Fleet::CommandsUnavailable).');
+        expect(toolSaidTo(asked, 'Writer')).toBe('The paper cannot reach the researcher yet, because prose_lint has to pass first and it could not run: the machine is offline (Runner::Offline).');
         expect(await new ReviewService().listOf(ada.labId, pipeline.id)).toEqual([]);
     });
 
     it('sends the paper back when prose_lint fails, and asks the researcher once every gate passes', async () => {
-        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValueOnce({ exitCode: 1, tail: 'FAIL colons 4.2 per 1,000 words' });
+        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValueOnce({ exitCode: 1, end: 'exit', tail: 'FAIL colons 4.2 per 1,000 words' });
         const first = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
 
         expect(toolSaidTo(first.asked, 'Writer')).toBe('prose_lint failed, so the paper goes back to the fleet before it reaches the researcher.\nFAIL colons 4.2 per 1,000 words');
 
         runner?.close();
-        seam.mockResolvedValue({ exitCode: 0, tail: '' });
+        seam.mockResolvedValue({ exitCode: 0, end: 'exit', tail: '' });
         ada = await aLab('grace@lab.test');
         const second = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
 

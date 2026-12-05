@@ -24,7 +24,7 @@ const PIPELINE: Pipeline = {
     seedIds: [],
     spend: { tokens: 1200, costUsd: 3.5, computeHours: 2 },
     lanes: [],
-    limits: { spendUsd: null, gpuHours: null },
+    limits: { spendUsd: null, gpuHours: null, tokens: null },
     checks: { question: true, everyFigure: false, draft: true },
     project: null,
     createdAt: AT,
