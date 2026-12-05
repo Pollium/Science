@@ -13,6 +13,7 @@ const Callback = () => {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const code = params.get('code') ?? '';
+    const returnTo = params.get('next');
     const [failure, setFailure] = useState<Error | null>(null);
     const next = useRef<string | null>(null);
     const started = useRef(false);
@@ -21,11 +22,11 @@ const Callback = () => {
         if(started.current) return;
         started.current = true;
         const pending = takeHandoff();
-        next.current = pending?.next ?? null;
+        next.current = pending?.next ?? returnTo;
 
         const finish = async () => {
             if(code === '' || pending === null){
-                await restart(null);
+                await restart(next.current);
 
                 return;
             }
@@ -38,7 +39,7 @@ const Callback = () => {
         };
 
         void finish();
-    }, [code, navigate]);
+    }, [code, returnTo, navigate]);
 
     return (
         <main className='grid min-h-dvh place-items-center bg-side px-4'>
