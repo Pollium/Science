@@ -10,7 +10,7 @@ import { FIRST_STAGE, stageAfter } from '@/modules/pipelines/services/stages';
 import { templateOf } from '@/modules/templates/services/catalogue';
 import { eventBus } from '@pollium/readable/events/EventBus';
 import { parseId } from '@pollium/readable/http/params';
-import { CreatePipelineInput, Pipeline, PipelineStatus } from '@science/contracts/pipelines/domain';
+import { CreatePipelineInput, Limits, Pipeline, PipelineStatus } from '@science/contracts/pipelines/domain';
 import { PipelineErrors } from '@science/contracts/pipelines/errors';
 
 export interface PipelineEvent{
@@ -150,6 +150,14 @@ export default class PipelineService{
 
     async setLanes(pipelineId: string, lanes: string[]): Promise<Pipeline>{
         return announce(Object.assign(await pipelineModel(pipelineId), { lanes }));
+    }
+
+    async setWorkspace(pipelineId: string, workspaceId: string): Promise<Pipeline>{
+        return announce(Object.assign(await pipelineModel(pipelineId), { workspaceId }));
+    }
+
+    async setLimits(pipelineId: string, limits: Limits): Promise<Pipeline>{
+        return announce(Object.assign(await pipelineModel(pipelineId), { limits }));
     }
 
     async setStatus(pipelineId: string, status: Exclude<PipelineStatus, 'paused'>): Promise<Pipeline>{

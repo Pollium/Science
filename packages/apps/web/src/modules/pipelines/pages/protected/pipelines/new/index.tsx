@@ -68,6 +68,8 @@ const blockerOf = ({ step, hasBrief, hasProject, hasCluster, hasLimits, hasGatew
     return null;
 };
 
+const THOUSAND = 1_000;
+
 const isAmount = (text: string): boolean => text.trim() !== '' && Number.isFinite(Number(text)) && Number(text) > 0;
 
 const isKind = (value: string | null): value is PipelineKind => KINDS.some((kind) => kind.id === value);
@@ -98,8 +100,10 @@ const NewPipelinePage = () => {
     const [templateId, setTemplateId] = useState('arxiv');
     const [pickedClusterId, setClusterId] = useState<string | null>(null);
     const [budget, setBudget] = useState('400');
+    const [thousandsOfTokens, setThousandsOfTokens] = useState('300');
     const [gpuHours, setGpuHours] = useState('300');
     const [isSpendCapped, setSpendCapped] = useState(true);
+    const [isTokenCapped, setTokenCapped] = useState(false);
     const [isGpuCapped, setGpuCapped] = useState(true);
     const [asksQuestion, setAsksQuestion] = useState(true);
     const [asksFigures, setAsksFigures] = useState(false);
@@ -120,7 +124,7 @@ const NewPipelinePage = () => {
     const cluster = clusters.find((entry) => entry.id === clusterId);
     const template = templates.find((entry) => entry.id === templateId);
     const asks = [isRevision ? null : asksQuestion ? 'before spending compute on a question' : null, asksFigures ? 'for every figure' : 'for figures it is unsure of', asksDraft ? 'before the paper is final' : null].filter((entry) => entry !== null);
-    const blocker = blockerOf({ step, hasBrief: area.trim() !== '' || seeds.length > 0, hasProject: picked !== null, hasCluster: cluster !== undefined, hasLimits: (!isSpendCapped || isAmount(budget)) && (!isGpuCapped || isAmount(gpuHours)), hasGateway: gateway !== undefined });
+    const blocker = blockerOf({ step, hasBrief: area.trim() !== '' || seeds.length > 0, hasProject: picked !== null, hasCluster: cluster !== undefined, hasLimits: (!isSpendCapped || isAmount(budget)) && (!isTokenCapped || isAmount(thousandsOfTokens)) && (!isGpuCapped || isAmount(gpuHours)), hasGateway: gateway !== undefined });
 
     const go = (index: number) => setStepIndex(Math.max(0, Math.min(index, steps.length - 1)));
 
@@ -134,7 +138,7 @@ const NewPipelinePage = () => {
                 templateId: isRevision ? null : templateId,
                 clusterId: cluster.id,
                 gatewayId: gateway.id,
-                limits: { spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
+                limits: { tokens: isTokenCapped ? Number(thousandsOfTokens) * THOUSAND : null, spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
                 checks: { question: !isRevision && asksQuestion, everyFigure: asksFigures, draft: asksDraft },
                 project: isRevision && picked !== null ? { name: picked.name, files: picked.files } : null
             } });
@@ -170,7 +174,7 @@ const NewPipelinePage = () => {
             { step: 'template' as const, label: 'Template', value: template?.name ?? 'arXiv preprint' }
         ]),
         { step: 'compute', label: 'Machine', value: cluster?.name ?? 'Not chosen' },
-        { step: 'compute', label: 'Limits', value: sentence([isSpendCapped ? `${budget} USD on models` : 'no limit on models', isGpuCapped ? `${gpuHours} GPU hours` : 'no limit on GPU hours']) },
+        { step: 'compute', label: 'Limits', value: sentence([isSpendCapped ? `${budget} USD on models` : 'no limit on models', isTokenCapped ? `${thousandsOfTokens} thousand tokens` : 'no limit on tokens', isGpuCapped ? `${gpuHours} GPU hours` : 'no limit on GPU hours']) },
         { step: 'checks', label: 'Asks you', value: sentence(asks) }
     ];
 
@@ -266,6 +270,7 @@ const NewPipelinePage = () => {
                                 <div className={`${GROUP} divide-y divide-line`}>
                                     {[
                                         { label: 'Spend on models', unit: 'USD', value: budget, onValue: setBudget, isCapped: isSpendCapped, onCap: setSpendCapped },
+                                        { label: 'Tokens', unit: 'k', value: thousandsOfTokens, onValue: setThousandsOfTokens, isCapped: isTokenCapped, onCap: setTokenCapped },
                                         { label: 'GPU hours', unit: 'h', value: gpuHours, onValue: setGpuHours, isCapped: isGpuCapped, onCap: setGpuCapped }
                                     ].map((limit) => (
                                         <div key={limit.label} className='flex h-12 items-center gap-3 px-4 text-[15px] text-foreground'>

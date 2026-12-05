@@ -2,10 +2,10 @@ import { isMissing } from '@/missing';
 import { FileContent, FileTarget, FileWrite, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { WorkspaceFile } from '@science/contracts/workspaces/domain';
-import { mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
-import { extname, join, relative, resolve, sep } from 'node:path';
+import { lstat, mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
-const TEXT = new Set(['.tex', '.bib', '.cls', '.sty', '.bst', '.py', '.md', '.csv', '.json', '.txt', '']);
+const TEXT = new Set(['.tex', '.bib', '.cls', '.sty', '.bst', '.py', '.md', '.csv', '.json', '.txt', '.mplstyle', '']);
 const SKIPPED = new Set(['build', 'node_modules', '__pycache__']);
 const MEDIA: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
 const TEXT_MEDIA = 'text/plain; charset=utf-8';
@@ -22,6 +22,25 @@ const realOf = async (path: string): Promise<string> => {
         if(isMissing(error)) throw RunnerErrors.FileMissing();
         throw error;
     }
+};
+
+const existingOf = async (path: string): Promise<string> => {
+    try{
+        await lstat(path);
+
+        return path;
+    }catch(error: unknown){
+        if(!isMissing(error)) throw error;
+
+        return existingOf(dirname(path));
+    }
+};
+
+const askedOf = (base: string, path: string): string => {
+    const asked = resolve(base, path);
+    if(!isInside(base, asked) || !relative(base, asked).split(sep).every(isListed)) throw RunnerErrors.OutsideWorkspace();
+
+    return asked;
 };
 
 const walk = async (base: string, folder: string): Promise<WorkspaceFile[]> => {
@@ -46,14 +65,14 @@ export class WorkspaceFiles{
 
     async directoryOf({ directory }: WorkspaceTarget): Promise<string>{
         const root = await realpath(this.#root);
-        const real = await realOf(directory);
+        const real = await realOf(resolve(this.#root, directory));
         if(!isInside(root, real)) throw RunnerErrors.OutsideRoot();
 
         return real;
     }
 
     async prepare(target: WorkspaceTarget): Promise<string>{
-        const asked = resolve(target.directory);
+        const asked = resolve(this.#root, target.directory);
         if(!isInside(this.#root, asked) && !isInside(await realpath(this.#root), asked)) throw RunnerErrors.OutsideRoot();
         await mkdir(asked, { recursive: true });
 
@@ -72,7 +91,7 @@ export class WorkspaceFiles{
 
     async write(target: FileWrite): Promise<WorkspaceFile>{
         if(!TEXT.has(extname(target.path))) throw RunnerErrors.NotText();
-        const file = await this.#fileOf(target);
+        const file = await this.#writableOf(target);
         await writeFile(file, target.bytes);
 
         return { path: target.path, size: target.bytes.length, isText: true };
@@ -88,11 +107,21 @@ export class WorkspaceFiles{
 
     async #fileOf(target: FileTarget): Promise<string>{
         const base = await this.directoryOf(target);
-        const asked = resolve(base, target.path);
-        if(!isInside(base, asked) || !relative(base, asked).split(sep).every(isListed)) throw RunnerErrors.OutsideWorkspace();
-        const real = await realOf(asked);
+        const real = await realOf(askedOf(base, target.path));
         if(!isInside(base, real)) throw RunnerErrors.OutsideWorkspace();
 
         return real;
+    }
+
+    async #writableOf(target: FileTarget): Promise<string>{
+        const base = await this.directoryOf(target);
+        const asked = askedOf(base, target.path);
+        const found = await existingOf(asked);
+        const real = await realOf(found);
+        const isFolderOfBase = found !== asked && real === base;
+        if(!isFolderOfBase && !isInside(base, real)) throw RunnerErrors.OutsideWorkspace();
+        await mkdir(dirname(asked), { recursive: true });
+
+        return asked;
     }
 }

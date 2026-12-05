@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Round = (input: ConverseInput) => Answer;
 
+const NO_USAGE = { tokens: 0, costUsd: 0 };
+
 const FIRST: StartChatInput = { model: 'claude-opus-5-5', text: 'Phonon transport in twisted bilayers', files: [], intent: 'frontier' };
 const DRAFT = { kind: 'frontier', title: 'Thermal conductance across twisted bilayer interfaces', area: 'Phonon transport in 2D materials.', question: 'How does the twist angle set the conductance?', seeds: ['10.1103/PhysRevB.1'] };
 const FINAL = `The question looks open. Start the pipeline whenever you are ready.\n\n\`\`\`pipeline\n${JSON.stringify(DRAFT)}\n\`\`\``;
@@ -55,11 +57,11 @@ describe('the lead', () => {
 
     it('works through its tools, then answers with a draft that names the chat', async () => {
         script(
-            () => ({ text: 'Let me check the literature first.', calls: [call('a', 'literature_search', { query: 'twisted bilayer phonon conductance' })] }),
-            () => ({ text: '', calls: [call('b', 'templates_list', {})] }),
+            () => ({ text: 'Let me check the literature first.', calls: [call('a', 'literature_search', { query: 'twisted bilayer phonon conductance' })], usage: NO_USAGE }),
+            () => ({ text: '', calls: [call('b', 'templates_list', {})], usage: NO_USAGE }),
             ({ onText }) => {
                 onText?.('The question');
-                return { text: FINAL, calls: [] };
+                return { text: FINAL, calls: [], usage: NO_USAGE };
             }
         );
         const chat = await replied();
@@ -80,8 +82,8 @@ describe('the lead', () => {
 
     it('asks the gateway with the prompt for the intent, the history and every tool result', async () => {
         script(
-            () => ({ text: '', calls: [call('a', 'literature_search', { query: 'twist angle heat' })] }),
-            () => ({ text: 'Open.', calls: [] })
+            () => ({ text: '', calls: [call('a', 'literature_search', { query: 'twist angle heat' })], usage: NO_USAGE }),
+            () => ({ text: 'Open.', calls: [], usage: NO_USAGE })
         );
         await replied();
         const [first, second] = converse.mock.calls.map(([input]) => input);
@@ -94,7 +96,7 @@ describe('the lead', () => {
     });
 
     it('gives up after six rounds, the last one without tools', async () => {
-        converse.mockImplementation(async () => ({ text: '', calls: [call(crypto.randomUUID(), 'templates_list', {})] }));
+        converse.mockImplementation(async () => ({ text: '', calls: [call(crypto.randomUUID(), 'templates_list', {})], usage: NO_USAGE }));
         const chat = await replied();
 
         expect(chat.turns[1]?.state).toBe('failed');
@@ -116,7 +118,7 @@ describe('the lead', () => {
                 onText?.('word '.repeat(piece));
                 await new Promise((done) => setTimeout(done, 10));
             }
-            return { text: 'word '.repeat(30), calls: [] };
+            return { text: 'word '.repeat(30), calls: [], usage: NO_USAGE };
         });
         await replied();
         const writing = sentTurns().filter((turn) => turn.state === 'writing');

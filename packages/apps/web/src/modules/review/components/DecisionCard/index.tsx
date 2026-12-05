@@ -52,7 +52,7 @@ const Subject = ({ item, onDossier }: { item: ReviewItem; onDossier: () => void 
 
     return (
         <div className='flex flex-col gap-1 rounded-xl bg-foreground/[0.04] px-3.5 py-3'>
-            <p className='line-clamp-2 text-[13px] font-medium leading-[1.45] text-foreground'>{draft?.title ?? item.title}</p>
+            <p className='line-clamp-2 text-[13px] font-medium leading-[1.45] text-foreground'>{item.kind === 'limit' ? item.title : draft?.title ?? item.title}</p>
             <p className='line-clamp-2 text-[12px] leading-[1.5] text-muted'>{item.summary}</p>
         </div>
     );

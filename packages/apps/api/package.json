@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch-path=src --watch-path=../../shared/contracts/src --watch-preserve-output node_modules/vite-node/dist/cli.mjs src/server.ts",
-    "start": "vite-node src/server.ts",
+    "dev": "node --watch-path=src --watch-path=../../shared/contracts/src --watch-preserve-output node_modules/vite-node/dist/cli.mjs --options.transformMode.ssr=. src/server.ts",
+    "start": "vite-node --options.transformMode.ssr=. src/server.ts",
     "test": "vitest run",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit -p tsconfig.json"

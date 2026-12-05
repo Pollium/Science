@@ -24,6 +24,11 @@ export interface AgentChange{
     task: string;
 }
 
+export interface AgentPlace{
+    lane: number;
+    row: number;
+}
+
 export interface NewMessage{
     fromId: string;
     toId: string;
@@ -104,6 +109,12 @@ export default class AgentService{
         const model = await findOrThrow(AgentModel, { id: agentId }, AgentErrors.NotFound);
 
         return this.#changed(Object.assign(model, change));
+    }
+
+    async setPlace(agentId: string, place: AgentPlace): Promise<Agent>{
+        const model = await findOrThrow(AgentModel, { id: agentId }, AgentErrors.NotFound);
+
+        return this.#changed(Object.assign(model, place));
     }
 
     async addTokens(agentId: string, tokens: number): Promise<Agent>{
