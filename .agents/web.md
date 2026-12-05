@@ -50,6 +50,14 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   researcher. A tally under the graph counts agents by status. xyflow 13 reads `fitView` padding as pixels,
   not as a fraction.
 - The workspace tab frames `VITE_WORKSPACE_URL`, by default the code-server from `pnpm infra`.
+- The Terminals tab is a grid of every terminal the agents have open, one or more per agent
+  (`contracts/terminals`, `modules/terminals`). Each tile is a dark island (`className='dark'` swaps
+  the tokens) with the agent, what it runs, its state and the output, which follows new lines unless
+  the researcher has scrolled up. Running ones, idle ones and failures come first, chips filter by
+  agent, `?agent=` preselects one (the agent panel in the fleet links there) and a tile widens to the
+  full row. In the mock, `feedOf` generates live output from a seed per tick, LAMMPS thermo rows for
+  the experimenters and per-snapshot accuracies for the analyst, sized so the columns line up in Inter
+  with tabular figures.
 - The Paper tab is a LaTeX editor in the manner of Prism, in `modules/paper`. Files sit on the left,
   CodeMirror 6 with the `stex` mode in the middle and, on the right, the compiled PDF drawn with pdf.js
   or the fleet's comments. Edits save themselves, and ⌘S or Compile runs latexmk and reloads the

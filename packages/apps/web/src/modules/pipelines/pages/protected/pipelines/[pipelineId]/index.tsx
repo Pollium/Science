@@ -4,6 +4,7 @@ import FleetView from '@/modules/pipelines/components/FleetView';
 import LiteratureView from '@/modules/pipelines/components/LiteratureView';
 import PipelineHeader from '@/modules/pipelines/components/PipelineHeader';
 import ReviewTab from '@/modules/pipelines/components/ReviewTab';
+import TerminalGrid from '@/modules/terminals/components/TerminalGrid';
 import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
 import ViewTabs from '@/shared/components/ViewTabs';
@@ -16,6 +17,7 @@ import { foundFor, papersOf, questionsOf } from '@/mock/literature';
 import { liveMessages, messagesOf } from '@/mock/messages';
 import { pipelineById } from '@/mock/pipelines';
 import { commentsOf, reviewsOf } from '@/mock/reviews';
+import { terminalsOf } from '@/mock/terminals';
 import { workspaceById } from '@/mock/workspaces';
 import { useReplay } from '@/shared/hooks/use-replay';
 import { PipelineTab, sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
@@ -72,6 +74,7 @@ const PipelinePage = () => {
             </div>
             {tab === 'fleet' ? <FleetView agents={agents} lanes={lanesOf(pipeline.id)} messages={messages} freshCount={live.length === 0 ? 0 : 1} isLive={pipeline.status === 'running'} /> : null}
             {tab === 'workspace' ? <WorkspaceView workspace={workspace} /> : null}
+            {tab === 'terminals' ? <TerminalGrid key={`${pipeline.id}${search}`} terminals={terminalsOf(pipeline.id)} agents={agents} agentId={new URLSearchParams(search).get('agent')} /> : null}
             {tab === 'paper' && draft !== undefined ? <Suspense><PaperEditor key={pipeline.id} pipelineId={pipeline.id} comments={commentsOf(pipeline.id)} /></Suspense> : null}
             {tab === 'paper' && draft === undefined ? <Empty>The writer has not started. It begins once the first results are in.</Empty> : null}
             {tab === 'literature' ? <LiteratureView seeds={papersOf(pipeline.seedIds)} found={foundFor(pipeline.id)} questions={questionsOf(pipeline.id)} /> : null}

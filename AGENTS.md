@@ -9,7 +9,7 @@ the researcher can watch and step in. pnpm monorepo:
 
 | Package | What it is | Port |
 |---|---|---|
-| `packages/apps/web` (`@science/web`) | the console (React + Vite + HeroUI + `@pollium/readable-react`): home, review, pipelines with the fleet graph, workspace, paper and literature, clusters, gateways, templates, settings | 5181 |
+| `packages/apps/web` (`@science/web`) | the console (React + Vite + HeroUI + `@pollium/readable-react`): home, review, pipelines with the fleet graph, workspace, terminals, paper and literature, clusters, gateways, templates, settings | 5181 |
 | `packages/shared/contracts` (`@science/contracts`) | every domain and wire type, one folder per domain | — |
 | `deploy/workspace` | the Ubuntu 24.04 image every workspace runs: code-server, TeX Live, Python, root through sudo | 8443 |
 | `templates/` | the paper templates copied into a workspace when a pipeline starts: arXiv (default), REVTeX 4.2, Springer Nature, NeurIPS 2025, ICML 2026, IEEE and Elsevier, plus the sample paper their previews are built from | — |

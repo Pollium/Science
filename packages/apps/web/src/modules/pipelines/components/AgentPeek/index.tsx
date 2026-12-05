@@ -5,6 +5,9 @@ import StatusText from '@/shared/components/StatusText';
 import Tool from '@/shared/components/Tool';
 import { AGENT_STATUS_LABEL, AGENT_STATUS_TONE, ROLE_DUTY } from '@/modules/pipelines/utils/labels';
 import { count } from '@/shared/utils/format';
+import { terminalsOf } from '@/mock/terminals';
+import { isOpen } from '@/modules/terminals/utils/labels';
+import { Link } from 'react-router-dom';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
 import { toast } from '@heroui/react';
 import { X } from 'lucide-react';
@@ -21,6 +24,8 @@ const RECENT = 4;
 const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
     const own = messages.filter((message) => message.fromId === agent.id || message.toId === agent.id);
     const peers = [...new Set(own.map((message) => message.fromId === agent.id ? message.toId : message.fromId))];
+    const terminals = terminalsOf(agent.pipelineId).filter((terminal) => terminal.agentId === agent.id);
+    const open = terminals.filter(isOpen).length;
 
     return (
         <aside aria-label={agent.name} className='flex min-h-0 flex-col bg-panel'>
@@ -37,6 +42,11 @@ const AgentPeek = ({ agent, agents, messages, onClose }: AgentPeekProps) => {
                     <Row label='Doing now'><span className='leading-[1.45]'>{agent.task}</span></Row>
                     <Row label='Model'>{agent.model}</Row>
                     <Row label='Tokens'>{count(agent.tokens)}</Row>
+                    {terminals.length === 0 ? null : (
+                        <Row label='Terminals'>
+                            <Link to={`/pipelines/${agent.pipelineId}?tab=terminals&agent=${encodeURIComponent(agent.id)}`} className='hover:underline'>{open === 0 ? `${terminals.length} closed` : `${open} open`}</Link>
+                        </Row>
+                    )}
                     <Row label='Talks with'>{peers.length === 0 ? <span className='text-faint'>Nobody yet</span> : peers.map((id) => agents.find((peer) => peer.id === id)?.name).join(', ')}</Row>
                 </div>
                 <div className='flex flex-col gap-1'>
