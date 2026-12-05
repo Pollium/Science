@@ -5,6 +5,7 @@ import { CompileError, CompileResult } from '@science/contracts/workspaces/domai
 import { randomBytes } from 'node:crypto';
 
 const PAPER = 'paper';
+const BUILD = 'build';
 const ERROR_LINE = /^(?:\.\/)?([^:\n]+\.(?:tex|sty|cls)):(\d+): (.+)$/gm;
 const NO_DOCKER = 'Docker could not start the workspace image. Run pnpm infra once to build it.';
 const FAILED = 'latexmk failed.';
@@ -51,7 +52,7 @@ export class Compiler{
         const started = performance.now();
         const user = `${process.getuid?.() ?? DEFAULT_ID}:${process.getgid?.() ?? DEFAULT_ID}`;
         const name = `${this.#prefix}${job.workspaceId}-latexmk-${randomBytes(SUFFIX_BYTES).toString('hex')}`;
-        const outcome = await ran(this.#runtime.command, ['run', '--rm', '--name', name, '--network', 'none', '--user', user, '-e', 'HOME=/tmp', '-v', `${directory}:/workspace`, '-w', `/workspace/${PAPER}`, '--entrypoint', 'latexmk', job.image, '-interaction=nonstopmode', '-file-line-error', 'main.tex']);
+        const outcome = await ran(this.#runtime.command, ['run', '--rm', '--name', name, '--network', 'none', '--user', user, '-e', 'HOME=/tmp', '-v', `${directory}:/workspace`, '-w', `/workspace/${PAPER}`, '--entrypoint', 'latexmk', job.image, '-interaction=nonstopmode', '-file-line-error', `-outdir=${BUILD}`, 'main.tex']);
         const seconds = Math.round((performance.now() - started) / MS_PER_TENTH) / TENTHS;
         const errors = errorsOf(outcome.stdout);
         if(outcome.isOk || errors.length > 0) return { isOk: outcome.isOk && errors.length === 0, seconds, errors };
