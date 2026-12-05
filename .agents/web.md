@@ -77,8 +77,9 @@ not return the model's reasoning, so the trace shows only real calls and the tex
 and "Thinking" only while a request is in flight. When the plan is clear the lead ends a reply with a
 fenced `pipeline` block, which the api keeps as the chat's `draft` (`PipelineDraft`) and the page hides
 and turns into a card. Starting the pipeline opens `/pipelines/new?chat=` filled from that draft. The
-page says the lead reads the whole conversation before the fleet starts, but `CreatePipelineInput`
-carries only the draft's fields, so the conversation does not reach the fleet yet.
+pipeline keeps the chat's id, and when the fleet starts, the orchestrator's brief carries the
+conversation with the text of its files and its sources, cut to about 10,000 tokens by shortening the
+longest parts first. The files themselves do not reach the workspace.
 
 `shared/components/Composer` is Pollium's composer, a tinted field that grows, an attach button, an
 optional pill (`choice`) for the model or the recipient and a send button that appears with text, and it
@@ -181,16 +182,16 @@ paragraph, and forbids new numbers, results and citations. The reply streams int
 passage as a word diff (`utils/diff`, `utils/proposal`), and the document changes only on Accept (⌘↵).
 Discard or Esc drops it, and ⌘Z undoes an accepted edit.
 
-Paper figures are SVGs in `public/figures/`, drawn with `craft/figkit.py` from the scripts in
-`scripts/figures/`, which also write the PDFs the workspace papers and the template previews include. A
-figure review shows the draft's first figure from `public/figures/`, so only the sample's figures appear
-there yet. Template previews in `public/templates/` are the first two pages of the sample paper built
+Paper figures are PDFs in each workspace, drawn with `craft/figkit.py` from the scripts in
+`scripts/figures/`. A draft reads its figures from the paper's LaTeX, and a figure review names the file
+it is about, which the review page and the fleet's decision card load through the workspace's file route,
+a PDF through pdf.js and an image as it is. Template previews in `public/templates/` are the first two pages of the sample paper built
 with each real template, and they are regenerated after a template changes (see `AGENTS.md`).
 
 ## Review and the lab's pages
 
 A review shows what is being approved before asking. The paper is drawn from its draft, a question from
-the chosen candidate, a figure from its SVG. The researcher signs off each claim, and the decision card
+the chosen candidate, a figure from its file in the workspace. The researcher signs off each claim, and the decision card
 asks one question per kind (`review/utils/decision`) and names what approving does. The ticked claims
 live only in the page (`review/utils/store`), and the decision sends the outcome and the note. Clusters
 lists the lab's machines and refreshes every 5 s, and its connect dialog asks the api for a one-time
