@@ -9,6 +9,7 @@ export const RunnerErrors = defineErrors({
         MalformedAnswer: 502,
         OutsideRoot: 403,
         OutsideWorkspace: 403,
+        ForeignFolder: 403,
         FileMissing: 404,
         NotText: 415,
         NoRuntime: 503,

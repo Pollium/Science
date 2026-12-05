@@ -4,7 +4,9 @@ import { Execs } from '@/exec';
 import { apiBase } from '@/exchange';
 import { factsOf, loadOf } from '@/facts';
 import { WorkspaceFiles } from '@/files';
+import { Ledger } from '@/ledger';
 import { Push } from '@/push';
+import { removeWorkspace } from '@/removal';
 import { ContainerRuntime } from '@/runtime';
 import { Tunnels } from '@/tunnels';
 import { GatewayClient } from '@pollium/readable/gateway/client';
@@ -17,6 +19,7 @@ import typia from 'typia';
 
 export interface Machine{
     root: string;
+    ledger: string;
     prefix: string;
     runtime: ContainerRuntime | null;
 }
@@ -41,6 +44,7 @@ export type Handlers = { [T in RunnerCall]: Handler<T> };
 const INPUTS: { [T in RunnerCall]: InputGuard<T> } = {
     'workspace.start': typia.createIs<RunnerInput<'workspace.start'>>(),
     'workspace.stop': typia.createIs<RunnerInput<'workspace.stop'>>(),
+    'workspace.remove': typia.createIs<RunnerInput<'workspace.remove'>>(),
     'files.list': typia.createIs<RunnerInput<'files.list'>>(),
     'files.read': typia.createIs<RunnerInput<'files.read'>>(),
     'files.write': typia.createIs<RunnerInput<'files.write'>>(),
@@ -62,14 +66,15 @@ export const channelUrl = (api: string): string => `${apiBase(api).replace(/^htt
 
 export const streamsOf = (runtime: ContainerRuntime | null, push: Push): Streams => ({ execs: new Execs(runtime, push), tunnels: new Tunnels(runtime, push) });
 
-export const handlersOf = ({ root, prefix, runtime }: Machine, { execs, tunnels }: Streams): Handlers => {
-    const files = new WorkspaceFiles(root);
+export const handlersOf = ({ root, ledger, prefix, runtime }: Machine, { execs, tunnels }: Streams): Handlers => {
+    const files = new WorkspaceFiles(root, new Ledger(ledger));
     const compiler = new Compiler(runtime, prefix);
     const containers = new Containers(runtime, prefix);
 
     return {
         'workspace.start': async (spec) => containers.start(spec, await files.prepare(spec)),
         'workspace.stop': (target) => containers.stop(target),
+        'workspace.remove': (removal) => removeWorkspace(removal, files, containers),
         'files.list': (target) => files.list(target),
         'files.read': (target) => files.read(target),
         'files.write': (target) => files.write(target),

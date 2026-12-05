@@ -1,16 +1,21 @@
+import { Ledger } from '@/ledger';
 import { isMissing } from '@/missing';
 import { FileContent, FileTarget, FileWrite, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { WorkspaceFile } from '@science/contracts/workspaces/domain';
 import { isListed, kindOf } from '@science/contracts/workspaces/files';
-import { lstat, mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
 const MEDIA: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.eps': 'application/postscript' };
 const TEXT_MEDIA = 'text/plain; charset=utf-8';
 const PAPER_PDF = 'paper/build/main.pdf';
 
+const DENIED = new Set(['EACCES', 'EPERM']);
+
 const isInside = (base: string, target: string): boolean => target.startsWith(base + sep);
+
+const isDenied = (error: unknown): boolean => error instanceof Error && 'code' in error && typeof error.code === 'string' && DENIED.has(error.code);
 
 const realOf = async (path: string): Promise<string> => {
     try{
@@ -55,9 +60,11 @@ const walk = async (base: string, folder: string): Promise<WorkspaceFile[]> => {
 
 export class WorkspaceFiles{
     #root: string;
+    #ledger: Ledger;
 
-    constructor(root: string){
+    constructor(root: string, ledger: Ledger){
         this.#root = resolve(root);
+        this.#ledger = ledger;
     }
 
     async directoryOf({ directory }: WorkspaceTarget): Promise<string>{
@@ -69,11 +76,31 @@ export class WorkspaceFiles{
     }
 
     async prepare(target: WorkspaceTarget): Promise<string>{
-        const asked = resolve(this.#root, target.directory);
-        if(!isInside(this.#root, asked) && !isInside(await realpath(this.#root), asked)) throw RunnerErrors.OutsideRoot();
-        await mkdir(asked, { recursive: true });
+        const made = await mkdir(await this.#withinRoot(target), { recursive: true });
+        const directory = await this.directoryOf(target);
+        if(made !== undefined) await this.#ledger.record(target.workspaceId, directory);
 
-        return this.directoryOf(target);
+        return directory;
+    }
+
+    async madeFolderOf(target: WorkspaceTarget): Promise<string | null>{
+        const asked = await this.#withinRoot(target);
+        if(await existingOf(asked) !== asked) return null;
+        const directory = await this.directoryOf(target);
+        if(await this.#ledger.folderOf(target.workspaceId) !== directory) throw RunnerErrors.ForeignFolder();
+
+        return directory;
+    }
+
+    async erase(target: WorkspaceTarget, folder: string, empty: (folder: string) => Promise<void>){
+        try{
+            await rm(folder, { recursive: true, force: true });
+        }catch(error: unknown){
+            if(!isDenied(error)) throw error;
+            await empty(folder);
+            await rm(folder, { recursive: true, force: true });
+        }
+        await this.#ledger.forget(target.workspaceId);
     }
 
     async list(target: WorkspaceTarget): Promise<WorkspaceFile[]>{
@@ -101,6 +128,13 @@ export class WorkspaceFiles{
         if(!isInside(base, file)) throw RunnerErrors.OutsideWorkspace();
 
         return { mediaType: MEDIA['.pdf'], bytes: await readFile(file) };
+    }
+
+    async #withinRoot({ directory }: WorkspaceTarget): Promise<string>{
+        const asked = resolve(this.#root, directory);
+        if(!isInside(this.#root, asked) && !isInside(await realpath(this.#root), asked)) throw RunnerErrors.OutsideRoot();
+
+        return asked;
     }
 
     async #fileOf(target: FileTarget): Promise<string>{

@@ -34,6 +34,18 @@ export class Containers{
         return { name, state: 'stopped' };
     }
 
+    async remove(target: WorkspaceTarget): Promise<string>{
+        const name = this.nameOf(target.workspaceId);
+        if(this.#runtime === null) return name;
+        if(await this.#presenceOf(name) !== 'absent') await this.#run(['rm', '--force', '--volumes', name]);
+
+        return name;
+    }
+
+    async empty(directory: string, image: string){
+        await this.#run(['run', '--rm', '--network', 'none', '--user', 'root', '--entrypoint', 'find', '-v', `${directory}:/workspace`, image, '/workspace', '-mindepth', '1', '-delete']);
+    }
+
     nameOf(workspaceId: string): string{
         return `${this.#prefix}${workspaceId}`;
     }

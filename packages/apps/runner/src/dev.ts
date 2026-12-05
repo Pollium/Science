@@ -1,4 +1,5 @@
 import manifest from '../package.json';
+import { ledgerDir } from '@/config';
 import { startRunner } from '@/link';
 import { report, say } from '@/report';
 import { detectRuntime } from '@/runtime';
@@ -26,6 +27,7 @@ const client = await startRunner({
     api: process.env.RUNNER_API_URL ?? `http://localhost:${process.env.API_PORT ?? DEFAULT_PORT}`,
     credential,
     root: ROOT,
+    ledger: ledgerDir(),
     prefix: process.env.RUNNER_CONTAINER_PREFIX ?? DEFAULT_PREFIX,
     runtime: await detectRuntime(),
     version: manifest.version

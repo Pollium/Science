@@ -1,5 +1,5 @@
 import manifest from '../package.json';
-import { configDir, loadCredential, saveCredential } from '@/config';
+import { configDir, ledgerDir, loadCredential, saveCredential } from '@/config';
 import { exchange } from '@/exchange';
 import { factsOf } from '@/facts';
 import { Machine, startRunner } from '@/link';
@@ -52,7 +52,7 @@ const main = async () => {
     if(!['connect', 'run'].includes(command)) usage(USAGE_EXIT);
     const root = resolve(values.root ?? DEFAULT_ROOT);
     await mkdir(root, { recursive: true });
-    const machine: Machine = { root, prefix: values.prefix ?? DEFAULT_PREFIX, runtime: await detectRuntime() };
+    const machine: Machine = { root, ledger: ledgerDir(), prefix: values.prefix ?? DEFAULT_PREFIX, runtime: await detectRuntime() };
     if(command === 'connect') await connect(machine);
     const { api, credential } = await loadCredential(configDir());
     const client = await startRunner({ ...machine, api, credential, version: manifest.version });
