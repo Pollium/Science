@@ -45,11 +45,15 @@ const ChatPage = () => {
     const isBusy = sendTurn.loading || retryTurn.loading || last?.role === 'lead' && (last.state === 'working' || last.state === 'writing');
     const drafting = chat.turns.filter((turn) => turn.role === 'lead' && turn.state === 'done' && draftOf(turn.text) !== null).at(-1);
 
-    const answered = async (sent: Promise<Chat>) => {
+    const answered = async (sent: Promise<Chat>): Promise<boolean> => {
         try{
             setData(chatRoutes.read, { path }, await sent);
+
+            return true;
         }catch(cause){
             toastFailure(cause);
+
+            return false;
         }
     };
 
@@ -84,7 +88,7 @@ const ChatPage = () => {
                     isFocused
                     intents={INTENTS}
                     choice={{ label: 'Model', value: chat.model, options: models, labelOf: modelLabel, command: MODEL_COMMAND, onChange: (model) => void choose(model) }}
-                    onSend={(turn) => void send(turn)}
+                    onSend={send}
                 />
             </div>
         </div>

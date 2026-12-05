@@ -17,13 +17,17 @@ const NewChat = () => {
     const model = chosen ?? lead;
     const startChat = useMutation(chatRoutes.start);
 
-    const start = async (turn: ComposerTurn) => {
+    const start = async (turn: ComposerTurn): Promise<boolean> => {
         try{
             const chat = await startChat.run({ body: { model, text: turn.text, files: await chatFilesOf(turn.files), intent: intentOf(turn.intent) } });
             setData(chatRoutes.read, { path: { id: chat.id } }, chat);
             void navigate(`/chats/${chat.id}`);
+
+            return true;
         }catch(cause){
             toastFailure(cause);
+
+            return false;
         }
     };
 
@@ -36,7 +40,7 @@ const NewChat = () => {
                 isBusy={startChat.loading}
                 intents={INTENTS}
                 choice={{ label: 'Model', value: model, options: models, labelOf: modelLabel, command: MODEL_COMMAND, onChange: setChosen }}
-                onSend={(turn) => void start(turn)}
+                onSend={start}
             />
         </div>
     );

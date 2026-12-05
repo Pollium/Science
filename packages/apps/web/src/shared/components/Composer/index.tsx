@@ -27,7 +27,7 @@ interface ComposerProps{
     intents?: readonly ComposerIntent[];
     isBusy?: boolean;
     isFocused?: boolean;
-    onSend: (turn: ComposerTurn) => void;
+    onSend: (turn: ComposerTurn) => void | Promise<boolean>;
 }
 
 const ROUND = 'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none';
@@ -70,11 +70,18 @@ const Composer = ({ placeholder, choice, intents = NO_INTENTS, isBusy = false, i
     const send = (event?: FormEvent) => {
         event?.preventDefault();
         if(!canSend) return;
-        onSend({ text: turn.text, files, intent: intentKey ?? turn.intent });
+        const typed = { text, files, intentKey };
+        const sent = onSend({ text: turn.text, files, intent: intentKey ?? turn.intent });
         setText('');
         setFiles([]);
         setIntentKey(null);
         input.current?.focus();
+        if(sent instanceof Promise) void sent.then((isSent) => {
+            if(isSent) return;
+            setText((current) => current === '' ? typed.text : current);
+            setFiles((current) => current.length === 0 ? typed.files : current);
+            setIntentKey((current) => current ?? typed.intentKey);
+        });
     };
 
     const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
