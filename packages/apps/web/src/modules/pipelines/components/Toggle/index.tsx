@@ -6,14 +6,14 @@ interface ToggleProps{
 }
 
 const Toggle = ({ label, detail, isOn, onChange }: ToggleProps) => (
-    <label className='flex cursor-pointer items-start gap-3 py-1.5'>
-        <input type='checkbox' role='switch' checked={isOn} onChange={(event) => onChange(event.target.checked)} className='peer sr-only' />
-        <span className={`mt-0.5 flex h-[18px] w-8 shrink-0 items-center rounded-full p-0.5 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-foreground/25 ${isOn ? 'bg-foreground' : 'bg-pressed'}`} aria-hidden='true'>
-            <span className={`size-3.5 rounded-full bg-panel shadow-sm transition-transform ${isOn ? 'translate-x-[14px]' : ''}`} />
+    <label className='flex cursor-pointer items-center gap-4 py-3'>
+        <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
+            <span className='text-[15px] text-foreground'>{label}</span>
+            <span className='text-[13px] leading-[1.45] text-muted'>{detail}</span>
         </span>
-        <span className='flex flex-col gap-0.5'>
-            <span className='text-[13px] text-foreground'>{label}</span>
-            <span className='text-[12.5px] leading-[1.45] text-muted'>{detail}</span>
+        <input type='checkbox' role='switch' checked={isOn} onChange={(event) => onChange(event.target.checked)} className='peer sr-only' />
+        <span className={`flex h-[26px] w-[42px] shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-foreground/25 motion-reduce:transition-none ${isOn ? 'bg-live' : 'bg-foreground/15'}`} aria-hidden='true'>
+            <span className={`size-[22px] rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-transform duration-200 motion-reduce:transition-none ${isOn ? 'translate-x-4' : ''}`} />
         </span>
     </label>
 );

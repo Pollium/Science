@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { Check } from 'lucide-react';
 
 interface ChoiceProps{
     name: string;
@@ -7,19 +7,17 @@ interface ChoiceProps{
     onSelect: (value: string) => void;
     title: string;
     detail: string;
-    aside?: ReactNode;
 }
 
-const Choice = ({ name, value, isChecked, onSelect, title, detail, aside = null }: ChoiceProps) => (
-    <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/20 ${isChecked ? 'border-foreground/40 bg-band' : 'border-line hover:bg-hover'}`}>
+const Choice = ({ name, value, isChecked, onSelect, title, detail }: ChoiceProps) => (
+    <label className={`flex cursor-pointer items-center gap-4 rounded-2xl p-4 transition-[background-color,box-shadow] motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-foreground/30 ${isChecked ? 'bg-raised shadow-[0_0_0_2px_var(--foreground),0_10px_30px_-18px_rgba(0,0,0,0.35)]' : 'bg-foreground/[0.04] hover:bg-foreground/[0.06]'}`}>
         <input type='radio' name={name} value={value} checked={isChecked} onChange={() => onSelect(value)} className='sr-only' />
-        <span className='flex min-w-0 flex-1 flex-col gap-0.5'>
-            <span className='text-[13px] font-medium text-foreground'>{title}</span>
-            <span className='text-[12.5px] leading-[1.45] text-muted'>{detail}</span>
+        <span className='flex min-w-0 flex-1 flex-col gap-1'>
+            <span className='text-[15px] font-semibold tracking-[-0.01em] text-foreground'>{title}</span>
+            <span className='text-[13.5px] leading-[1.5] text-muted'>{detail}</span>
         </span>
-        {aside}
-        <span className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${isChecked ? 'border-foreground' : 'border-faint'}`} aria-hidden='true'>
-            {isChecked ? <span className='size-2 rounded-full bg-foreground' /> : null}
+        <span className={`grid size-[22px] shrink-0 place-items-center rounded-full transition-colors ${isChecked ? 'bg-foreground text-panel' : 'shadow-[inset_0_0_0_1.5px_var(--faint)]'}`} aria-hidden='true'>
+            {isChecked ? <Check className='size-3.5' strokeWidth={3} /> : null}
         </span>
     </label>
 );

@@ -44,23 +44,23 @@ const ImportDrop = ({ picked, onPick }: ImportDropProps) => {
                 }}
                 onDragLeave={() => setOver(false)}
                 onDrop={onDrop}
-                className={`flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-8 text-center transition-colors ${isOver ? 'border-foreground/40 bg-band' : 'border-line'}`}
+                className={`flex flex-col items-center gap-3 rounded-3xl px-6 py-12 text-center transition-[background-color,box-shadow] ${isOver ? 'bg-foreground/[0.06] shadow-[inset_0_0_0_2px_var(--foreground)]' : 'bg-foreground/[0.04]'}`}
             >
-                <span className='text-[13px] text-foreground'>Drop the project folder or a .zip here</span>
-                <span className='max-w-[26rem] text-[12.5px] leading-[1.5] text-muted'>Everything the paper builds from, the .tex sources, the .bib, figures and the data behind them. The fleet reads it in a fresh workspace and never touches your copy.</span>
-                <div className='flex flex-wrap justify-center gap-2'>
-                    <label className='flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] hover:bg-hover'>
+                <span className='text-[17px] font-semibold tracking-[-0.01em] text-foreground'>Drop the project folder or a .zip</span>
+                <span className='max-w-[24rem] text-[13.5px] leading-[1.5] text-muted'>The .tex sources, the .bib, the figures and the data behind them. The fleet works on a copy and keeps your template.</span>
+                <div className='mt-2 flex flex-wrap justify-center gap-2'>
+                    <label className='flex h-9 cursor-pointer items-center rounded-full bg-raised px-4 text-[13px] font-medium text-foreground shadow-[0_0_0_1px_var(--line)] transition-colors hover:bg-band'>
                         Choose a folder
                         <input type='file' className='sr-only' onChange={choose} {...{ webkitdirectory: '' }} />
                     </label>
-                    <label className='flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-panel px-3 text-[12.5px] hover:bg-hover'>
+                    <label className='flex h-9 cursor-pointer items-center rounded-full bg-raised px-4 text-[13px] font-medium text-foreground shadow-[0_0_0_1px_var(--line)] transition-colors hover:bg-band'>
                         Choose a .zip
                         <input type='file' accept='.zip' className='sr-only' onChange={choose} />
                     </label>
                 </div>
             </div>
             {picked === null ? null : (
-                <div className='rounded-lg border border-line bg-band p-3 text-[12.5px]'>
+                <div className='rounded-2xl bg-foreground/[0.04] px-4 py-3 text-[13px]'>
                     <p className='font-medium text-foreground'>{picked.name}</p>
                     {picked.tex.length === 0 ? (
                         <p className='mt-1 text-muted'>The archive is unpacked in the workspace, where the reader finds the main .tex file.</p>

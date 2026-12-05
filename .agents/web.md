@@ -59,8 +59,11 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   (`delegated`), and it reports what it chose.
 - Anything that scrolls inside a floating card scrolls in HeroUI's `ScrollShadow` with the bar hidden,
   and a card's header and buttons stay outside it, so only the body moves.
-- A new pipeline (`/pipelines/new`) is a stepper, one question per screen under a segmented track
-  whose finished steps can be revisited. The steps follow the kind (`stepsOf`). A frontier or methods
+- A new pipeline (`/pipelines/new`) is a stepper drawn like Apple's setup screens. Each screen asks
+  one centred question, with a line under it only when the line adds something. Choices are soft
+  filled cards that take a dark ring and a check when chosen, templates are tiles with their first
+  page, limits and checkpoints are grouped lists with iOS switches (`Toggle`), and one wide Continue
+  sits at the bottom. Back and the step dots sit on top, and the finished dots jump back. The steps follow the kind (`stepsOf`). A frontier or methods
   pipeline asks for the area and its seed papers, the template, the machine and limits, and the
   checkpoints. A revision asks for the project and skips the template, because the paper already has
   one. The last step lays the plan out with a link back to each part. Coming from a chat or with

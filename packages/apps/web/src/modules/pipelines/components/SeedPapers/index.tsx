@@ -24,32 +24,33 @@ const SeedPapers = ({ seeds, onChange }: SeedPapersProps) => {
 
     return (
         <div className='flex flex-col gap-2'>
-            <div className='flex gap-2'>
-                <label htmlFor='seed-input' className='sr-only'>DOI or arXiv identifier</label>
-                <input
-                    id='seed-input'
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    onKeyDown={onKey}
-                    placeholder='Paste a DOI, an arXiv id or a link, then Enter'
-                    className='h-9 min-w-0 flex-1 rounded-md border border-line bg-panel px-3 text-[13px] outline-none placeholder:text-faint focus:border-foreground/30'
-                />
-                <button type='button' onClick={add} className='h-9 rounded-md border border-line px-3 text-[12.5px] hover:bg-hover'>Add</button>
+            <div className='overflow-hidden rounded-2xl bg-foreground/[0.04]'>
+                <div className='flex items-center gap-2 pe-2'>
+                    <label htmlFor='seed-input' className='sr-only'>DOI or arXiv identifier</label>
+                    <input
+                        id='seed-input'
+                        value={text}
+                        onChange={(event) => setText(event.target.value)}
+                        onKeyDown={onKey}
+                        placeholder='Paste a DOI, an arXiv id or a link'
+                        className='h-12 min-w-0 flex-1 bg-transparent px-4 text-[15px] text-foreground outline-none placeholder:text-faint'
+                    />
+                    <button type='button' onClick={add} disabled={text.trim() === ''} className='h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium text-foreground transition-colors hover:bg-foreground/[0.06] disabled:text-faint'>Add</button>
+                </div>
+                {seeds.length === 0 ? null : (
+                    <ul className='border-t border-line'>
+                        {seeds.map((seed) => (
+                            <li key={seed} className='ms-4 flex h-11 items-center gap-2.5 border-b border-line pe-2 last:border-b-0'>
+                                <span className='min-w-0 flex-1 truncate text-[14px] text-foreground'>{seed}</span>
+                                <button type='button' aria-label={`Remove ${seed}`} onClick={() => onChange(seeds.filter((entry) => entry !== seed))} className='grid size-7 place-items-center rounded-full text-muted transition-colors hover:bg-foreground/[0.06] hover:text-foreground'>
+                                    <X className='size-3.5' aria-hidden='true' />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
-            {seeds.length === 0 ? null : (
-                <ul className='overflow-hidden rounded-lg border border-line'>
-                    {seeds.map((seed) => (
-                        <li key={seed} className='flex h-10 items-center gap-2.5 border-b border-line px-3 last:border-b-0'>
-                            <span className='min-w-0 flex-1 truncate text-[12.5px]'>{seed}</span>
-                            <span className='hidden text-[12px] text-faint sm:inline'>resolved when the fleet starts</span>
-                            <button type='button' aria-label={`Remove ${seed}`} onClick={() => onChange(seeds.filter((entry) => entry !== seed))} className='grid size-6 place-items-center rounded-md text-muted hover:bg-hover hover:text-foreground'>
-                                <X className='size-3.5' aria-hidden='true' />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <p className='text-[12px] leading-[1.5] text-faint'>Three to ten papers is enough. The surveyors follow their citations in both directions, so give the ones that define the area rather than every paper you know.</p>
+            <p className='px-4 text-[12.5px] leading-[1.5] text-muted'>Three to ten papers that define the area. The surveyors follow their citations both ways.</p>
         </div>
     );
 };
