@@ -53,7 +53,8 @@ docker exec science-dev-postgres-1 psql -U science -d postgres -c 'DROP DATABASE
 docker run --rm -v "$PWD/templates:/tmp/templates:ro" -v "$PWD/packages/apps/web/public/templates:/tmp/previews" science-workspace:dev bash /tmp/templates/render-previews.sh /tmp/previews
 ```
 
-Dropping the database gives the next sign-in a fresh sample lab. Commits go to `main` and are pushed to
+After dropping the database, restart `pnpm dev`, because the api creates its tables only when it starts;
+the next sign-in then seeds a fresh sample lab. Commits go to `main` and are pushed to
 `Pollium/Science`, with no co-author line.
 
 This file is a router, not a manual. Read the file that matches your task before writing code.
