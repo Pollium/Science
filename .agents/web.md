@@ -67,9 +67,11 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   dark field with its text levels and accents, the output is set in Geist Mono (the one exception to
   Inter, so columns line up), the working directory sits above a ▲ prompt that turns red when the
   command fails, and success, warning and error lines carry ✔, ▲ and ✖. The output follows new lines
-  unless the researcher has scrolled up. Running ones, idle ones and failures come first, chips filter by
-  agent, `?agent=` preselects one (the agent panel in the fleet links there) and a tile widens to the
-  full row. In the mock, `feedOf` generates live output from a seed per tick, LAMMPS thermo rows for
+  unless the researcher has scrolled up. The tab is a whiteboard like a desktop: each terminal is a
+  window that drags by its title bar, resizes from its corner, comes to the front when touched and
+  fills the board on a double click. Windows start tiled, Tidy up tiles them again, and positions are
+  kept per pipeline in `science.terminals.<id>`. Below 48rem they stack in a column. Chips filter by
+  agent and `?agent=` preselects one (the agent panel in the fleet links there). In the mock, `feedOf` generates live output from a seed per tick, LAMMPS thermo rows for
   the experimenters and per-snapshot accuracies for the analyst.
 - The Paper tab is a LaTeX editor in the manner of Prism, in `modules/paper`. Files sit on the left,
   Monaco in the middle and, on the right, the compiled PDF drawn with pdf.js or the fleet's comments.
