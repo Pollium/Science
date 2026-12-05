@@ -5,7 +5,7 @@ import LeadMessage from '@/modules/chats/components/LeadMessage';
 import ResearcherMessage from '@/modules/chats/components/ResearcherMessage';
 import { chooseModel, draftOf, retry, sendTurn } from '@/modules/chats/utils/lead';
 import { gateways } from '@/mock/gateways';
-import { chatFilesOf } from '@/modules/chats/utils/files';
+import { chatFilesOf } from '@/shared/utils/files';
 import { modelLabel } from '@/shared/utils/models';
 import { useChat } from '@/modules/chats/hooks/use-chats';
 import { useEffect, useRef } from 'react';

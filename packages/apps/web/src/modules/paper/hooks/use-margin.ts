@@ -1,6 +1,5 @@
-import { Mark, marksIn } from '@/modules/paper/utils/marks';
-import { EditorSelection } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { monaco } from '@/modules/paper/utils/monaco';
+import { Mark, Remarks } from '@/modules/paper/utils/remarks';
 import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
 export interface Lazo{
@@ -17,7 +16,8 @@ interface Margin{
 }
 
 interface MarginInput{
-    view: EditorView | null;
+    editor: monaco.editor.IStandaloneCodeEditor | null;
+    remarks: Remarks | null;
     desk: RefObject<HTMLDivElement | null>;
     rail: RefObject<HTMLDivElement | null>;
     placed: string[];
@@ -26,12 +26,19 @@ interface MarginInput{
     isShown: boolean;
 }
 
+interface Anchor{
+    mark: Mark;
+    y: number;
+    x: number | null;
+}
+
 const CARD_INSET = 16;
 const HEADER = 26;
 const GAP = 12;
 const EDGE = 4;
 const TAIL = 28;
 const BEND = 24;
+const ROW_SLACK = 3;
 const EMPTY: Margin = { tops: {}, lazos: [] };
 
 const round = (value: number): number => Math.round(value * 10) / 10;
@@ -44,14 +51,22 @@ const stack = (desired: number[], heights: number[], pivot: number): number[] =>
     return tops;
 };
 
-const anchorOf = (view: EditorView, mark: Mark): DOMRect | null => {
-    const rowEnd = view.moveToLineBoundary(EditorSelection.cursor(mark.from), true, true).head;
-    const coords = view.coordsAtPos(Math.min(rowEnd, mark.to), -1);
+const anchorOf = (editor: monaco.editor.IStandaloneCodeEditor, host: HTMLElement, mark: Mark): Anchor => {
+    const boxes = [...host.querySelectorAll(`.remark-${mark.id}`)].map((node) => node.getBoundingClientRect()).filter((box) => box.height > 0);
+    if(boxes.length > 0){
+        const top = Math.min(...boxes.map((box) => box.top));
+        const row = boxes.filter((box) => box.top - top < ROW_SLACK);
+        const height = Math.max(...row.map((box) => box.height));
 
-    return coords === null ? null : new DOMRect(coords.left, coords.top, coords.right - coords.left, coords.bottom - coords.top);
+        return { mark, y: top + height / 2, x: Math.max(...row.map((box) => box.right)) };
+    }
+    const lineHeight = editor.getOption(monaco.editor.EditorOption.lineHeight);
+    const y = host.getBoundingClientRect().top + editor.getTopForLineNumber(mark.range.startLineNumber) - editor.getScrollTop() + lineHeight / 2;
+
+    return { mark, y, x: null };
 };
 
-export const useMargin = ({ view, desk, rail, placed, linked, activeId, isShown }: MarginInput) => {
+export const useMargin = ({ editor, remarks, desk, rail, placed, linked, activeId, isShown }: MarginInput) => {
     const [margin, setMargin] = useState<Margin>(EMPTY);
     const cards = useRef(new Map<string, HTMLElement>());
     const callbacks = useRef(new Map<string, (node: HTMLElement | null) => void>());
@@ -64,28 +79,23 @@ export const useMargin = ({ view, desk, rail, placed, linked, activeId, isShown 
     const measure = useCallback(() => {
         const deskNode = desk.current;
         const railNode = rail.current;
+        const host = editor?.getDomNode() ?? null;
         const commit = (next: Margin) => {
             const key = JSON.stringify(next);
             if(key === last.current) return;
             last.current = key;
             setMargin(next);
         };
-        if(view === null || deskNode === null || railNode === null || !isShown){
+        if(editor === null || host === null || remarks === null || deskNode === null || railNode === null || !isShown){
             commit(EMPTY);
             return;
         }
         const deskBox = deskNode.getBoundingClientRect();
         const railBox = railNode.getBoundingClientRect();
-        const scrollBox = view.scrollDOM.getBoundingClientRect();
+        const hostBox = host.getBoundingClientRect();
+        const isSourceShown = hostBox.width > 0;
         const ids = placedKey.split(',');
-        const marks = marksIn(view).filter((mark) => ids.includes(mark.id)).sort((left, right) => left.from - right.from);
-        const anchors = marks.map((mark) => {
-            const box = anchorOf(view, mark);
-            const block = view.lineBlockAt(mark.from);
-
-            return { mark, box, y: box === null ? view.documentTop + block.top + view.defaultLineHeight / 2 : box.top + box.height / 2 };
-        });
-        const isSourceShown = scrollBox.width > 0;
+        const anchors = remarks.marks().filter((mark) => ids.includes(mark.id)).map((mark) => anchorOf(editor, host, mark));
         const desired = anchors.map((anchor) => isSourceShown ? anchor.y - railBox.top - HEADER : GAP);
         const heights = anchors.map((anchor) => cards.current.get(anchor.mark.id)?.offsetHeight ?? 0);
         const pivot = isSourceShown ? Math.max(0, anchors.findIndex((anchor) => anchor.mark.id === activeId)) : 0;
@@ -93,13 +103,14 @@ export const useMargin = ({ view, desk, rail, placed, linked, activeId, isShown 
         const tops = Object.fromEntries(anchors.map((anchor, index) => [anchor.mark.id, round(placedTops[index])]));
         const bendX = railBox.left - deskBox.left;
         const endX = bendX + CARD_INSET;
+        const linkedIds = linkedKey.split(',');
         const lazos = anchors.flatMap((anchor, index): Lazo[] => {
-            if(!isSourceShown || anchor.box === null || !linkedKey.split(',').includes(anchor.mark.id)) return [];
+            if(!isSourceShown || anchor.x === null || !linkedIds.includes(anchor.mark.id)) return [];
+            if(anchor.y < hostBox.top + EDGE || anchor.y > hostBox.bottom - EDGE) return [];
             const y = anchor.y - deskBox.top;
             const endY = railBox.top - deskBox.top + placedTops[index] + HEADER;
-            if(anchor.y < scrollBox.top + EDGE || anchor.y > scrollBox.bottom - EDGE) return [];
             if(endY < railBox.top - deskBox.top || endY > railBox.bottom - deskBox.top) return [];
-            const x = anchor.box.right - deskBox.left + EDGE;
+            const x = anchor.x - deskBox.left + EDGE;
             const run = Math.max(x, bendX - TAIL);
 
             return [{
@@ -111,11 +122,13 @@ export const useMargin = ({ view, desk, rail, placed, linked, activeId, isShown 
             }];
         });
         commit({ tops, lazos });
-    }, [view, desk, rail, placedKey, linkedKey, activeId, isShown]);
+    }, [editor, remarks, desk, rail, placedKey, linkedKey, activeId, isShown]);
 
     const schedule = useCallback(() => {
         cancelAnimationFrame(frame.current);
-        frame.current = requestAnimationFrame(measure);
+        frame.current = requestAnimationFrame(() => {
+            frame.current = requestAnimationFrame(measure);
+        });
     }, [measure]);
 
     useEffect(() => {
@@ -125,15 +138,20 @@ export const useMargin = ({ view, desk, rail, placed, linked, activeId, isShown 
             if(node !== null) watcher.observe(node);
         }
         observer.current = watcher;
-        const scroller = view?.scrollDOM;
-        scroller?.addEventListener('scroll', schedule, { passive: true });
+        const events = editor === null ? [] : [
+            editor.onDidScrollChange(schedule),
+            editor.onDidLayoutChange(schedule),
+            editor.onDidContentSizeChange(schedule),
+            editor.onDidChangeModelContent(schedule),
+            editor.onDidChangeModelDecorations(schedule)
+        ];
 
         return () => {
             watcher.disconnect();
-            scroller?.removeEventListener('scroll', schedule);
+            for(const event of events) event.dispose();
             cancelAnimationFrame(frame.current);
         };
-    }, [view, desk, rail, schedule]);
+    }, [editor, desk, rail, schedule]);
 
     const cardRef = useCallback((id: string) => {
         const known = callbacks.current.get(id);

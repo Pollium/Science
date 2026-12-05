@@ -5,23 +5,23 @@ import PdfPreview from '@/modules/paper/components/PdfPreview';
 import SourceEditor from '@/modules/paper/components/SourceEditor';
 import { useMargin } from '@/modules/paper/hooks/use-margin';
 import { Decision } from '@/modules/paper/utils/decisions';
-import { latexSetup } from '@/modules/paper/utils/latex';
-import { markInit, marksIn, setActiveMark, setErrorLines, setHiddenMarks } from '@/modules/paper/utils/marks';
-import { Target, proposalIn, proposalSetup, reviseProposal, setProposal, targetOf } from '@/modules/paper/utils/proposal';
+import { languageOf, monaco } from '@/modules/paper/utils/monaco';
+import { Proposal, ProposalStatus, Target, targetOf } from '@/modules/paper/utils/proposal';
+import { Remarks } from '@/modules/paper/utils/remarks';
 import { latexOf } from '@/modules/paper/utils/rewrite';
 import { nameOf, treeOf } from '@/modules/paper/utils/tree';
 import { compile, fileUrl, filesOf, pdfUrl, readText, writeText } from '@/modules/paper/utils/workspace';
 import { WRITER_MODEL, WRITER_TOKENS, cleaned, writerMessages } from '@/modules/paper/utils/writer';
+import { gateways } from '@/mock/gateways';
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import Empty from '@/shared/components/Empty';
 import Keys from '@/shared/components/Keys';
 import Shimmer from '@/shared/components/Shimmer';
 import Tool from '@/shared/components/Tool';
 import ViewTabs from '@/shared/components/ViewTabs';
+import { chatFilesOf } from '@/shared/utils/files';
 import { stream } from '@/shared/utils/gateway';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { EditorState, Text } from '@codemirror/state';
-import { EditorView, ViewUpdate, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+import { modelLabel } from '@/shared/utils/models';
 import { toast } from '@heroui/react';
 import { PaperComment } from '@science/contracts/reviews/domain';
 import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
@@ -37,11 +37,17 @@ type Pane = 'preview' | 'comments';
 type Load = 'loading' | 'ready' | 'missing';
 
 interface Handlers{
-    update: (update: ViewUpdate) => void;
+    changed: () => void;
+    selected: () => void;
+    clicked: (position: monaco.IPosition | null) => void;
     save: () => void;
     prompt: () => void;
-    activate: (id: string) => void;
     start: (found: WorkspaceFile[]) => void;
+}
+
+interface ProposalKeys{
+    ready: monaco.editor.IContextKey<boolean>;
+    open: monaco.editor.IContextKey<boolean>;
 }
 
 const AUTOSAVE_MS = 700;
@@ -61,10 +67,11 @@ const Crumbs = ({ path }: { path: string }) => (
 );
 
 const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
-    const [view, setView] = useState<EditorView | null>(null);
+    const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
     const [files, setFiles] = useState<WorkspaceFile[]>([]);
     const [load, setLoad] = useState<Load>('loading');
     const [openPath, setOpenPath] = useState('');
+    const [remarks, setRemarks] = useState<Remarks | null>(null);
     const [previewPath, setPreviewPath] = useState<string | null>(null);
     const [unsaved, setUnsaved] = useState<Set<string>>(new Set());
     const [isSaving, setSaving] = useState(false);
@@ -78,33 +85,37 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [decisions, setDecisions] = useState<Record<string, Decision>>({});
     const [target, setTarget] = useState<Target | null>(null);
     const [isWriting, setWriting] = useState(false);
+    const [writerModel, setWriterModel] = useState(WRITER_MODEL);
     const desk = useRef<HTMLDivElement>(null);
     const rail = useRef<HTMLDivElement>(null);
-    const states = useRef(new Map<string, EditorState>());
-    const saved = useRef(new Map<string, string>());
+    const prompt = useRef<HTMLDivElement>(null);
+    const models = useRef(new Map<string, monaco.editor.ITextModel>());
+    const views = useRef(new Map<string, monaco.editor.ICodeEditorViewState | null>());
+    const savedVersions = useRef(new Map<string, number>());
+    const allRemarks = useRef(new Map<string, Remarks>());
     const originals = useRef(new Map<string, string>());
+    const proposal = useRef<Proposal | null>(null);
+    const proposalKeys = useRef<ProposalKeys | null>(null);
     const openRef = useRef('');
     const buildingRef = useRef(false);
     const timer = useRef(0);
-    const handlers = useRef<Handlers>({ update: () => undefined, save: () => undefined, prompt: () => undefined, activate: () => undefined, start: () => undefined });
-    const prompt = useRef<HTMLDivElement>(null);
+    const handlers = useRef<Handlers>({ changed: () => undefined, selected: () => undefined, clicked: () => undefined, save: () => undefined, prompt: () => undefined, start: () => undefined });
 
     const here = comments.filter((comment) => comment.file === openPath && comment.from > 0);
     const elsewhere = comments.filter((comment) => !here.includes(comment));
     const decisionOf = (id: string): Decision => decisions[id] ?? 'open';
     const openIds = comments.filter((comment) => decisionOf(comment.id) === 'open').map((comment) => comment.id);
-    const hiddenIds = comments.filter((comment) => decisionOf(comment.id) !== 'open').map((comment) => comment.id);
-    const hiddenKey = hiddenIds.join(',');
+    const hiddenKey = comments.filter((comment) => decisionOf(comment.id) !== 'open').map((comment) => comment.id).join(',');
     const errors = result?.errors ?? [];
-    const errorLinesOf = (path: string): number[] => errors.filter((error) => error.file === path).map((error) => error.line);
+    const errorKey = errors.filter((error) => error.file === openPath).map((error) => error.line).join(',');
     const counts = new Map<string, number>();
     for(const comment of comments.filter((entry) => decisionOf(entry.id) === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
     const tree = useMemo(() => treeOf(files), [files]);
+    const gateway = gateways[0];
 
-    const margin = useMargin({ view, desk, rail, placed: here.map((comment) => comment.id), linked: here.filter((comment) => openIds.includes(comment.id)).map((comment) => comment.id), activeId, isShown: pane === 'comments' });
+    const margin = useMargin({ editor, remarks, desk, rail, placed: here.map((comment) => comment.id), linked: here.filter((comment) => openIds.includes(comment.id)).map((comment) => comment.id), activeId, isShown: pane === 'comments' });
 
-    const stateOf = (path: string): EditorState | undefined => path === openRef.current && view !== null ? view.state : states.current.get(path);
-    const dirtyPaths = (): string[] => [...saved.current.keys()].filter((path) => stateOf(path)?.doc.toString() !== saved.current.get(path));
+    const dirtyPaths = (): string[] => [...models.current].filter(([path, model]) => model.getAlternativeVersionId() !== savedVersions.current.get(path)).map(([path]) => path);
     const refreshUnsaved = () => setUnsaved(new Set(dirtyPaths()));
 
     const saveAll = async (): Promise<void> => {
@@ -113,9 +124,11 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         if(paths.length === 0) return;
         setSaving(true);
         const outcomes = await Promise.all(paths.map(async (path) => {
-            const text = stateOf(path)?.doc.toString() ?? '';
-            const isWritten = await writeText(pipelineId, path, text);
-            if(isWritten) saved.current.set(path, text);
+            const model = models.current.get(path);
+            if(model === undefined) return true;
+            const versionId = model.getAlternativeVersionId();
+            const isWritten = await writeText(pipelineId, path, model.getValue());
+            if(isWritten) savedVersions.current.set(path, versionId);
 
             return isWritten;
         }));
@@ -134,58 +147,43 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         setBuilding(false);
         setResult(next);
         setVersion((current) => current + 1);
-        view?.dispatch({ effects: setErrorLines.of(next.errors.filter((error) => error.file === openRef.current).map((error) => error.line)) });
     };
 
-    const createState = (text: string, path: string): EditorState => EditorState.create({
-        doc: text,
-        extensions: [
-            lineNumbers(),
-            highlightActiveLineGutter(),
-            highlightActiveLine(),
-            drawSelection(),
-            history(),
-            keymap.of([{ key: 'Mod-s', preventDefault: true, run: () => { handlers.current.save(); return true; } }, { key: 'Mod-i', preventDefault: true, run: () => { handlers.current.prompt(); return true; } }, indentWithTab, ...defaultKeymap, ...historyKeymap]),
-            latexSetup,
-            proposalSetup,
-            markInit(Text.of(text.split('\n')), comments.filter((comment) => comment.file === path).map((comment) => ({ id: comment.id, from: comment.from, to: comment.to })), errorLinesOf(path)),
-            EditorView.updateListener.of((update) => handlers.current.update(update)),
-            EditorView.domEventHandlers({
-                mousedown: (event, target) => {
-                    const position = target.posAtCoords({ x: event.clientX, y: event.clientY });
-                    const mark = position === null ? undefined : marksIn(target).find((entry) => entry.from <= position && position <= entry.to);
-                    if(mark !== undefined) handlers.current.activate(mark.id);
-
-                    return false;
-                }
-            })
-        ]
-    });
+    const onProposal = (view: Proposal, status: ProposalStatus | null) => {
+        proposalKeys.current?.ready.set(status === 'ready');
+        proposalKeys.current?.open.set(status !== null);
+        if(status === null && proposal.current === view) proposal.current = null;
+    };
 
     const openText = async (path: string, line = 0): Promise<void> => {
-        const text = stateOf(path) === undefined ? await readText(pipelineId, path) : '';
-        if(view === null) return;
+        const text = models.current.has(path) ? '' : await readText(pipelineId, path);
+        if(editor === null) return;
         if(text === null){
             toast(`${nameOf(path)} could not be read from the workspace.`);
             return;
         }
-        let state = stateOf(path);
-        if(state === undefined){
-            saved.current.set(path, text);
-            state = createState(text, path);
+        let model = models.current.get(path);
+        if(model === undefined){
+            const uri = monaco.Uri.from({ scheme: 'workspace', path: `/${pipelineId}/${path}` });
+            monaco.editor.getModel(uri)?.dispose();
+            model = monaco.editor.createModel(text, languageOf(path), uri);
+            models.current.set(path, model);
+            savedVersions.current.set(path, model.getAlternativeVersionId());
+            allRemarks.current.set(path, new Remarks(model, comments.filter((comment) => comment.file === path)));
         }
         if(path !== openRef.current){
-            if(proposalIn(view)?.status === 'writing') view.dispatch({ effects: setProposal.of(null) });
-            if(openRef.current !== '') states.current.set(openRef.current, view.state);
-            view.setState(state);
+            proposal.current?.dispose();
+            if(openRef.current !== '') views.current.set(openRef.current, editor.saveViewState());
+            editor.setModel(model);
+            editor.restoreViewState(views.current.get(path) ?? null);
             openRef.current = path;
             setOpenPath(path);
-            setTarget(targetOf(state));
+            setRemarks(allRemarks.current.get(path) ?? null);
+            setTarget(targetOf(model, editor.getSelection()));
         }
-        view.dispatch({ effects: [setActiveMark.of(activeId), setHiddenMarks.of(hiddenIds), setErrorLines.of(errorLinesOf(path))] });
         if(line > 0){
-            const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
-            view.dispatch({ selection: { anchor: target.from }, effects: EditorView.scrollIntoView(target.from, { y: 'center' }) });
+            editor.setPosition({ lineNumber: line, column: 1 });
+            editor.revealLineInCenter(line);
         }
         if(!window.matchMedia(WIDE).matches) setTreeOpen(false);
         margin.schedule();
@@ -204,28 +202,32 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     };
 
     const ask = async (turn: ComposerTurn): Promise<void> => {
-        const chosen = view === null ? null : targetOf(view.state);
-        if(view === null || chosen === null) return;
-        const path = openRef.current;
-        const passage = view.state.sliceDoc(chosen.from, chosen.to);
-        const messages = writerMessages({ path, file: view.state.doc.toString(), passage, fromLine: chosen.fromLine, toLine: chosen.toLine, request: turn.text });
-        const isHere = () => openRef.current === path;
-        view.dispatch({ effects: setProposal.of({ from: chosen.from, to: chosen.to, text: '', status: 'writing' }) });
+        const model = editor?.getModel() ?? null;
+        const chosen = editor === null || model === null ? null : targetOf(model, editor.getSelection());
+        if(editor === null || model === null || chosen === null) return;
+        proposal.current?.dispose();
+        const attached = await chatFilesOf(turn.files);
+        const passage = model.getValueInRange(chosen.range);
+        const messages = writerMessages({ path: openRef.current, file: model.getValue(), passage, fromLine: chosen.fromLine, toLine: chosen.toLine, request: turn.text, attached });
+        const view: Proposal = new Proposal(editor, model, chosen.range, (status) => onProposal(view, status));
+        proposal.current = view;
+        onProposal(view, 'writing');
+        const isCurrent = () => proposal.current === view;
         setWriting(true);
         try{
-            const text = cleaned(await stream(WRITER_MODEL, messages, WRITER_TOKENS, (partial) => {
-                if(isHere()) view.dispatch({ effects: reviseProposal.of({ text: cleaned(partial), status: 'writing' }) });
+            const text = cleaned(await stream(writerModel, messages, WRITER_TOKENS, (partial) => {
+                if(isCurrent()) view.revise(cleaned(partial), 'writing');
             }));
-            if(!isHere()) return;
+            if(!isCurrent()) return;
             if(text === passage){
-                view.dispatch({ effects: setProposal.of(null) });
+                view.dispose();
                 toast('The writer left the passage as it was.');
                 return;
             }
-            view.dispatch({ effects: reviseProposal.of({ text, status: 'ready' }) });
-            requestAnimationFrame(() => view.dom.querySelector('.cm-proposal')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+            view.revise(text, 'ready');
+            view.reveal();
         }catch{
-            if(isHere()) view.dispatch({ effects: setProposal.of(null) });
+            if(isCurrent()) view.dispose();
             toast('The writer did not answer. Try again in a moment.');
         }finally{
             setWriting(false);
@@ -233,14 +235,26 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     };
 
     const decide = (id: string, decision: Decision) => setDecisions((current) => ({ ...current, [id]: decision }));
-    const markOf = (id: string) => view === null ? undefined : marksIn(view).find((mark) => mark.id === id);
+
+    const replace = (id: string, text: string): boolean => {
+        const model = editor?.getModel() ?? null;
+        const mark = remarks?.markOf(id);
+        if(editor === null || model === null || remarks === null || mark === undefined) return false;
+        const start = mark.range.getStartPosition();
+        editor.pushUndoStop();
+        editor.executeEdits('comment', [{ range: mark.range, text }]);
+        editor.pushUndoStop();
+        remarks.move(id, monaco.Range.fromPositions(start, model.getPositionAt(model.getOffsetAt(start) + text.length)));
+
+        return true;
+    };
 
     const accept = (comment: PaperComment) => {
-        const mark = markOf(comment.id);
-        if(comment.isRewrite && view !== null && mark !== undefined){
-            originals.current.set(comment.id, view.state.sliceDoc(mark.from, mark.to));
-            view.dispatch({ changes: { from: mark.from, to: mark.to, insert: latexOf(comment.proposal) } });
-            decide(comment.id, 'applied');
+        const mark = remarks?.markOf(comment.id);
+        const model = editor?.getModel() ?? null;
+        if(comment.isRewrite && mark !== undefined && model !== null){
+            originals.current.set(comment.id, model.getValueInRange(mark.range));
+            if(replace(comment.id, latexOf(comment.proposal))) decide(comment.id, 'applied');
             return;
         }
         decide(comment.id, 'approved');
@@ -248,9 +262,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     };
 
     const undo = (comment: PaperComment) => {
-        const mark = markOf(comment.id);
         const original = originals.current.get(comment.id);
-        if(decisionOf(comment.id) === 'applied' && view !== null && mark !== undefined && original !== undefined) view.dispatch({ changes: { from: mark.from, to: mark.to, insert: original } });
+        if(decisionOf(comment.id) === 'applied' && original !== undefined) replace(comment.id, original);
         decide(comment.id, 'open');
     };
 
@@ -261,24 +274,25 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
 
     useEffect(() => {
         handlers.current = {
-            update: (update) => {
-                if(update.docChanged || update.selectionSet){
-                    const next = targetOf(update.state);
-                    if(next?.fromLine !== target?.fromLine || next?.toLine !== target?.toLine) setTarget(next);
-                }
-                if(update.docChanged){
-                    refreshUnsaved();
-                    window.clearTimeout(timer.current);
-                    timer.current = window.setTimeout(() => void saveAll(), AUTOSAVE_MS);
-                }
-                if(update.docChanged || update.geometryChanged || update.viewportChanged || update.heightChanged) margin.schedule();
+            changed: () => {
+                refreshUnsaved();
+                window.clearTimeout(timer.current);
+                timer.current = window.setTimeout(() => void saveAll(), AUTOSAVE_MS);
+                handlers.current.selected();
+            },
+            selected: () => {
+                const model = editor?.getModel() ?? null;
+                const next = editor === null || model === null ? null : targetOf(model, editor.getSelection());
+                if(next?.fromLine !== target?.fromLine || next?.toLine !== target?.toLine) setTarget(next);
+            },
+            clicked: (position) => {
+                const mark = position === null ? undefined : remarks?.markAt(position);
+                if(mark === undefined) return;
+                setActiveId(mark.id);
+                setPane('comments');
             },
             save: () => void build(),
             prompt: () => prompt.current?.querySelector('textarea')?.focus(),
-            activate: (id) => {
-                setActiveId(id);
-                setPane('comments');
-            },
             start: (found) => {
                 const first = comments.find((comment) => comment.from > 0 && found.some((file) => file.path === comment.file));
                 const fallback = found.some((file) => file.path === MAIN) ? MAIN : found.find((file) => file.isText)?.path;
@@ -290,7 +304,30 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     });
 
     useEffect(() => {
-        if(view === null) return;
+        if(editor === null) return;
+        const subscriptions = [
+            editor.onDidChangeModelContent(() => handlers.current.changed()),
+            editor.onDidChangeCursorSelection(() => handlers.current.selected()),
+            editor.onMouseDown((event) => handlers.current.clicked(event.target.position))
+        ];
+        const keys = { ready: editor.createContextKey('paperProposalReady', false), open: editor.createContextKey('paperProposalOpen', false) };
+        proposalKeys.current = keys;
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => handlers.current.save());
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => handlers.current.prompt());
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => proposal.current?.accept(), 'paperProposalReady');
+        editor.addCommand(monaco.KeyCode.Escape, () => proposal.current?.dispose(), 'paperProposalOpen');
+        const known = models.current;
+
+        return () => {
+            for(const subscription of subscriptions) subscription.dispose();
+            proposal.current?.dispose();
+            for(const model of known.values()) model.dispose();
+            known.clear();
+        };
+    }, [editor]);
+
+    useEffect(() => {
+        if(editor === null) return;
         let isLive = true;
         void filesOf(pipelineId).then((found) => {
             if(!isLive) return;
@@ -302,19 +339,30 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         return () => {
             isLive = false;
         };
-    }, [pipelineId, view]);
+    }, [pipelineId, editor]);
 
     useEffect(() => {
-        view?.dispatch({ effects: setActiveMark.of(activeId) });
-    }, [view, activeId]);
-
-    useEffect(() => {
-        view?.dispatch({ effects: setHiddenMarks.of(hiddenKey === '' ? [] : hiddenKey.split(',')) });
-    }, [view, hiddenKey]);
+        remarks?.paint({
+            activeId,
+            hidden: hiddenKey === '' ? [] : hiddenKey.split(','),
+            errorLines: errorKey === '' ? [] : errorKey.split(',').map(Number)
+        });
+    }, [remarks, activeId, hiddenKey, errorKey]);
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if(event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return;
+            const isMod = event.metaKey || event.ctrlKey;
+            const isTyping = event.target instanceof HTMLTextAreaElement && event.target.value.trim() !== '';
+            if(event.key === 'Escape' && proposal.current !== null){
+                proposal.current.dispose();
+                return;
+            }
+            if(isMod && event.key === 'Enter' && !isTyping && proposal.current?.status === 'ready'){
+                event.preventDefault();
+                proposal.current.accept();
+                return;
+            }
+            if(event.defaultPrevented || !isMod || event.key.toLowerCase() !== 's') return;
             event.preventDefault();
             handlers.current.save();
         };
@@ -362,10 +410,15 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                 ) : null}
                 <div ref={desk} className={`relative min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>
                     <section aria-label='Source' className={`relative min-w-0 flex-1 bg-panel ${isSide ? 'hidden lg:block' : ''}`}>
-                        <SourceEditor onReady={setView} />
+                        <SourceEditor onReady={setEditor} />
                         <div className='pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-5'>
-                            <div ref={prompt} className='pointer-events-auto w-full max-w-[38rem] rounded-[1.625rem] bg-panel shadow-[0_0_0_1px_var(--line),0_12px_32px_rgba(0,0,0,0.08)]'>
-                                <Composer placeholder={promptHint} isBusy={isWriting || target === null} canAttach={false} onSend={(turn) => void ask(turn)} />
+                            <div ref={prompt} className='pointer-events-auto w-full max-w-[40rem] rounded-[1.625rem] bg-panel shadow-[0_0_0_1px_var(--line),0_12px_32px_rgba(0,0,0,0.08)]'>
+                                <Composer
+                                    placeholder={promptHint}
+                                    isBusy={isWriting || target === null}
+                                    choice={{ label: 'Model', value: writerModel, options: gateway.models, labelOf: modelLabel, onChange: setWriterModel }}
+                                    onSend={(turn) => void ask(turn)}
+                                />
                             </div>
                         </div>
                     </section>
@@ -400,7 +453,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                                 activeId={activeId}
                                 decisions={decisions}
                                 railRef={rail}
-                                onWheel={(delta) => view?.scrollDOM.scrollBy({ top: delta })}
+                                onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
                                 cardRef={margin.cardRef}
                                 onActivate={(comment) => setActiveId(comment.id)}
                                 onOpen={showComment}

@@ -1,18 +1,20 @@
-import { EditorView } from '@codemirror/view';
+import { EDITOR_OPTIONS, followTheme, monaco } from '@/modules/paper/utils/monaco';
 import { useEffect, useRef } from 'react';
 
-const SourceEditor = ({ onReady }: { onReady: (view: EditorView | null) => void }) => {
+const SourceEditor = ({ onReady }: { onReady: (editor: monaco.editor.IStandaloneCodeEditor | null) => void }) => {
     const host = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const node = host.current;
         if(node === null) return;
-        const view = new EditorView({ parent: node });
-        onReady(view);
+        const theme = followTheme();
+        const editor = monaco.editor.create(node, EDITOR_OPTIONS);
+        onReady(editor);
 
         return () => {
             onReady(null);
-            view.destroy();
+            editor.dispose();
+            theme.dispose();
         };
     }, [onReady]);
 

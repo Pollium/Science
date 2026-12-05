@@ -20,14 +20,13 @@ interface ComposerProps{
     choice?: ComposerChoice;
     isBusy?: boolean;
     isFocused?: boolean;
-    canAttach?: boolean;
     onSend: (turn: ComposerTurn) => void;
 }
 
 const ROUND = 'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors motion-reduce:transition-none';
 const same = (option: string): string => option;
 
-const Composer = ({ placeholder, choice, isBusy = false, isFocused = false, canAttach = true, onSend }: ComposerProps) => {
+const Composer = ({ placeholder, choice, isBusy = false, isFocused = false, onSend }: ComposerProps) => {
     const [text, setText] = useState('');
     const [files, setFiles] = useState<File[]>([]);
     const input = useRef<HTMLTextAreaElement>(null);
@@ -89,11 +88,9 @@ const Composer = ({ placeholder, choice, isBusy = false, isFocused = false, canA
                 className='max-h-[10rem] w-full resize-none bg-transparent px-2.5 py-1.5 text-[15px] leading-6 text-foreground placeholder:truncate placeholder:text-muted focus:outline-none'
             />
             <div className='flex items-center gap-1'>
-                {canAttach ? (
-                    <button type='button' aria-label='Attach files' onClick={() => picker.current?.click()} className={`${ROUND} text-muted hover:bg-foreground/10 hover:text-foreground`}>
-                        <Plus className='size-5' aria-hidden='true' />
-                    </button>
-                ) : null}
+                <button type='button' aria-label='Attach files' onClick={() => picker.current?.click()} className={`${ROUND} text-muted hover:bg-foreground/10 hover:text-foreground`}>
+                    <Plus className='size-5' aria-hidden='true' />
+                </button>
                 <div className='ms-auto flex min-w-0 items-center gap-1'>
                     {choice === undefined ? null : (
                         <Select aria-label={choice.label} value={choice.value} onChange={(key) => { const picked = choice.options.find((option) => option === key); if(picked !== undefined) choice.onChange(picked); }} className='min-w-0'>

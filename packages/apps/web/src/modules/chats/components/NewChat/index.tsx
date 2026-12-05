@@ -1,5 +1,5 @@
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
-import { chatFilesOf } from '@/modules/chats/utils/files';
+import { chatFilesOf } from '@/shared/utils/files';
 import { gateways, roleModels } from '@/mock/gateways';
 import { modelLabel } from '@/shared/utils/models';
 import { startChat } from '@/modules/chats/utils/lead';

@@ -1,5 +1,6 @@
 import { roleModels } from '@/mock/gateways';
 import { ChatMessage } from '@/shared/utils/gateway';
+import { ChatFile } from '@science/contracts/chats/domain';
 
 interface Request{
     path: string;
@@ -8,6 +9,7 @@ interface Request{
     fromLine: number;
     toLine: number;
     request: string;
+    attached: ChatFile[];
 }
 
 const FENCE_OPEN = /^\s*```[a-z]*\n?/i;
@@ -34,11 +36,13 @@ ${ANCHOR}
 
 Put one sentence on each line, as the source does. Reply with the rewritten passage alone, with no code fence, no quotation marks and no comment before or after it.`;
 
-export const writerMessages = ({ path, file, passage, fromLine, toLine, request }: Request): ChatMessage[] => [
+const attachmentsOf = (attached: ChatFile[]): string => attached.filter((entry) => entry.text !== '').map((entry) => `\n\nThe researcher attached ${entry.name}.\n\n${entry.text}`).join('');
+
+export const writerMessages = ({ path, file, passage, fromLine, toLine, request, attached }: Request): ChatMessage[] => [
     { role: 'system', content: WRITER_PROMPT },
     {
         role: 'user',
-        content: `The file is ${path}. Here it is in full, for context.\n\n${file}\n\nThe passage to change is ${fromLine === toLine ? `line ${fromLine}` : `lines ${fromLine} to ${toLine}`}.\n\n${passage}\n\nThe researcher asks: ${request}`
+        content: `The file is ${path}. Here it is in full, for context.\n\n${file}\n\nThe passage to change is ${fromLine === toLine ? `line ${fromLine}` : `lines ${fromLine} to ${toLine}`}.\n\n${passage}${attachmentsOf(attached)}\n\nThe researcher asks: ${request}`
     }
 ];
 

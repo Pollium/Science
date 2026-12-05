@@ -59,23 +59,27 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   the experimenters and per-snapshot accuracies for the analyst, sized so the columns line up in Inter
   with tabular figures.
 - The Paper tab is a LaTeX editor in the manner of Prism, in `modules/paper`. Files sit on the left,
-  CodeMirror 6 with the `stex` mode in the middle and, on the right, the compiled PDF drawn with pdf.js
-  or the fleet's comments. Edits save themselves, and ⌘S or Compile runs latexmk and reloads the
+  Monaco in the middle and, on the right, the compiled PDF drawn with pdf.js or the fleet's comments.
+  `paper/utils/monaco` loads only the editor core, the contributions it needs and the Python and
+  Markdown grammars, registers Monarch grammars for LaTeX and BibTeX, and defines a light and a dark
+  theme from the tokens, following the `dark` class on the root. Each file is a Monaco model, so undo
+  history and scroll survive switching files, and the chunk loads only with the tab. Edits save themselves, and ⌘S or Compile runs latexmk and reloads the
   preview, with each error linked to its line. In dev the files come from `/workspace-api`, a middleware
   in `vite.config.ts` that maps a pipeline to a folder under `deploy/workspace/` (`demo` for
   ptm-thermal, `revision` for wre-revision) and runs `latexmk` in `science-workspace:dev` with no
   network. It refuses paths outside the folder, hidden files and `build/`. A comment names a file and a
-  span of lines. Its lines are highlighted in the source, its card sits level with them and a thin line
-  with a dot ties the two, as in Pollium's viewer. A card opens on click. Apply replaces the lines with
+  span of lines. Its lines carry a tracked decoration (`utils/remarks`) that follows edits, its card
+  sits level with them and a thin line with a dot ties the two, as in Pollium's viewer. A card opens on click. Apply replaces the lines with
   the suggested rewrite one sentence per line, and Undo puts them back. Proposals that are not a
   rewrite go back to the fleet. Testing the tab writes to those folders, so restore them before
   committing.
-- The composer floating over the source asks the writer to change the selected lines, or the
-  paragraph under the cursor, and ⌘I focuses it (⌘K belongs to search). `paper/utils/writer` holds
+- The composer floating over the source is Home's, with attachments and the model, and asks the
+  writer to change the selected lines or the paragraph under the cursor. ⌘I focuses it (⌘K belongs to
+  search). `paper/utils/writer` holds
   the prompt, which sends the whole file for context, states the writing standard as moves with a
   sentence-length band and one anchor paragraph, and forbids new numbers, results and citations. The
-  reply streams into a block under the passage as a word diff (`utils/diff`, `utils/proposal`), and
-  the document changes only on Accept (⌘↵). Discard or Esc drops it, and ⌘Z undoes an accepted edit.
+  reply streams into a view zone under the passage as a word diff (`utils/diff`, `utils/proposal`),
+  and the document changes only on Accept (⌘↵). Discard or Esc drops it, and ⌘Z undoes an accepted edit.
 - Paper figures are SVGs in `public/figures/`, drawn with `craft/figkit.py` from the scripts in
   `scripts/figures/`. Each script also writes the PDF its workspace paper includes, and `fig1.py` the
   one the template previews use.

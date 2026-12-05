@@ -1,85 +1,19 @@
 import { diffWords, Piece } from '@/modules/paper/utils/diff';
-import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, DecorationSet, EditorView, WidgetType, keymap } from '@codemirror/view';
+import { monaco } from '@/modules/paper/utils/monaco';
 
 export type ProposalStatus = 'writing' | 'ready';
 
-export interface Proposal{
-    from: number;
-    to: number;
-    text: string;
-    status: ProposalStatus;
-}
-
 export interface Target{
-    from: number;
-    to: number;
+    range: monaco.Range;
     fromLine: number;
     toLine: number;
 }
 
-interface Revision{
-    text: string;
-    status: ProposalStatus;
-}
-
-interface Flash{
-    from: number;
-    to: number;
-}
-
 const FLASH_MS = 1_600;
+const BOTTOM_PADDING = 160;
+const COMPOSER_CLEARANCE = 150;
 const PILL = 'flex h-7 items-center rounded-full px-3 text-[12px] transition-colors';
-
-export const setProposal = StateEffect.define<Proposal | null>();
-export const reviseProposal = StateEffect.define<Revision>();
-const setFlash = StateEffect.define<Flash | null>();
-
-export const proposalField = StateField.define<Proposal | null>({
-    create: () => null,
-    update: (value, transaction) => {
-        let next = value === null || !transaction.docChanged ? value : { ...value, from: transaction.changes.mapPos(value.from, -1), to: transaction.changes.mapPos(value.to, 1) };
-        for(const effect of transaction.effects){
-            if(effect.is(setProposal)) next = effect.value;
-            if(effect.is(reviseProposal) && next !== null) next = { ...next, ...effect.value };
-        }
-
-        return next;
-    }
-});
-
-const flashField = StateField.define<Flash | null>({
-    create: () => null,
-    update: (value, transaction) => {
-        let next = value === null || !transaction.docChanged ? value : { from: transaction.changes.mapPos(value.from, -1), to: transaction.changes.mapPos(value.to, 1) };
-        for(const effect of transaction.effects){
-            if(effect.is(setFlash)) next = effect.value;
-        }
-
-        return next;
-    }
-});
-
-export const acceptProposal = (view: EditorView): boolean => {
-    const proposal = view.state.field(proposalField, false);
-    if(proposal === null || proposal === undefined || proposal.status !== 'ready') return false;
-    view.dispatch({
-        changes: { from: proposal.from, to: proposal.to, insert: proposal.text },
-        effects: [setProposal.of(null), setFlash.of({ from: proposal.from, to: proposal.from + proposal.text.length })],
-        userEvent: 'input.writer'
-    });
-    window.setTimeout(() => view.dispatch({ effects: setFlash.of(null) }), FLASH_MS);
-
-    return true;
-};
-
-export const discardProposal = (view: EditorView): boolean => {
-    const proposal = view.state.field(proposalField, false);
-    if(proposal === null || proposal === undefined) return false;
-    view.dispatch({ effects: setProposal.of(null) });
-
-    return true;
-};
+const TRACK = { stickiness: monaco.editor.TrackedRangeStickiness.AlwaysGrowsWhenTypingAtEdges };
 
 const button = (label: string, className: string, onPress: () => void): HTMLButtonElement => {
     const node = document.createElement('button');
@@ -92,42 +26,133 @@ const button = (label: string, className: string, onPress: () => void): HTMLButt
     return node;
 };
 
-class ProposalWidget extends WidgetType{
-    readonly #pieces: Piece[];
-    readonly #status: ProposalStatus;
-    readonly #key: string;
-
-    constructor(pieces: Piece[], status: ProposalStatus){
-        super();
-        this.#pieces = pieces;
-        this.#status = status;
-        this.#key = `${status}:${pieces.map((piece) => `${piece.isChanged ? '+' : ''}${piece.text}`).join('')}`;
-    }
-
-    get key(): string{
-        return this.#key;
-    }
-
-    eq(other: ProposalWidget): boolean{
-        return other.key === this.#key;
-    }
-
-    toDOM(view: EditorView): HTMLElement{
-        const root = document.createElement('div');
-        root.className = 'cm-proposal';
-        const text = document.createElement('div');
-        text.className = 'cm-proposal-text';
-        for(const piece of this.#pieces){
-            if(!piece.isChanged){
-                text.append(piece.text);
-                continue;
-            }
-            const inserted = document.createElement('ins');
-            inserted.textContent = piece.text;
-            text.append(inserted);
+const textOf = (pieces: Piece[]): HTMLElement => {
+    const text = document.createElement('div');
+    text.className = 'paper-proposal-text';
+    for(const piece of pieces){
+        if(!piece.isChanged){
+            text.append(piece.text);
+            continue;
         }
+        const inserted = document.createElement('ins');
+        inserted.textContent = piece.text;
+        text.append(inserted);
+    }
+
+    return text;
+};
+
+export class Proposal{
+    readonly #editor: monaco.editor.ICodeEditor;
+    readonly #model: monaco.editor.ITextModel;
+    readonly #onChange: (status: ProposalStatus | null) => void;
+    readonly #node = document.createElement('div');
+    readonly #zone: monaco.editor.IViewZone;
+    #tracker: string;
+    #painted: string[] = [];
+    #zoneId: string | null = null;
+    #text = '';
+    #status: ProposalStatus = 'writing';
+    #isDone = false;
+    #layout: monaco.IDisposable;
+
+    constructor(editor: monaco.editor.ICodeEditor, model: monaco.editor.ITextModel, range: monaco.IRange, onChange: (status: ProposalStatus | null) => void){
+        this.#editor = editor;
+        this.#model = model;
+        this.#onChange = onChange;
+        [this.#tracker] = model.deltaDecorations([], [{ range, options: TRACK }]);
+        this.#node.className = 'paper-proposal-zone';
+        this.#zone = { afterLineNumber: range.endLineNumber, heightInPx: 0, domNode: this.#node, suppressMouseDown: true };
+        this.#layout = editor.onDidLayoutChange(() => this.#measure());
+        this.#paint();
+    }
+
+    get status(): ProposalStatus{
+        return this.#status;
+    }
+
+    revise(text: string, status: ProposalStatus): void{
+        if(this.#isDone) return;
+        this.#text = text;
+        this.#status = status;
+        this.#paint();
+        this.#onChange(status);
+    }
+
+    reveal(): void{
+        const range = this.#model.getDecorationRange(this.#tracker);
+        if(range === null) return;
+        const isLast = range.endLineNumber >= this.#model.getLineCount();
+        const bottom = isLast ? this.#editor.getContentHeight() - BOTTOM_PADDING : this.#editor.getTopForLineNumber(range.endLineNumber + 1);
+        const room = this.#editor.getLayoutInfo().height - COMPOSER_CLEARANCE;
+        const scrollTop = this.#editor.getScrollTop();
+        if(bottom - scrollTop > room) this.#editor.setScrollTop(bottom - room, monaco.editor.ScrollType.Smooth);
+    }
+
+    accept(): boolean{
+        const range = this.#model.getDecorationRange(this.#tracker);
+        if(this.#isDone || this.#status !== 'ready' || range === null) return false;
+        const start = range.getStartPosition();
+        this.#editor.pushUndoStop();
+        this.#editor.executeEdits('writer', [{ range, text: this.#text }]);
+        this.#editor.pushUndoStop();
+        const end = this.#model.getPositionAt(this.#model.getOffsetAt(start) + this.#text.length);
+        const model = this.#model;
+        const flash = model.deltaDecorations([], [{ range: monaco.Range.fromPositions(start, end), options: { inlineClassName: 'paper-diff-applied' } }]);
+        window.setTimeout(() => {
+            if(!model.isDisposed()) model.deltaDecorations(flash, []);
+        }, FLASH_MS);
+        this.dispose();
+
+        return true;
+    }
+
+    dispose(): void{
+        if(this.#isDone) return;
+        this.#isDone = true;
+        this.#layout.dispose();
+        if(!this.#model.isDisposed()) this.#model.deltaDecorations([...this.#painted, this.#tracker], []);
+        this.#editor.changeViewZones((accessor) => {
+            if(this.#zoneId !== null) accessor.removeZone(this.#zoneId);
+        });
+        this.#onChange(null);
+    }
+
+    #paint(): void{
+        const range = this.#model.getDecorationRange(this.#tracker);
+        if(range === null){
+            this.dispose();
+            return;
+        }
+        const isReady = this.#status === 'ready';
+        const before = this.#model.getValueInRange(range);
+        const diff = isReady ? diffWords(before, this.#text) : { removed: [], added: [{ text: this.#text, isChanged: false }] };
+        const startOffset = this.#model.getOffsetAt(range.getStartPosition());
+        const runs: [number, number][] = [];
+        let offset = startOffset;
+        for(const piece of diff.removed){
+            const end = offset + piece.text.length;
+            const previous = runs.at(-1);
+            if(piece.isChanged && previous !== undefined && previous[1] === offset) previous[1] = end;
+            else if(piece.isChanged && piece.text.trim() !== '') runs.push([offset, end]);
+            offset = end;
+        }
+        const removed = runs.map(([from, to]) => ({ range: monaco.Range.fromPositions(this.#model.getPositionAt(from), this.#model.getPositionAt(to)), options: { inlineClassName: 'paper-diff-del' } }));
+        this.#painted = this.#model.deltaDecorations(this.#painted, [
+            { range: new monaco.Range(range.startLineNumber, 1, range.endLineNumber, 1), options: { isWholeLine: true, className: isReady ? 'paper-diff-old' : 'paper-diff-target' } },
+            { range, options: { inlineClassName: 'paper-diff-quiet' } },
+            ...removed
+        ]);
+        this.#render(diff.added);
+        this.#zone.afterLineNumber = range.endLineNumber;
+        this.#measure();
+    }
+
+    #render(pieces: Piece[]): void{
+        const box = document.createElement('div');
+        box.className = 'paper-proposal';
         const bar = document.createElement('div');
-        bar.className = 'cm-proposal-bar';
+        bar.className = 'paper-proposal-bar';
         if(this.#status === 'writing'){
             const status = document.createElement('span');
             status.className = 'text-shimmer text-[12px]';
@@ -135,73 +160,49 @@ class ProposalWidget extends WidgetType{
             status.textContent = 'Writing';
             bar.append(status);
         }else{
-            bar.append(
-                button('Accept', `${PILL} bg-foreground font-medium text-panel hover:opacity-90`, () => acceptProposal(view)),
-                button('Discard', `${PILL} text-muted hover:bg-foreground/10 hover:text-foreground`, () => discardProposal(view))
-            );
             const hint = document.createElement('span');
             hint.className = 'ms-1 text-[11.5px] text-faint';
             hint.textContent = '⌘↵ to accept, Esc to discard';
-            bar.append(hint);
+            bar.append(
+                button('Accept', `${PILL} bg-foreground font-medium text-panel hover:opacity-90`, () => this.accept()),
+                button('Discard', `${PILL} text-muted hover:bg-foreground/10 hover:text-foreground`, () => this.dispose()),
+                hint
+            );
         }
-        root.append(text, bar);
-
-        return root;
+        box.append(textOf(pieces), bar);
+        this.#node.replaceChildren(box);
     }
 
-    ignoreEvent(): boolean{
-        return true;
+    #measure(): void{
+        const host = this.#editor.getDomNode();
+        if(host === null || this.#isDone) return;
+        const layout = this.#editor.getLayoutInfo();
+        const probe = this.#node.cloneNode(true);
+        if(!(probe instanceof HTMLElement)) return;
+        probe.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${layout.contentWidth - layout.verticalScrollbarWidth}px`;
+        host.append(probe);
+        const height = Math.ceil(probe.getBoundingClientRect().height);
+        probe.remove();
+        this.#zone.heightInPx = height;
+        this.#editor.changeViewZones((accessor) => {
+            if(this.#zoneId === null) this.#zoneId = accessor.addZone(this.#zone);
+            else accessor.layoutZone(this.#zoneId);
+        });
     }
 }
 
-const decorationsOf = (state: EditorState): DecorationSet => {
-    const proposal = state.field(proposalField);
-    const flash = state.field(flashField);
-    const ranges = [];
-    if(flash !== null && flash.from < flash.to) ranges.push(Decoration.mark({ class: 'cm-diff-applied' }).range(flash.from, flash.to));
-    if(proposal !== null){
-        const first = state.doc.lineAt(proposal.from).number;
-        const last = state.doc.lineAt(proposal.to).number;
-        const before = state.sliceDoc(proposal.from, proposal.to);
-        const isReady = proposal.status === 'ready';
-        for(let line = first; line <= last; line++) ranges.push(Decoration.line({ class: isReady ? 'cm-diff-old' : 'cm-diff-target' }).range(state.doc.line(line).from));
-        const diff = isReady ? diffWords(before, proposal.text) : { removed: [], added: [{ text: proposal.text, isChanged: false }] };
-        let offset = proposal.from;
-        for(const piece of diff.removed){
-            if(piece.isChanged && piece.text.trim() !== '') ranges.push(Decoration.mark({ class: 'cm-diff-del' }).range(offset, offset + piece.text.length));
-            offset += piece.text.length;
-        }
-        ranges.push(Decoration.widget({ widget: new ProposalWidget(diff.added, proposal.status), block: true, side: 1 }).range(state.doc.line(last).to));
-    }
-
-    return Decoration.set(ranges, true);
-};
-
-export const proposalSetup = [
-    proposalField,
-    flashField,
-    EditorView.decorations.compute([proposalField, flashField], decorationsOf),
-    Prec.highest(keymap.of([
-        { key: 'Mod-Enter', run: acceptProposal },
-        { key: 'Escape', run: discardProposal }
-    ]))
-];
-
-export const proposalIn = (view: EditorView): Proposal | null => view.state.field(proposalField, false) ?? null;
-
-export const targetOf = (state: EditorState): Target | null => {
-    const { doc } = state;
-    const { from, to } = state.selection.main;
-    let first = doc.lineAt(from).number;
-    let last = doc.lineAt(to).number;
-    const isBlank = (line: number): boolean => doc.line(line).text.trim() === '';
-    if(from === to){
+export const targetOf = (model: monaco.editor.ITextModel, selection: monaco.Selection | null): Target | null => {
+    if(selection === null) return null;
+    let first = selection.startLineNumber;
+    let last = selection.endLineNumber;
+    const isBlank = (line: number): boolean => model.getLineContent(line).trim() === '';
+    if(selection.isEmpty()){
         if(isBlank(first)) return null;
         while(first > 1 && !isBlank(first - 1)) first--;
-        while(last < doc.lines && !isBlank(last + 1)) last++;
-    }else if(last > first && to === doc.line(last).from){
+        while(last < model.getLineCount() && !isBlank(last + 1)) last++;
+    }else if(last > first && selection.endColumn === 1){
         last--;
     }
 
-    return { from: doc.line(first).from, to: doc.line(last).to, fromLine: first, toLine: last };
+    return { range: new monaco.Range(first, 1, last, model.getLineMaxColumn(last)), fromLine: first, toLine: last };
 };
