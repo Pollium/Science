@@ -33,7 +33,7 @@ const HomePage = () => {
             <Bar />
             <div className='min-h-0 flex-1 overflow-y-auto'>
                 <div className='mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 pb-16 sm:px-6'>
-                    <div className='flex min-h-[calc(100dvh-15rem)] flex-col justify-center pt-12 lg:min-h-[calc(100dvh-13rem)]'>
+                    <div className='pt-[12vh] lg:pt-[18vh]'>
                         <NewChat />
                     </div>
 
