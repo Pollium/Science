@@ -1,21 +1,23 @@
-import { templateOf, templates } from '@/modules/templates/services/catalogue';
+import { CurrentLab } from '@/modules/labs/services/current-lab';
+import { makeDefault, templateFor, templatesOf } from '@/modules/templates/services/lab-templates';
 import { AuthenticatedController } from '@pollium/readable/auth/guards';
 import { Route } from '@pollium/readable/http/Controller';
 import { Param } from '@pollium/readable/http/params';
-import { TemplateErrors } from '@science/contracts/templates/errors';
 import { templateRoutes } from '@science/contracts/templates/routes';
 
 export default class TemplateController extends AuthenticatedController{
     @Route(templateRoutes.list)
-    list(){
-        return templates;
+    list(@CurrentLab() labId: string){
+        return templatesOf(labId);
     }
 
     @Route(templateRoutes.read)
-    read(@Param('id') id: string){
-        const template = templateOf(id);
-        if(template === undefined) throw TemplateErrors.NotFound();
+    read(@CurrentLab() labId: string, @Param('id') id: string){
+        return templateFor(labId, id);
+    }
 
-        return template;
+    @Route(templateRoutes.makeDefault)
+    makeDefault(@CurrentLab() labId: string, @Param('id') id: string){
+        return makeDefault(labId, id);
     }
 }
