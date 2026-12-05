@@ -18,3 +18,5 @@ __pycache__
 build/
 
 .claude/worktrees/
+
+deploy/workspace/pipelines/
