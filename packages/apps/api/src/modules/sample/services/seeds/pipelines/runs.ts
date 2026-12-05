@@ -24,7 +24,7 @@ interface Run{
 
 const HOUR = 60;
 const DAY = 24 * HOUR;
-const LIMITS: Limits = { spendUsd: 400, gpuHours: 300 };
+const LIMITS: Limits = { tokens: null, spendUsd: 400, gpuHours: 300 };
 const CHECKS: Checkpoints = { question: true, everyFigure: false, draft: true };
 const REVISION_PROJECT: ImportedProject = {
     name: 'revision',

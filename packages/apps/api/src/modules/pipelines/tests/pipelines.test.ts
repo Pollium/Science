@@ -43,7 +43,7 @@ describe('pipelines', () => {
 
         expect(pipeline.status).toBe('running');
         expect(pipeline.stages.find((stage) => stage.state === 'active')?.id).toBe('survey');
-        expect(pipeline.limits).toEqual({ spendUsd: 400, gpuHours: null });
+        expect(pipeline.limits).toEqual({ tokens: null, spendUsd: 400, gpuHours: null });
         expect(agents.map((agent) => [agent.role, agent.status])).toEqual([['orchestrator', 'planned']]);
         expect(papers.map((paper) => [paper.identifier, paper.relation, paper.title])).toEqual(NEW_PIPELINE.seeds.map((seed) => [seed, 'seed', '']));
         expect(pipeline.seedIds).toEqual(papers.map((paper) => paper.id));

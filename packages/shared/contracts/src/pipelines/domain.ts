@@ -18,6 +18,7 @@ export interface Spend{
 }
 
 export interface Limits{
+    tokens: number | null;
     spendUsd: number | null;
     gpuHours: number | null;
 }

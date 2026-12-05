@@ -20,7 +20,7 @@ export const NEW_PIPELINE: CreatePipelineInput = {
     templateId: 'arxiv',
     clusterId: '0f9d2c1e-7a7b-4c33-9d55-2f0e8a1b6c41',
     gatewayId: '5b1e9f3a-2c4d-4e6f-8a9b-0c1d2e3f4a5b',
-    limits: { spendUsd: 400, gpuHours: null },
+    limits: { tokens: null, spendUsd: 400, gpuHours: null },
     checks: { question: true, everyFigure: false, draft: true },
     project: null
 };
