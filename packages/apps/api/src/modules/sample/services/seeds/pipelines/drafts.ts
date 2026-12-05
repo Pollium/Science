@@ -25,7 +25,7 @@ const DRAFTS: PaperDraft[] = [
             }
         ],
         figures: [
-            { id: 'fig1', label: 'Figure 1', caption: 'Bulk accuracy hides the fault. a, Fraction of bulk atoms labelled fcc by three common classifiers and by the joint-template classifier, against temperature relative to melting. b, Fraction of the two fault layers labelled hcp in the same snapshots, on the same axis. Shaded bands are 95% bootstrap intervals over 400 snapshots per temperature. Above the dashed line at 0.7 Tm the fault disappears for every classifier except the joint one, while the bulk curves barely move. The bond-angle method follows CNA and is shown in the supplement.' }
+            { id: 'fig:accuracy', label: 'Figure 1', path: 'figures/fig1.pdf', caption: 'Bulk accuracy hides the fault. a, Fraction of bulk atoms labelled fcc by three common classifiers and by the joint-template classifier, against temperature relative to melting. b, Fraction of the two fault layers labelled hcp in the same snapshots, on the same axis. Shaded bands are 95% bootstrap intervals over 400 snapshots per temperature. Above the dashed line at 0.7 Tm the fault disappears for every classifier except the joint one, while the bulk curves barely move. The bond-angle method follows CNA and is shown in the supplement.' }
         ],
         words: 2_840,
         pages: 6
@@ -45,7 +45,7 @@ const DRAFTS: PaperDraft[] = [
             }
         ],
         figures: [
-            { id: 'fig3', label: 'FIG. 3', caption: 'Rhenium concentration in the (001) plane through the cascade core, 0.3 ns after a 50 keV event in W–5Re, averaged over 40 cascades aligned on their core. Rhenium is depleted at the vacancy-rich core and gathers on the interstitial side of the damage zone.' }
+            { id: 'fig:map', label: 'FIG. 3', path: 'figures/fig3.pdf', caption: 'Rhenium concentration in the (001) plane through the cascade core, 0.3 ns after a 50 keV event in W–5Re, averaged over 40 cascades aligned on their core. Rhenium is depleted at the vacancy-rich core and gathers on the interstitial side of the damage zone.' }
         ],
         words: 7_910,
         pages: 14
