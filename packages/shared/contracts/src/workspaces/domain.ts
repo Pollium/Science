@@ -18,6 +18,10 @@ export interface Workspace{
     tools: InstalledTool[];
 }
 
+export interface EditorSession{
+    expiresAt: string;
+}
+
 export interface WorkspaceFile{
     path: string;
     size: number;

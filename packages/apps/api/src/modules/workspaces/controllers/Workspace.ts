@@ -1,10 +1,13 @@
 import { CurrentLab } from '@/modules/labs/services/current-lab';
+import EditorService from '@/modules/workspaces/services/editor';
 import WorkspaceService from '@/modules/workspaces/services/workspaces';
 import { AuthenticatedController } from '@pollium/readable/auth/guards';
+import { CurrentUser } from '@pollium/readable/auth/params';
 import { Route } from '@pollium/readable/http/Controller';
-import { Body, IdParam, Query } from '@pollium/readable/http/params';
+import { Body, IdParam, Query, Reply } from '@pollium/readable/http/params';
 import { FileQuery, FileText, RewriteRequest } from '@science/contracts/workspaces/domain';
 import { workspaceRoutes } from '@science/contracts/workspaces/routes';
+import { FastifyReply } from 'fastify';
 
 const MEGABYTE = 1024 * 1024;
 const FILE_LIMIT = 2 * MEGABYTE;
@@ -12,6 +15,7 @@ const REWRITE_LIMIT = 4 * MEGABYTE;
 
 export default class WorkspaceController extends AuthenticatedController{
     #workspaces = new WorkspaceService();
+    #editor = new EditorService();
 
     @Route(workspaceRoutes.read)
     read(@CurrentLab() labId: string, @IdParam('id') id: string){
@@ -46,5 +50,13 @@ export default class WorkspaceController extends AuthenticatedController{
     @Route(workspaceRoutes.rewrite, { bodyLimit: REWRITE_LIMIT })
     rewrite(@CurrentLab() labId: string, @IdParam('id') id: string, @Body() input: RewriteRequest){
         return this.#workspaces.rewrite(labId, id, input);
+    }
+
+    @Route(workspaceRoutes.openEditor)
+    async openEditor(@CurrentLab() labId: string, @CurrentUser() researcherId: string, @IdParam('id') id: string, @Reply() reply: FastifyReply){
+        const { session, cookie } = await this.#editor.open(labId, researcherId, id, reply.request.protocol === 'https');
+        reply.header('Set-Cookie', cookie);
+
+        return session;
     }
 }

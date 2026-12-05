@@ -3,7 +3,7 @@ import Workspace from '@/modules/workspaces/models/Workspace';
 import { rewritten } from '@/modules/workspaces/services/writer';
 import { findOrThrow } from '@pollium/readable/database/queries';
 import { RawResponse } from '@pollium/readable/http/responses';
-import { WorkspaceTarget } from '@science/contracts/runner/domain';
+import { WorkspaceSpec, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { CompileResult, RewriteRequest, Workspace as WorkspaceView, WorkspaceFile } from '@science/contracts/workspaces/domain';
 import { WorkspaceErrors } from '@science/contracts/workspaces/errors';
 
@@ -25,6 +25,8 @@ const viewOf = (workspace: Workspace): WorkspaceView => ({
 });
 
 const targetOf = (workspace: Workspace): WorkspaceTarget => ({ workspaceId: workspace.id, directory: workspace.path });
+
+export const specOf = (workspace: Workspace): WorkspaceSpec => ({ ...targetOf(workspace), image: workspace.image, cpuLimit: workspace.cpuLimit, memoryGb: workspace.memoryGb });
 
 export default class WorkspaceService{
     async read(labId: string, id: string): Promise<WorkspaceView>{

@@ -6,6 +6,7 @@ import { publish } from '@/modules/terminals/services/feed';
 import { TerminalLog } from '@/modules/terminals/services/terminal-log';
 import { viewOf } from '@/modules/terminals/services/terminals';
 import Workspace from '@/modules/workspaces/models/Workspace';
+import { specOf } from '@/modules/workspaces/services/workspaces';
 import { findOrThrow } from '@pollium/readable/database/queries';
 import { CommandResult, RunCommand } from '@science/contracts/terminals/domain';
 import { WorkspaceErrors } from '@science/contracts/workspaces/errors';
@@ -22,14 +23,13 @@ const openTerminal = async (labId: string, workspace: Workspace, input: RunComma
 
 const execute = async (workspace: Workspace, terminal: Terminal, input: RunCommand, log: TerminalLog): Promise<Ending> => {
     const { promise, resolve } = Promise.withResolvers<Ending>();
-    const { id: workspaceId, path: directory, image, cpuLimit, memoryGb, clusterId } = workspace;
     const { command, cwd, env, timeoutMs } = input;
     const listener: ExecListener = {
         output: (frame) => log.append(frame.stream, frame.bytes),
         exit: (exitCode, end) => resolve({ exitCode, end })
     };
     try{
-        await runnerExecs.start(clusterId, { workspaceId, directory, image, cpuLimit, memoryGb, execId: terminal.id, command, cwd, env, timeoutMs }, listener);
+        await runnerExecs.start(workspace.clusterId, { ...specOf(workspace), execId: terminal.id, command, cwd, env, timeoutMs }, listener);
     }catch(cause: unknown){
         await refuseTerminal(terminal, log, cause);
         throw cause;
