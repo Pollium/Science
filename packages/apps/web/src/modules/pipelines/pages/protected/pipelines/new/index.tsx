@@ -1,4 +1,5 @@
 import Bar from '@/shared/components/Bar';
+import Switch from '@/shared/components/Switch';
 import Choice from '@/shared/components/Choice';
 import ImportDrop, { Picked } from '@/modules/pipelines/components/ImportDrop';
 import SeedPapers from '@/modules/pipelines/components/SeedPapers';
@@ -74,6 +75,8 @@ const NewPipelinePage = () => {
     const [clusterId, setClusterId] = useState('hpc-lab');
     const [budget, setBudget] = useState('400');
     const [gpuHours, setGpuHours] = useState('300');
+    const [isSpendCapped, setSpendCapped] = useState(true);
+    const [isGpuCapped, setGpuCapped] = useState(true);
     const [asksQuestion, setAsksQuestion] = useState(true);
     const [asksFigures, setAsksFigures] = useState(false);
     const [asksDraft, setAsksDraft] = useState(true);
@@ -118,7 +121,7 @@ const NewPipelinePage = () => {
             { step: 'template' as const, label: 'Template', value: template?.name ?? 'arXiv preprint' }
         ]),
         { step: 'compute', label: 'Machine', value: cluster?.name ?? 'Not chosen' },
-        { step: 'compute', label: 'Limits', value: `${budget} USD on models, ${gpuHours} GPU hours` },
+        { step: 'compute', label: 'Limits', value: sentence([isSpendCapped ? `${budget} USD on models` : 'no limit on models', isGpuCapped ? `${gpuHours} GPU hours` : 'no limit on GPU hours']) },
         { step: 'checks', label: 'Asks you', value: sentence(asks) }
     ];
 
@@ -212,18 +215,23 @@ const NewPipelinePage = () => {
                                 </div>
                                 <span className='mt-5 px-4 text-[13px] font-medium text-muted'>Limits</span>
                                 <div className={`${GROUP} divide-y divide-line`}>
-                                    <label className='flex h-12 items-center gap-3 px-4 text-[15px] text-foreground'>
-                                        <span className='flex-1'>Spend on models</span>
-                                        <input value={budget} onChange={(event) => setBudget(event.target.value)} inputMode='numeric' aria-label='Spend on models in USD' className='w-24 bg-transparent text-right tabular-nums text-muted outline-none focus:text-foreground' />
-                                        <span className='text-muted'>USD</span>
-                                    </label>
-                                    <label className='flex h-12 items-center gap-3 px-4 text-[15px] text-foreground'>
-                                        <span className='flex-1'>GPU hours</span>
-                                        <input value={gpuHours} onChange={(event) => setGpuHours(event.target.value)} inputMode='numeric' aria-label='GPU hours' className='w-24 bg-transparent text-right tabular-nums text-muted outline-none focus:text-foreground' />
-                                        <span className='text-muted'>h</span>
-                                    </label>
+                                    {[
+                                        { label: 'Spend on models', unit: 'USD', value: budget, onValue: setBudget, isCapped: isSpendCapped, onCap: setSpendCapped },
+                                        { label: 'GPU hours', unit: 'h', value: gpuHours, onValue: setGpuHours, isCapped: isGpuCapped, onCap: setGpuCapped }
+                                    ].map((limit) => (
+                                        <div key={limit.label} className='flex h-12 items-center gap-3 px-4 text-[15px] text-foreground'>
+                                            <span className='flex-1'>{limit.label}</span>
+                                            {limit.isCapped ? (
+                                                <>
+                                                    <input value={limit.value} onChange={(event) => limit.onValue(event.target.value)} inputMode='numeric' aria-label={`${limit.label}, ${limit.unit}`} className='w-20 bg-transparent text-right tabular-nums text-muted outline-none focus:text-foreground' />
+                                                    <span className='w-8 text-muted'>{limit.unit}</span>
+                                                </>
+                                            ) : <span className='text-muted'>No limit</span>}
+                                            <Switch isOn={limit.isCapped} label={`Limit ${limit.label.toLowerCase()}`} onChange={limit.onCap} />
+                                        </div>
+                                    ))}
                                 </div>
-                                <p className='px-4 text-[12.5px] leading-[1.5] text-muted'>The agents think and search through {gateway.name}. <Link to='/gateways' className='text-foreground hover:underline'>Models for each role</Link></p>
+                                <p className='px-4 text-[12.5px] leading-[1.5] text-muted'>{isSpendCapped && isGpuCapped ? '' : 'Without a limit the fleet runs until the work is done. You can pause it at any time. '}The agents think and search through {gateway.name}. <Link to='/gateways' className='text-foreground hover:underline'>Models for each role</Link></p>
                             </div>
                         ) : null}
 

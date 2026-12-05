@@ -469,7 +469,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                         </button>
                     ) : null}
                     {comments.length === 0 ? null : (
-                        <button type='button' aria-pressed={isReviewing} onClick={() => setReviewing(!isReviewing)} className={`${PILL} hidden px-3 lg:flex ${isReviewing ? 'bg-foreground/[0.08] text-foreground' : 'text-muted hover:bg-foreground/10 hover:text-foreground'}`}>
+                        <button type='button' aria-pressed={isReviewing} onClick={() => setReviewing(!isReviewing)} title={isReviewing ? 'Hide the comments' : 'Show the comments'} className={`${PILL} hidden px-3 lg:flex ${isReviewing ? 'bg-foreground/[0.08] text-foreground' : 'text-muted hover:bg-foreground/10 hover:text-foreground'}`}>
                             <MessageSquareText className='size-[15px]' aria-hidden='true' />
                             Review
                             {openIds.length === 0 ? null : <span className='tabular-nums text-muted'>{openIds.length}</span>}
@@ -536,7 +536,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                         onKeyDown={nudge}
                         className={`relative z-10 hidden w-px shrink-0 cursor-col-resize outline-none after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-[''] hover:bg-foreground/30 focus-visible:bg-foreground/40 lg:block ${isResizing ? 'bg-foreground/40' : 'bg-line'}`}
                     />
-                    <section aria-label='Preview' style={{ width: `${split * 100}%` }} className={`relative min-w-0 flex-col bg-band lg:flex lg:flex-initial ${isSide ? 'flex flex-1' : 'hidden'}`}>
+                    <section aria-label='Preview' style={{ width: `${split * 100}%` }} onPointerDown={(event) => { if(event.target instanceof Element && event.target.closest('article') === null) setActiveId(null); }} className={`relative min-w-0 flex-col bg-band lg:flex lg:flex-initial ${isSide ? 'flex flex-1' : 'hidden'}`}>
                         {isReviewing ? (
                             <CommentRail
                                 here={here}

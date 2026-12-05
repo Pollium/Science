@@ -105,8 +105,11 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   PDF drags to any split from a quarter to seven tenths (`science.paper.split`), and it stops before
   the editor gets too narrow. Review toggles the fleet's comments, which float on glass over the left
   edge of the PDF, each level with its lines and tied to them by a thin line across the divider. A
-  figure's comments stack at the top when that figure is previewed. Review is on by default on wide
-  screens when there are comments. The paper compiles as you type
+  figure's comments stack at the top when that figure is previewed. A resolved comment shrinks to a
+  pill with Undo, and a click on the PDF closes the open card. Review is on by default on wide screens
+  when there are comments, and the same button hides them all.
+- Limits in a new pipeline each have a switch (`shared/components/Switch`, the one inside `Toggle`).
+  Off reads "No limit", and the plan says so. The paper compiles as you type
   after a short pause, or only on ⌘S when the menu beside Compile says so (`science.paper.auto`).
   `paper/utils/monaco` loads only the editor core, the contributions it needs and the Python and
   Markdown grammars, registers Monarch grammars for LaTeX and BibTeX, and defines a light and a dark
