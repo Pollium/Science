@@ -1,7 +1,6 @@
-export interface ProjectUpload{
+import { ImportedProject } from '../pipelines/domain';
+
+export interface ProjectUpload extends ImportedProject{
     id: string;
-    name: string;
-    mainFile: string;
-    files: string[];
     templateId: string | null;
 }

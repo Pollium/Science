@@ -28,6 +28,7 @@ const LIMITS: Limits = { tokens: null, spendUsd: 400, gpuHours: 300 };
 const CHECKS: Checkpoints = { question: true, everyFigure: false, draft: true };
 const REVISION_PROJECT: ImportedProject = {
     name: 'revision',
+    mainFile: 'paper/main.tex',
     files: ['paper/main.tex', 'paper/references.bib', 'paper/sections/abstract.tex', 'paper/sections/introduction.tex', 'paper/sections/methods.tex', 'paper/sections/results.tex', 'figures/fig3.pdf']
 };
 

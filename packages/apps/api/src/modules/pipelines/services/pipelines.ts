@@ -7,11 +7,14 @@ import { toLab } from '@/modules/pipelines/services/live';
 import { ownedPipeline, pipelineModel } from '@/modules/pipelines/services/owned';
 import { announce, present, presentAll } from '@/modules/pipelines/services/present';
 import { FIRST_STAGE, stageAfter } from '@/modules/pipelines/services/stages';
+import ProjectImport from '@/modules/projects/models/ProjectImport';
+import ProjectService from '@/modules/projects/services/projects';
 import { templateOf } from '@/modules/templates/services/catalogue';
 import { eventBus } from '@pollium/readable/events/EventBus';
 import { parseId } from '@pollium/readable/http/params';
 import { CreatePipelineInput, Limits, Pipeline, PipelineStatus } from '@science/contracts/pipelines/domain';
 import { PipelineErrors } from '@science/contracts/pipelines/errors';
+import { ProjectErrors } from '@science/contracts/projects/errors';
 
 export interface PipelineEvent{
     labId: string;
@@ -46,14 +49,22 @@ const ORCHESTRATOR: NewAgent = {
 
 const FIRST_LANES = [''];
 
-const templateIdOf = (input: CreatePipelineInput): string | null => {
-    if(input.kind === 'revision') return null;
+const projects = new ProjectService();
+
+const templateIdOf = (input: CreatePipelineInput): string => {
     if(input.templateId === null || templateOf(input.templateId) === undefined) throw PipelineErrors.UnknownTemplate();
 
     return input.templateId;
 };
 
 const seedsOf = (input: CreatePipelineInput): string[] => [...new Set(input.seeds.map((seed) => seed.trim()).filter((seed) => seed !== ''))];
+
+const projectOf = async (labId: string, input: CreatePipelineInput): Promise<ProjectImport | null> => {
+    if(input.kind !== 'revision') return null;
+    if(input.projectId === null) throw PipelineErrors.ProjectMissing();
+
+    return projects.unclaimed(labId, parseId(input.projectId));
+};
 
 export default class PipelineService{
     #agents = new AgentService();
@@ -70,7 +81,7 @@ export default class PipelineService{
     async create(labId: string, input: CreatePipelineInput): Promise<Pipeline>{
         const title = input.title.trim();
         if(title === '') throw PipelineErrors.Untitled();
-        if(input.kind === 'revision' && input.project === null) throw PipelineErrors.ProjectMissing();
+        const project = await projectOf(labId, input);
         const clusterId = parseId(input.clusterId);
         const gatewayId = parseId(input.gatewayId);
         if(!await Cluster.existsBy({ id: clusterId, labId })) throw PipelineErrors.UnknownCluster();
@@ -85,14 +96,18 @@ export default class PipelineService{
             pausedFrom: null,
             stage: FIRST_STAGE,
             lanes: FIRST_LANES,
-            templateId: templateIdOf(input),
+            templateId: project === null ? templateIdOf(input) : project.templateId,
             clusterId,
             gatewayId,
             workspaceId: null,
             limits: input.limits,
             checks: input.checks,
-            project: input.kind === 'revision' ? input.project : null
+            project: project === null ? null : await projects.importedOf(project)
         }).save();
+        if(project !== null && !await projects.claim(project.id, model.id)){
+            await model.remove();
+            throw ProjectErrors.NotFound();
+        }
         await this.#agents.create(model.id, ORCHESTRATOR);
         for(const seed of seedsOf(input)) await this.#literature.addPaper(model.id, unresolvedSeed(seed));
         const pipeline = await present(model);

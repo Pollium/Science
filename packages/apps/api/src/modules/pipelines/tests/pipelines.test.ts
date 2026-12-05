@@ -1,11 +1,15 @@
+import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { RoomFrame } from '@/modules/pipelines/services/live';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 import { NEW_PIPELINE, Signed, aCluster, aLab, aPipeline, newPipelineFor } from '@/modules/pipelines/tests/fixtures';
 import { heard } from '@/modules/pipelines/tests/heard';
+import ProjectImport from '@/modules/projects/models/ProjectImport';
+import { REVTEX_MAIN, text, uploaded, zipOf } from '@/modules/projects/tests/archives';
 import { eventBus } from '@pollium/readable/events/EventBus';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { agentRoutes } from '@science/contracts/agents/routes';
 import { literatureRoutes } from '@science/contracts/literature/routes';
+import { CreatePipelineInput } from '@science/contracts/pipelines/domain';
 import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { useApp } from '@tests/app';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -51,11 +55,23 @@ describe('pipelines', () => {
     });
 
     it('keeps a revision on the template of its project', async () => {
-        const project = { name: 'wre-manuscript', files: ['main.tex', 'refs.bib'] };
-        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...await newPipelineFor(ada.labId), kind: 'revision', project } });
+        const upload = (await uploaded(ctx.app, ada.researcherId, zipOf({ 'main.tex': text(REVTEX_MAIN), 'refs.bib': text('@article{a, title={A}}') }), 'wre-manuscript.zip')).data();
+        const res = await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: { ...await newPipelineFor(ada.labId), kind: 'revision', projectId: upload.id } });
 
-        expect(res.data().templateId).toBeNull();
-        expect(res.data().project).toEqual(project);
+        expect(res.data().templateId).toBe('revtex');
+        expect(res.data().project).toEqual({ name: 'wre-manuscript', mainFile: 'main.tex', files: ['paper/main.tex', 'paper/refs.bib'] });
+        expect((await ProjectImport.findOneByOrFail({ id: upload.id })).pipelineId).toBe(res.data().id);
+    });
+
+    it('starts a revision only from a project of the caller\'s lab that no other pipeline took', async () => {
+        const upload = (await uploaded(ctx.app, ada.researcherId, zipOf({ 'main.tex': text(REVTEX_MAIN) }), 'paper.zip')).data();
+        const theirs: CreatePipelineInput = { ...await newPipelineFor(grace.labId), kind: 'revision', projectId: upload.id };
+        const ours: CreatePipelineInput = { ...await newPipelineFor(ada.labId), kind: 'revision', projectId: upload.id };
+
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: grace.researcherId, body: theirs }), 404, 'Project::NotFound');
+        expect((await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: ours })).status).toBe(201);
+        expectError(await request(ctx.app, pipelineRoutes.create, { as: ada.researcherId, body: ours }), 404, 'Project::NotFound');
+        expect(await PipelineModel.countBy({ labId: ada.labId })).toBe(1);
     });
 
     it('refuses a revision without its project and a paper without a known template', async () => {

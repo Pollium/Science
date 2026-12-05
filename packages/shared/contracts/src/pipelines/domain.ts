@@ -31,6 +31,7 @@ export interface Checkpoints{
 
 export interface ImportedProject{
     name: string;
+    mainFile: string;
     files: string[];
 }
 
@@ -67,7 +68,7 @@ export interface CreatePipelineInput{
     gatewayId: string;
     limits: Limits;
     checks: Checkpoints;
-    project: ImportedProject | null;
+    projectId: string | null;
 }
 
 export interface RemovedPipeline{

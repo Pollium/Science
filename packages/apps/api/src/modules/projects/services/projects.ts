@@ -2,8 +2,12 @@ import ProjectFile from '@/modules/projects/models/ProjectFile';
 import ProjectImport from '@/modules/projects/models/ProjectImport';
 import { archivedOf } from '@/modules/projects/services/archive';
 import { layoutOf } from '@/modules/projects/services/layout';
+import { findOrThrow } from '@pollium/readable/database/queries';
 import { UploadedFile } from '@pollium/readable/http/params';
+import { ImportedProject } from '@science/contracts/pipelines/domain';
 import { ProjectUpload } from '@science/contracts/projects/domain';
+import { ProjectErrors } from '@science/contracts/projects/errors';
+import { IsNull } from 'typeorm';
 
 const ARCHIVE_SUFFIX = /\.zip$/i;
 const UNNAMED = 'Project';
@@ -28,5 +32,21 @@ export default class ProjectService{
         });
 
         return { id: project.id, name: project.name, mainFile, templateId, files: files.map((file) => file.path).sort() };
+    }
+
+    unclaimed(labId: string, projectId: string): Promise<ProjectImport>{
+        return findOrThrow(ProjectImport, { id: projectId, labId, pipelineId: IsNull() }, ProjectErrors.NotFound);
+    }
+
+    async importedOf(project: ProjectImport): Promise<ImportedProject>{
+        const files = await ProjectFile.find({ select: { path: true }, where: { importId: project.id }, order: { path: 'ASC' } });
+
+        return { name: project.name, mainFile: project.mainFile, files: files.map((file) => file.path) };
+    }
+
+    async claim(projectId: string, pipelineId: string): Promise<boolean>{
+        const { affected } = await ProjectImport.update({ id: projectId, pipelineId: IsNull() }, { pipelineId });
+
+        return affected === 1;
     }
 }
