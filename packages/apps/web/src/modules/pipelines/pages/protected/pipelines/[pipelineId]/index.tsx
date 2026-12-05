@@ -2,7 +2,6 @@ import Bar from '@/shared/components/Bar';
 import Empty from '@/shared/components/Empty';
 import FleetView from '@/modules/pipelines/components/FleetView';
 import LiteratureView from '@/modules/pipelines/components/LiteratureView';
-import PaperView from '@/modules/pipelines/components/PaperView';
 import PipelineHeader from '@/modules/pipelines/components/PipelineHeader';
 import ReviewTab from '@/modules/pipelines/components/ReviewTab';
 import StatusText from '@/shared/components/StatusText';
@@ -17,13 +16,15 @@ import { foundFor, papersOf, questionsOf } from '@/mock/literature';
 import { liveMessages, messagesOf } from '@/mock/messages';
 import { pipelineById } from '@/mock/pipelines';
 import { commentsOf, reviewsOf } from '@/mock/reviews';
-import { templateById } from '@/mock/templates';
 import { workspaceById } from '@/mock/workspaces';
 import { useReplay } from '@/shared/hooks/use-replay';
 import { PipelineTab, sectionsOf, tabLink, tabOf } from '@/modules/pipelines/utils/tabs';
 import { toast } from '@heroui/react';
 import { ChevronRight, ExternalLink, Pause } from 'lucide-react';
+import { Suspense, lazy } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+
+const PaperEditor = lazy(() => import('@/modules/paper/components/PaperEditor'));
 
 const LIVE_PIPELINE = 'ptm-thermal';
 const LIVE_EVERY_MS = 6_000;
@@ -44,7 +45,6 @@ const PipelinePage = () => {
     const messages = [...messagesOf(pipeline.id), ...live];
     const draft = draftOf(pipeline.id);
     const reviews = reviewsOf(pipeline.id);
-    const templateName = templateById(pipeline.templateId)?.name ?? pipeline.templateId;
     const open = (next: PipelineTab) => void navigate(tabLink(pipeline.id, next));
     const options = sectionsOf(pipeline).map((section) => ({ id: section.id, label: section.label, count: section.count === 0 ? undefined : String(section.count) }));
 
@@ -72,7 +72,7 @@ const PipelinePage = () => {
             </div>
             {tab === 'fleet' ? <FleetView agents={agents} lanes={lanesOf(pipeline.id)} messages={messages} freshCount={live.length === 0 ? 0 : 1} isLive={pipeline.status === 'running'} /> : null}
             {tab === 'workspace' ? <WorkspaceView workspace={workspace} /> : null}
-            {tab === 'paper' && draft !== undefined ? <PaperView draft={draft} comments={commentsOf(pipeline.id)} templateName={templateName} /> : null}
+            {tab === 'paper' && draft !== undefined ? <Suspense><PaperEditor key={pipeline.id} pipelineId={pipeline.id} comments={commentsOf(pipeline.id)} /></Suspense> : null}
             {tab === 'paper' && draft === undefined ? <Empty>The writer has not started. It begins once the first results are in.</Empty> : null}
             {tab === 'literature' ? <LiteratureView seeds={papersOf(pipeline.seedIds)} found={foundFor(pipeline.id)} questions={questionsOf(pipeline.id)} /> : null}
             {tab === 'review' ? <ReviewTab items={reviews} /> : null}

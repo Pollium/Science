@@ -3,3 +3,13 @@
 
 We built a Cu slab of \SI{40}{\nano\metre} along the fault normal with an intrinsic stacking fault at its centre and periodic boundaries in the fault plane, using the embedded-atom potential of Mishin and coworkers.
 The slab was held at eight temperatures between \SI{300}{\kelvin} and $0.95\,T_\mathrm{m}$, and from each run we kept 400 snapshots separated by more than the decorrelation time of the layer positions.
+
+\Cref{fig:accuracy} shows why a test on bulk crystals cannot settle the question.
+Every classifier keeps its bulk accuracy almost unchanged across the eight temperatures, yet above $0.7\,T_\mathrm{m}$ the fault layers vanish for all but the joint-template classifier.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\textwidth]{fig1}
+    \caption{\textbf{Bulk accuracy hides the fault.} (a)~Fraction of bulk atoms labelled fcc by three common classifiers and by the joint-template classifier, against temperature relative to melting. (b)~Fraction of the two fault layers labelled hcp in the same snapshots, on the same axis. Shaded bands are 95\% bootstrap intervals over 400 snapshots per temperature. Above the dashed line at $0.7\,T_\mathrm{m}$ the fault disappears for every classifier except the joint one, while the bulk curves barely move.}
+    \label{fig:accuracy}
+\end{figure}

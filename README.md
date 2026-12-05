@@ -17,8 +17,8 @@ much of the literature they cover and the closest prior work, and you approve it
 
 ![Candidate questions with their novelty dossiers](docs/screenshots/literature.png)
 
-Imported papers come back with every change as a proposal anchored to its source line, which you
-accept or reject.
+The paper is a LaTeX project you can edit by hand, with the compiled PDF beside it. Every change the
+fleet proposes is tied to the lines it would replace, and you apply it, undo it or dismiss it.
 
 ![Comments from the fleet on an imported manuscript](docs/screenshots/paper.png)
 

@@ -16,9 +16,11 @@ the researcher can watch and step in. pnpm monorepo:
 | `craft/` | the writing and figure standards the agents are held to, and the checks that enforce them | — |
 
 **Today the web is an interface mockup.** Its data comes from `src/mock/`, typed by the contracts, and
-the workspace tab frames a real code-server container from `docker-compose.dev.yml`. The one live part
-is the chat on Home, which reaches the gateway through the Vite dev proxy with the key from `.env`. The api, the
-runner and the fleet are designed in [.agents/architecture.md](.agents/architecture.md) and not built.
+the workspace tab frames a real code-server container from `docker-compose.dev.yml`. Two parts are
+live. The chat on Home reaches the gateway through the Vite dev proxy with the key from `.env`, and the
+Paper tab edits the LaTeX files under `deploy/workspace/` and compiles them with latexmk in the workspace
+image, through a dev-only middleware in `vite.config.ts`. The api, the runner and the fleet are designed
+in [.agents/architecture.md](.agents/architecture.md) and not built.
 
 ## How it will work
 

@@ -26,8 +26,10 @@ export interface PaperComment{
     id: string;
     pipelineId: string;
     author: CommentAuthor;
-    anchor: string;
-    source: string;
+    file: string;
+    from: number;
+    to: number;
     body: string;
     proposal: string;
+    isRewrite: boolean;
 }

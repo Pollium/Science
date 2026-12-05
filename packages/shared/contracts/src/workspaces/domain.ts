@@ -15,3 +15,21 @@ export interface Workspace{
     memoryGb: number;
     tools: InstalledTool[];
 }
+
+export interface WorkspaceFile{
+    path: string;
+    size: number;
+    isText: boolean;
+}
+
+export interface CompileError{
+    file: string;
+    line: number;
+    message: string;
+}
+
+export interface CompileResult{
+    isOk: boolean;
+    seconds: number;
+    errors: CompileError[];
+}

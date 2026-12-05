@@ -13,6 +13,7 @@ SPAN = "single"
 HEIGHT_MM = 72.0
 DATA_PATH = Path(__file__).with_name("fig3_data.csv")
 OUTPUT_PATH = ROOT / "packages/apps/web/public/figures/fig3.svg"
+WORKSPACE_PATH = ROOT / "deploy/workspace/revision/figures/fig3.pdf"
 
 SEED = 20261204
 GRID_POINTS = 64
@@ -57,6 +58,7 @@ def main() -> None:
     if issues:
         raise figkit.FigureCheckError(issues)
     fig.savefig(OUTPUT_PATH, transparent=True, metadata={"Date": None})
+    fig.savefig(WORKSPACE_PATH, metadata=figkit.PDF_METADATA)
 
 
 if __name__ == "__main__":

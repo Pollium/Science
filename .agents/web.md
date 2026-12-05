@@ -50,8 +50,21 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   researcher. A tally under the graph counts agents by status. xyflow 13 reads `fitView` padding as pixels,
   not as a fraction.
 - The workspace tab frames `VITE_WORKSPACE_URL`, by default the code-server from `pnpm infra`.
+- The Paper tab is a LaTeX editor in the manner of Prism, in `modules/paper`. Files sit on the left,
+  CodeMirror 6 with the `stex` mode in the middle and, on the right, the compiled PDF drawn with pdf.js
+  or the fleet's comments. Edits save themselves, and ⌘S or Compile runs latexmk and reloads the
+  preview, with each error linked to its line. In dev the files come from `/workspace-api`, a middleware
+  in `vite.config.ts` that maps a pipeline to a folder under `deploy/workspace/` (`demo` for
+  ptm-thermal, `revision` for wre-revision) and runs `latexmk` in `science-workspace:dev` with no
+  network. It refuses paths outside the folder, hidden files and `build/`. A comment names a file and a
+  span of lines. Its lines are highlighted in the source, its card sits level with them and a thin line
+  with a dot ties the two, as in Pollium's viewer. A card opens on click. Apply replaces the lines with
+  the suggested rewrite one sentence per line, and Undo puts them back. Proposals that are not a
+  rewrite go back to the fleet. Testing the tab writes to those folders, so restore them before
+  committing.
 - Paper figures are SVGs in `public/figures/`, drawn with `craft/figkit.py` from the scripts in
-  `scripts/figures/`; `fig1.py` also writes the PDF the template previews use.
+  `scripts/figures/`. Each script also writes the PDF its workspace paper includes, and `fig1.py` the
+  one the template previews use.
 - Template previews in `public/templates/` are the first two pages of the sample paper built with each
   real template. Regenerate them after changing a template (see `AGENTS.md`).
 - Home asks what the researcher wants to research above Pollium's composer. Below it the layout is
