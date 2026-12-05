@@ -7,7 +7,7 @@ const REASONS: Record<string, string> = {
     'Runner::FileMissing': 'the file does not exist',
     'Runner::OutsideWorkspace': 'the path is outside the workspace, hidden, or inside paper/build',
     'Runner::OutsideRoot': 'the workspace folder is outside the runner\'s root',
-    'Runner::NotText': 'only text files can be read or written this way',
+    'Runner::NotText': 'only text files and the figures LaTeX includes can be written this way',
     'Gateway::Timeout': 'the machine did not answer in time',
     'Gateway::Closed': 'the machine disconnected'
 };

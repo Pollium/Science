@@ -5,6 +5,7 @@ import ImportDrop, { Picked } from '@/modules/pipelines/components/ImportDrop';
 import SeedPapers from '@/modules/pipelines/components/SeedPapers';
 import TemplateTile from '@/modules/pipelines/components/TemplateTile';
 import Toggle from '@/modules/pipelines/components/Toggle';
+import { useProjectUpload } from '@/modules/pipelines/hooks/use-project-upload';
 import { KIND_LABEL } from '@/modules/pipelines/utils/labels';
 import { toastFailure } from '@/modules/pipelines/utils/copy';
 import { briefOf, namingOf } from '@/modules/pipelines/utils/naming';
@@ -53,13 +54,15 @@ interface Readiness{
     step: StepId;
     hasBrief: boolean;
     hasProject: boolean;
+    isUploading: boolean;
     hasCluster: boolean;
     hasLimits: boolean;
     hasGateway: boolean;
 }
 
-const blockerOf = ({ step, hasBrief, hasProject, hasCluster, hasLimits, hasGateway }: Readiness): string | null => {
+const blockerOf = ({ step, hasBrief, hasProject, isUploading, hasCluster, hasLimits, hasGateway }: Readiness): string | null => {
     if(step === 'area' && !hasBrief) return 'Describe the area or add a paper first';
+    if(step === 'project' && isUploading) return 'Wait for the project to finish uploading';
     if(step === 'project' && !hasProject) return 'Choose the project first';
     if(step === 'compute' && !hasCluster) return 'Connect a machine first';
     if(step === 'compute' && !hasLimits) return 'Write each limit as a number';
@@ -97,6 +100,7 @@ const NewPipelinePage = () => {
     const [area, setArea] = useState(briefOf(draft));
     const [seeds, setSeeds] = useState<string[]>(draft?.seeds ?? SEED_EXAMPLE);
     const [picked, setPicked] = useState<Picked | null>(null);
+    const project = useProjectUpload();
     const [templateId, setTemplateId] = useState('arxiv');
     const [pickedClusterId, setClusterId] = useState<string | null>(null);
     const [budget, setBudget] = useState('400');
@@ -124,7 +128,7 @@ const NewPipelinePage = () => {
     const cluster = clusters.find((entry) => entry.id === clusterId);
     const template = templates.find((entry) => entry.id === templateId);
     const asks = [isRevision ? null : asksQuestion ? 'before spending compute on a question' : null, asksFigures ? 'for every figure' : 'for figures it is unsure of', asksDraft ? 'before the paper is final' : null].filter((entry) => entry !== null);
-    const blocker = blockerOf({ step, hasBrief: area.trim() !== '' || seeds.length > 0, hasProject: picked !== null, hasCluster: cluster !== undefined, hasLimits: (!isSpendCapped || isAmount(budget)) && (!isTokenCapped || isAmount(thousandsOfTokens)) && (!isGpuCapped || isAmount(gpuHours)), hasGateway: gateway !== undefined });
+    const blocker = blockerOf({ step, hasBrief: area.trim() !== '' || seeds.length > 0, hasProject: project.sending.state === 'ready', isUploading: project.sending.state === 'sending', hasCluster: cluster !== undefined, hasLimits: (!isSpendCapped || isAmount(budget)) && (!isTokenCapped || isAmount(thousandsOfTokens)) && (!isGpuCapped || isAmount(gpuHours)), hasGateway: gateway !== undefined });
 
     const go = (index: number) => setStepIndex(Math.max(0, Math.min(index, steps.length - 1)));
 
@@ -140,7 +144,7 @@ const NewPipelinePage = () => {
                 gatewayId: gateway.id,
                 limits: { tokens: isTokenCapped ? Number(thousandsOfTokens) * THOUSAND : null, spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
                 checks: { question: !isRevision && asksQuestion, everyFigure: asksFigures, draft: asksDraft },
-                project: isRevision && picked !== null ? { name: picked.name, files: picked.files } : null
+                projectId: isRevision && project.sending.state === 'ready' ? project.sending.project.id : null
             } });
             void navigate(`/pipelines/${created.id}`);
         }catch(cause: unknown){
@@ -156,6 +160,11 @@ const NewPipelinePage = () => {
             return;
         }
         void launch();
+    };
+
+    const pick = (next: Picked) => {
+        setPicked(next);
+        void project.send(next.name, next.files);
     };
 
     const chooseKind = (next: PipelineKind) => {
@@ -243,7 +252,7 @@ const NewPipelinePage = () => {
                             </div>
                         ) : null}
 
-                        {step === 'project' ? <ImportDrop picked={picked} onPick={setPicked} /> : null}
+                        {step === 'project' ? <ImportDrop picked={picked} sending={project.sending} onPick={pick} /> : null}
 
                         {step === 'template' ? (
                             <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-3'>

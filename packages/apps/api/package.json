@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@fastify/multipart": "^10.1.9",
     "@pollium/readable": "0.5.3",
     "@pollium/readable-contracts": "0.5.3",
     "@science/contracts": "workspace:*",
@@ -18,12 +19,15 @@
     "reflect-metadata": "^0.2.2",
     "typeorm": "^1.1.0",
     "typia": "^12.1.1",
-    "uuid": "^14.0.2"
+    "uuid": "^14.0.2",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/node": "^26.1.1",
     "@types/pg": "^8.20.0",
+    "@types/yauzl": "^3.4.0",
     "better-sqlite3": "^12.0.0",
+    "fflate": "^0.8.3",
     "oxlint": "^1.71.0",
     "typescript": "~6.0.2",
     "vite": "^8.1.5",

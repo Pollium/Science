@@ -4,8 +4,8 @@ import Cluster from '@/modules/clusters/models/Cluster';
 import { FleetErrors } from '@/modules/fleet/contracts/errors';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import FleetRun from '@/modules/fleet/models/FleetRun';
-import { briefOf, importNoticeOf } from '@/modules/fleet/services/brief';
-import { craftFiles, hasTemplate, templateFiles } from '@/modules/fleet/services/bundle';
+import { briefOf, projectPaperOf, templatePaperOf } from '@/modules/fleet/services/brief';
+import { buildSettings, craftFiles, hasTemplate, templateFiles } from '@/modules/fleet/services/bundle';
 import { reasonOf } from '@/modules/fleet/services/failures';
 import { deliver } from '@/modules/fleet/services/inbox';
 import { PAPER, refreshDraft } from '@/modules/fleet/services/paper';
@@ -14,10 +14,12 @@ import { FleetWorkspace } from '@/modules/fleet/services/workspace';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
 import PipelineService from '@/modules/pipelines/services/pipelines';
+import ProjectService from '@/modules/projects/services/projects';
 import { templateFor, templatesOf } from '@/modules/templates/services/lab-templates';
 import Workspace from '@/modules/workspaces/models/Workspace';
+import { editorUrlOf } from '@/modules/workspaces/services/editor-grant';
 import { RuntimeError } from '@pollium/readable-contracts/errors';
-import { RESEARCHER } from '@science/contracts/agents/domain';
+import { ImportedProject } from '@science/contracts/pipelines/domain';
 import { PaperTemplate } from '@science/contracts/templates/domain';
 
 const WORKSPACE_IMAGE = 'science-workspace:dev';
@@ -30,12 +32,11 @@ const LATEX_ESCAPES: Record<string, string> = { '\\': '\\textbackslash{}', '~': 
 
 const agents = new AgentService();
 const pipelines = new PipelineService();
+const projects = new ProjectService();
 
 const shareOf = (amount: number): number => Math.max(1, Math.floor(amount * MACHINE_SHARE));
 
 const latexOf = (text: string): string => text.replace(LATEX_SPECIAL, (special) => LATEX_ESCAPES[special] ?? `\\${special}`);
-
-const editorUrlOf = (workspaceId: string): string => `/workspaces/${workspaceId}/`;
 
 const workspaceOf = async (pipeline: PipelineModel): Promise<Workspace> => {
     const known = await Workspace.findOneBy({ pipelineId: pipeline.id });
@@ -63,32 +64,45 @@ const templateOfPipeline = async (pipeline: PipelineModel): Promise<PaperTemplat
     return fallback;
 };
 
-const copyPaper = async (workspace: FleetWorkspace, pipeline: PipelineModel, template: PaperTemplate) => {
+const copyTemplate = async (workspace: FleetWorkspace, pipeline: PipelineModel): Promise<string> => {
+    const template = await templateOfPipeline(pipeline);
     if(!hasTemplate(template.id)) throw FleetErrors.UnknownTemplate(template.id);
     for(const file of templateFiles(template.id)){
         await workspace.write(`${PAPER}/${file.path}`, file.text.replaceAll(TITLE_PLACEHOLDER, latexOf(pipeline.title)));
     }
-    for(const file of craftFiles()) await workspace.write(`${CRAFT}/${file.path}`, file.text);
+
+    return templatePaperOf(template);
 };
 
-const startOrchestrator = async (pipeline: PipelineModel, template: PaperTemplate) => {
+const copyProject = async (workspace: FleetWorkspace, pipeline: PipelineModel, project: ImportedProject): Promise<string> => {
+    const files = await projects.filesFor(pipeline.id);
+    for(const file of files) await workspace.writeBytes(file.path, file.bytes);
+    const written = new Set(files.map((file) => file.path));
+    for(const file of buildSettings()){
+        if(!written.has(`${PAPER}/${file.path}`)) await workspace.write(`${PAPER}/${file.path}`, file.text);
+    }
+    const template = pipeline.templateId === null ? null : await templateFor(pipeline.labId, pipeline.templateId);
+
+    return projectPaperOf(project, template);
+};
+
+const startOrchestrator = async (pipeline: PipelineModel, paper: string) => {
     const orchestrator = await AgentModel.findOneByOrFail({ pipelineId: pipeline.id, role: 'orchestrator' });
     await AgentLoop.create({ agentId: orchestrator.id, pipelineId: pipeline.id, state: 'idle', claimedBy: null, history: [], summary: '', steps: 0, searches: 0 }).save();
-    if(pipeline.kind === 'revision') await agents.post(pipeline.id, { fromId: orchestrator.id, toId: RESEARCHER, kind: 'note', body: importNoticeOf(pipeline, template) });
     await agents.setStatus(orchestrator.id, { status: 'working', task: 'Writing the plan as tasks' });
-    await deliver(orchestrator.id, await briefOf(pipeline, template));
+    await deliver(orchestrator.id, await briefOf(pipeline, paper));
 };
 
-const prepare = async (pipeline: PipelineModel): Promise<PaperTemplate> => {
+const prepare = async (pipeline: PipelineModel): Promise<string> => {
     const model = await workspaceOf(pipeline);
     const workspace = new FleetWorkspace(model);
     await workspace.start();
     await pipelines.setWorkspace(pipeline.id, model.id);
-    const template = await templateOfPipeline(pipeline);
-    await copyPaper(workspace, pipeline, template);
+    const paper = pipeline.project === null ? await copyTemplate(workspace, pipeline) : await copyProject(workspace, pipeline, pipeline.project);
+    for(const file of craftFiles()) await workspace.write(`${CRAFT}/${file.path}`, file.text);
     await refreshDraft(pipeline.id, workspace, null);
 
-    return template;
+    return paper;
 };
 
 const surface = async (pipeline: PipelineModel, error: unknown) => {
@@ -102,9 +116,10 @@ export const provision = async (pipelineId: string) => {
     if(affected !== 1) return;
     const pipeline = await pipelineModel(pipelineId);
     try{
-        const template = await prepare(pipeline);
+        const paper = await prepare(pipeline);
         await FleetRun.update({ pipelineId }, { state: 'running', claimedBy: null });
-        if(!(await AgentLoop.existsBy({ pipelineId }))) await startOrchestrator(pipeline, template);
+        if(!(await AgentLoop.existsBy({ pipelineId }))) await startOrchestrator(pipeline, paper);
+        if(pipeline.project !== null) await projects.release(pipelineId);
     }catch(error: unknown){
         await FleetRun.update({ pipelineId }, { state: 'starting', claimedBy: null });
         await surface(pipeline, error);

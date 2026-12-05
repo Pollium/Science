@@ -70,12 +70,15 @@ describe('workspace files', () => {
         await expect(files.list({ workspaceId: WORKSPACE_ID, directory: root })).rejects.toMatchObject({ message: 'Runner::OutsideRoot' });
     });
 
-    it('writes a text file and nothing else', async () => {
+    it('writes text files and the figures LaTeX includes, and nothing else', async () => {
         const written = await files.write({ ...target('paper/sections/intro.tex'), bytes: new TextEncoder().encode('A new intro.') });
+        const figure = await files.write({ ...target('paper/figures/Cascade.PNG'), bytes: new Uint8Array([137, 80, 78, 71]) });
 
         expect(written).toEqual({ path: 'paper/sections/intro.tex', size: 12, isText: true });
+        expect(figure).toEqual({ path: 'paper/figures/Cascade.PNG', size: 4, isText: false });
         expect(await readFile(join(directory, 'paper/sections/intro.tex'), 'utf8')).toBe('A new intro.');
-        await expect(files.write({ ...target('paper/fig1.pdf'), bytes: new Uint8Array() })).rejects.toMatchObject({ message: 'Runner::NotText' });
+        expect([...await readFile(join(directory, 'paper/figures/Cascade.PNG'))]).toEqual([137, 80, 78, 71]);
+        await expect(files.write({ ...target('paper/project.zip'), bytes: new Uint8Array() })).rejects.toMatchObject({ message: 'Runner::NotText' });
     });
 
     it('creates a new text file and the folders it needs inside the workspace', async () => {

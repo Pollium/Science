@@ -2,18 +2,15 @@ import { isMissing } from '@/missing';
 import { FileContent, FileTarget, FileWrite, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { WorkspaceFile } from '@science/contracts/workspaces/domain';
+import { isListed, kindOf } from '@science/contracts/workspaces/files';
 import { lstat, mkdir, readFile, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 
-const TEXT = new Set(['.tex', '.bib', '.cls', '.sty', '.bst', '.py', '.md', '.csv', '.json', '.txt', '.mplstyle', '']);
-const SKIPPED = new Set(['build', 'node_modules', '__pycache__']);
-const MEDIA: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
+const MEDIA: Record<string, string> = { '.pdf': 'application/pdf', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.eps': 'application/postscript' };
 const TEXT_MEDIA = 'text/plain; charset=utf-8';
 const PAPER_PDF = 'paper/build/main.pdf';
 
 const isInside = (base: string, target: string): boolean => target.startsWith(base + sep);
-
-const isListed = (name: string): boolean => !name.startsWith('.') && !SKIPPED.has(name);
 
 const realOf = async (path: string): Promise<string> => {
     try{
@@ -50,7 +47,7 @@ const walk = async (base: string, folder: string): Promise<WorkspaceFile[]> => {
         if(entry.isDirectory()) return walk(base, path);
         const { size } = await stat(join(base, path));
 
-        return [{ path, size, isText: TEXT.has(extname(entry.name)) }];
+        return [{ path, size, isText: kindOf(entry.name) === 'text' }];
     }));
 
     return files.flat().sort((left, right) => left.path.localeCompare(right.path));
@@ -86,15 +83,16 @@ export class WorkspaceFiles{
     async read(target: FileTarget): Promise<FileContent>{
         const file = await this.#fileOf(target);
 
-        return { mediaType: MEDIA[extname(file)] ?? TEXT_MEDIA, bytes: await readFile(file) };
+        return { mediaType: MEDIA[extname(file).toLowerCase()] ?? TEXT_MEDIA, bytes: await readFile(file) };
     }
 
     async write(target: FileWrite): Promise<WorkspaceFile>{
-        if(!TEXT.has(extname(target.path))) throw RunnerErrors.NotText();
+        const kind = kindOf(target.path);
+        if(kind === null) throw RunnerErrors.NotText();
         const file = await this.#writableOf(target);
         await writeFile(file, target.bytes);
 
-        return { path: target.path, size: target.bytes.length, isText: true };
+        return { path: target.path, size: target.bytes.length, isText: kind === 'text' };
     }
 
     async pdf(target: WorkspaceTarget): Promise<FileContent>{

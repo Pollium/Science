@@ -1,6 +1,6 @@
 import Paper from '@/modules/literature/models/Paper';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
-import { PipelineKind } from '@science/contracts/pipelines/domain';
+import { ImportedProject, PipelineKind } from '@science/contracts/pipelines/domain';
 import { PaperTemplate } from '@science/contracts/templates/domain';
 
 const KIND: Record<PipelineKind, string> = {
@@ -15,21 +15,22 @@ const seedsOf = async (pipelineId: string): Promise<string[]> => {
     return seeds.map((seed) => seed.identifier);
 };
 
-export const importNoticeOf = (pipeline: PipelineModel, template: PaperTemplate): string => {
-    const files = pipeline.project?.files.length ?? 0;
+export const templatePaperOf = (template: PaperTemplate): string => `The paper uses the ${template.name} template (${template.venue}), already copied into paper/, and the writing and figure standards are in craft/.`;
 
-    return `You imported ${pipeline.project?.name ?? 'your project'} with ${files} ${files === 1 ? 'file' : 'files'}, but imported projects do not reach the workspace yet. I started the paper from the ${template.name} template instead, so the fleet can plan the revision now, and it will work on your own sources once they arrive.`;
-};
+export const projectPaperOf = ({ name, mainFile, files }: ImportedProject, template: PaperTemplate | null): string => [
+    `The paper is the researcher's own LaTeX project ${name}, whose ${files.length} files are already in the workspace. Its main file ${mainFile} is now paper/main.tex, which compile builds.`,
+    template === null ? 'Its document class is not one of the catalogue\'s templates.' : `Its document class is the one the ${template.name} template uses (${template.venue}).`,
+    'The layout is the researcher\'s own, so list the files before you assume paper/sections/ exists. The writing and figure standards are in craft/.'
+].join(' ');
 
-export const briefOf = async (pipeline: PipelineModel, template: PaperTemplate): Promise<string> => {
+export const briefOf = async (pipeline: PipelineModel, paper: string): Promise<string> => {
     const seeds = await seedsOf(pipeline.id);
     const parts = [
         `The researcher started ${KIND[pipeline.kind]}. It is called "${pipeline.title}".`,
         pipeline.area === '' ? '' : `They describe the area like this. ${pipeline.area}`,
         pipeline.question === '' ? '' : `Their question, as they wrote it, is "${pipeline.question}".`,
         seeds.length === 0 ? 'They gave no seed papers.' : `They gave ${seeds.length} seed papers, which are recorded in the literature and still have to be read and resolved: ${seeds.join(', ')}.`,
-        `The paper uses the ${template.name} template (${template.venue}), already copied into paper/, and the writing and figure standards are in craft/.`,
-        pipeline.kind === 'revision' ? `The researcher's own project has not reached the workspace, and you already told them so: ${importNoticeOf(pipeline, template)}` : '',
+        paper,
         'Write the plan as tasks, create the agents that take them, and hand out the first ones.'
     ];
 

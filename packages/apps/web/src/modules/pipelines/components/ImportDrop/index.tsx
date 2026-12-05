@@ -1,8 +1,12 @@
+import UploadStatus from '@/modules/pipelines/components/UploadStatus';
+import { Sending } from '@/modules/pipelines/hooks/use-project-upload';
+import { droppedOf } from '@/modules/pipelines/utils/dropped';
+import { PickedFile, isArchive, isProjectFile } from '@/modules/pipelines/utils/project-archive';
 import { ChangeEvent, DragEvent, useState } from 'react';
 
 export interface Picked{
     name: string;
-    files: string[];
+    files: PickedFile[];
     tex: string[];
     others: number;
 }
@@ -10,30 +14,35 @@ export interface Picked{
 const TEX = /\.(tex|bib|cls|sty|bst)$/i;
 const LISTED = 6;
 
-const fromFiles = (files: File[]): Picked => {
-    const single = files.length === 1 ? files[0] : null;
-    if(single !== null && single.name.toLowerCase().endsWith('.zip')) return { name: single.name, files: [single.name], tex: [], others: 1 };
+const fromFiles = (picked: PickedFile[]): Picked => {
+    if(isArchive(picked)) return { name: picked[0].path, files: picked, tex: [], others: 1 };
 
-    const paths = files.map((file) => file.webkitRelativePath === '' ? file.name : file.webkitRelativePath);
+    const files = picked.filter(isProjectFile);
+    const paths = files.map((file) => file.path);
     const tex = paths.filter((path) => TEX.test(path));
 
-    return { name: paths[0]?.split('/')[0] ?? 'Selection', files: paths, tex, others: paths.length - tex.length };
+    return { name: paths[0]?.split('/')[0] ?? 'Selection', files, tex, others: paths.length - tex.length };
 };
+
+const pathed = (file: File): PickedFile => ({ path: file.webkitRelativePath === '' ? file.name : file.webkitRelativePath, file });
 
 interface ImportDropProps{
     picked: Picked | null;
+    sending: Sending;
     onPick: (picked: Picked) => void;
 }
 
-const ImportDrop = ({ picked, onPick }: ImportDropProps) => {
+const ImportDrop = ({ picked, sending, onPick }: ImportDropProps) => {
     const [isOver, setOver] = useState(false);
 
-    const choose = (event: ChangeEvent<HTMLInputElement>) => onPick(fromFiles([...event.target.files ?? []]));
+    const choose = (event: ChangeEvent<HTMLInputElement>) => onPick(fromFiles([...event.target.files ?? []].map(pathed)));
+
+    const drop = async (items: DataTransferItemList) => onPick(fromFiles(await droppedOf(items)));
 
     const onDrop = (event: DragEvent) => {
         event.preventDefault();
         setOver(false);
-        onPick(fromFiles([...event.dataTransfer.files]));
+        void drop(event.dataTransfer.items);
     };
 
     return (
@@ -71,6 +80,7 @@ const ImportDrop = ({ picked, onPick }: ImportDropProps) => {
                             <li className='text-faint'>{picked.tex.length > LISTED ? `${picked.tex.length - LISTED} more sources and ` : ''}{picked.others} other files</li>
                         </ul>
                     )}
+                    <UploadStatus sending={sending} />
                 </div>
             )}
         </div>

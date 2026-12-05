@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const IMAGE = 'science-workspace:dev';
 const PREFIX = 'science-machines-';
 const LATEXMKRC = "$pdf_mode = 1;\n$out_dir = 'build';\n";
+const OWN_LATEXMKRC = '$pdf_mode = 1;\n';
 const PAPER = '\\documentclass{article}\n\\begin{document}\nA paper.\n\\end{document}\n';
 const BROKEN = '\\documentclass{article}\n\\begin{document}\nA \\nocommand paper.\n\\end{document}\n';
 
@@ -64,6 +65,17 @@ describe.runIf(hasImage)('in the workspace image', () => {
 
         expect(result.isOk).toBe(false);
         expect(result.errors).toEqual([{ file: 'paper/main.tex', line: 3, message: 'Undefined control sequence.' }]);
+    });
+
+    it('builds into paper/build when the project\'s own settings name no output folder', async () => {
+        await rm(join(directory, 'paper/build'), { recursive: true, force: true });
+        await writeFile(join(directory, 'paper/latexmkrc'), OWN_LATEXMKRC);
+        await writeFile(join(directory, 'paper/main.tex'), PAPER);
+        const result = await new Compiler(runtime, PREFIX).compile({ workspaceId, directory, image: IMAGE }, directory);
+        const pdf = await readFile(join(directory, 'paper/build/main.pdf'));
+
+        expect(result.isOk).toBe(true);
+        expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
     });
 
     it('starts the workspace container with its limits and stops it', async () => {
