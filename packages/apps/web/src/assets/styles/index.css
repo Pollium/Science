@@ -505,14 +505,22 @@ body {
 }
 
 :root {
-    --glass: color-mix(in oklab, var(--raised) 68%, transparent);
-    --glass-backdrop: blur(16px) saturate(1.2);
+    --glass: color-mix(in oklab, var(--raised) 52%, transparent);
+    --glass-backdrop: blur(20px) saturate(1.4);
 }
 
 .glass {
     background-color: var(--glass);
     -webkit-backdrop-filter: var(--glass-backdrop);
     backdrop-filter: var(--glass-backdrop);
+}
+
+.veil {
+    background-color: color-mix(in oklab, var(--band) 60%, transparent);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    backdrop-filter: var(--glass-backdrop);
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 4rem), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 4rem), transparent);
 }
 
 @media (prefers-reduced-transparency: reduce) {

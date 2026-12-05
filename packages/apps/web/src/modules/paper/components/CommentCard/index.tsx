@@ -26,7 +26,7 @@ const CommentCard = ({ comment, decision, isActive, cardRef, top, onActivate, on
             ref={cardRef}
             onClick={onActivate}
             style={isPlaced ? { transform: `translateY(${top}px)` } : undefined}
-            className={`flex flex-col gap-3 rounded-[1.25rem] bg-raised p-4 transition-[box-shadow,opacity] motion-reduce:transition-none ${isPlaced ? 'absolute inset-x-4 top-0' : ''} ${isActive ? 'shadow-[0_0_0_1px_var(--line),0_8px_24px_rgba(0,0,0,0.08)]' : 'cursor-pointer shadow-[0_0_0_1px_var(--line)] hover:shadow-[0_0_0_1px_var(--line),0_4px_14px_rgba(0,0,0,0.05)]'} ${isOpen ? '' : 'opacity-65'}`}
+            className={`glass pointer-events-auto flex flex-col gap-3 rounded-[1.25rem] p-4 transition-[box-shadow,opacity] motion-reduce:transition-none ${isPlaced ? 'absolute inset-x-4 top-0' : ''} ${isActive ? 'shadow-[0_0_0_1px_var(--line),0_18px_40px_-16px_rgba(0,0,0,0.3)]' : 'cursor-pointer shadow-[0_0_0_1px_var(--line),0_10px_28px_-16px_rgba(0,0,0,0.22)] hover:shadow-[0_0_0_1px_var(--line),0_16px_36px_-16px_rgba(0,0,0,0.3)]'} ${isOpen ? '' : 'opacity-75'}`}
         >
             <header className='flex items-baseline gap-2 text-[12.5px]'>
                 <span className='font-medium text-foreground'>{AUTHOR[comment.author]}</span>

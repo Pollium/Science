@@ -45,7 +45,7 @@ const MessageThread = ({ messages, agents, freshCount = 0, className = '', ref }
     <ol ref={ref} className={`flex flex-col px-3 pb-3 ${className}`}>
         {daysOf(messages).map((day) => (
             <li key={day.label} className='flex flex-col'>
-                <span className='sticky top-0 z-10 flex items-center gap-3 bg-panel/90 py-2.5 text-[11.5px] font-medium text-faint backdrop-blur'>
+                <span className='flex items-center gap-3 py-2.5 text-[11.5px] font-medium text-faint'>
                     <span className='h-px flex-1 bg-line' aria-hidden='true' />
                     {day.label}
                     <span className='h-px flex-1 bg-line' aria-hidden='true' />

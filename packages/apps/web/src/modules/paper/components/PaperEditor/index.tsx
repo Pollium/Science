@@ -15,7 +15,6 @@ import { WRITER_MODEL, WRITER_TOKENS, cleaned, writerMessages } from '@/modules/
 import { gateways } from '@/mock/gateways';
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import Empty from '@/shared/components/Empty';
-import Keys from '@/shared/components/Keys';
 import Shimmer from '@/shared/components/Shimmer';
 import Tool from '@/shared/components/Tool';
 import { chatFilesOf } from '@/shared/utils/files';
@@ -125,7 +124,6 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const [isWriting, setWriting] = useState(false);
     const [writerModel, setWriterModel] = useState(WRITER_MODEL);
     const desk = useRef<HTMLDivElement>(null);
-    const work = useRef<HTMLDivElement>(null);
     const queued = useRef(false);
     const rail = useRef<HTMLDivElement>(null);
     const prompt = useRef<HTMLDivElement>(null);
@@ -142,7 +140,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     const handlers = useRef<Handlers>({ changed: () => undefined, selected: () => undefined, clicked: () => undefined, save: () => undefined, prompt: () => undefined, start: () => undefined });
 
     const here = comments.filter((comment) => comment.file === openPath && comment.from > 0);
-    const elsewhere = comments.filter((comment) => !here.includes(comment));
+    const pinned = previewPath === null ? [] : comments.filter((comment) => comment.file === previewPath);
     const decisionOf = (id: string): Decision => decisions[id] ?? 'open';
     const openIds = comments.filter((comment) => decisionOf(comment.id) === 'open').map((comment) => comment.id);
     const hiddenKey = comments.filter((comment) => decisionOf(comment.id) !== 'open').map((comment) => comment.id).join(',');
@@ -202,7 +200,7 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
     };
 
     const resize = (event: ReactPointerEvent<HTMLDivElement>) => {
-        const area = work.current?.getBoundingClientRect();
+        const area = desk.current?.getBoundingClientRect();
         if(event.button !== 0 || area === undefined) return;
         event.preventDefault();
         setResizing(true);
@@ -347,11 +345,6 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
         decide(comment.id, 'open');
     };
 
-    const showComment = (comment: PaperComment) => {
-        setActiveId(comment.id);
-        void open(comment.file, comment.from);
-    };
-
     useEffect(() => {
         handlers.current = {
             changed: () => {
@@ -482,13 +475,13 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                             {openIds.length === 0 ? null : <span className='tabular-nums text-muted'>{openIds.length}</span>}
                         </button>
                     )}
-                    <div className='flex shrink-0 items-center rounded-full bg-foreground text-panel'>
-                        <button type='button' onClick={() => void build()} disabled={isBuilding} className={`${PILL} rounded-e-none pe-2.5 font-medium hover:opacity-90 disabled:opacity-60`}>
+                    <div className='flex h-8 shrink-0 items-stretch overflow-hidden rounded-full bg-foreground text-panel'>
+                        <button type='button' onClick={() => void build()} disabled={isBuilding} title='Compile (⌘S)' className='flex items-center ps-3.5 pe-3 text-[12.5px] font-medium transition-colors hover:bg-panel/10 disabled:opacity-60'>
                             Compile
-                            <span className='hidden opacity-70 md:inline'><Keys keys={['⌘', 'S']} /></span>
                         </button>
+                        <span className='my-2 w-px bg-panel/25' aria-hidden='true' />
                         <Dropdown>
-                            <Dropdown.Trigger aria-label='When to compile' className='flex h-8 items-center rounded-e-full border-s border-panel/20 pe-2.5 ps-2 outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-foreground/30'>
+                            <Dropdown.Trigger aria-label='When to compile' className='flex items-center pe-2.5 ps-2 outline-none transition-colors hover:bg-panel/10 focus-visible:bg-panel/15'>
                                 <ChevronDown className='size-3.5' aria-hidden='true' />
                             </Dropdown.Trigger>
                             <Dropdown.Popover placement='bottom end' className='min-w-[14rem] rounded-xl border border-line bg-raised'>
@@ -514,8 +507,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                         <FileTree root={tree} openPath={openPath} unsaved={unsaved} counts={counts} onOpen={(path) => void open(path)} />
                     </aside>
                 ) : null}
-                <div ref={work} className={`min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>
-                    <div ref={desk} className={`relative flex-1 ${isSide ? 'hidden lg:flex' : 'flex'}`}>
+                <div ref={desk} className={`relative min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>
+                    <div className={`relative flex-1 ${isSide ? 'hidden lg:flex' : 'flex'}`}>
                         <section aria-label='Source' className='relative min-w-0 flex-1 bg-panel lg:min-w-[20rem]'>
                             <SourceEditor onReady={setEditor} />
                             <div className='pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-3 pb-3 sm:px-5 sm:pb-5'>
@@ -529,27 +522,8 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                                 </div>
                             </div>
                         </section>
-                        {isReviewing ? (
-                            <aside aria-label='Comments' className='hidden w-[19rem] shrink-0 flex-col border-s border-line bg-band lg:flex'>
-                                <CommentRail
-                                    here={here}
-                                    elsewhere={elsewhere}
-                                    tops={margin.tops}
-                                    activeId={activeId}
-                                    decisions={decisions}
-                                    railRef={rail}
-                                    onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
-                                    cardRef={margin.cardRef}
-                                    onActivate={(comment) => setActiveId(comment.id)}
-                                    onOpen={showComment}
-                                    onAccept={accept}
-                                    onDismiss={(comment) => decide(comment.id, 'dismissed')}
-                                    onUndo={undo}
-                                />
-                            </aside>
-                        ) : null}
-                        {isReviewing ? <Lazo lazos={margin.lazos} /> : null}
                     </div>
+                    {isReviewing ? <Lazo lazos={margin.lazos} /> : null}
                     <div
                         role='separator'
                         aria-orientation='vertical'
@@ -562,7 +536,23 @@ const PaperEditor = ({ pipelineId, comments }: PaperEditorProps) => {
                         onKeyDown={nudge}
                         className={`relative z-10 hidden w-px shrink-0 cursor-col-resize outline-none after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-[''] hover:bg-foreground/30 focus-visible:bg-foreground/40 lg:block ${isResizing ? 'bg-foreground/40' : 'bg-line'}`}
                     />
-                    <section aria-label='Preview' style={{ width: `${split * 100}%` }} className={`min-w-0 flex-col bg-band lg:flex lg:flex-initial ${isSide ? 'flex flex-1' : 'hidden'}`}>
+                    <section aria-label='Preview' style={{ width: `${split * 100}%` }} className={`relative min-w-0 flex-col bg-band lg:flex lg:flex-initial ${isSide ? 'flex flex-1' : 'hidden'}`}>
+                        {isReviewing ? (
+                            <CommentRail
+                                here={here}
+                                pinned={pinned}
+                                tops={margin.tops}
+                                activeId={activeId}
+                                decisions={decisions}
+                                railRef={rail}
+                                onWheel={(delta) => editor?.setScrollTop(editor.getScrollTop() + delta)}
+                                cardRef={margin.cardRef}
+                                onActivate={(comment) => setActiveId(comment.id)}
+                                onAccept={accept}
+                                onDismiss={(comment) => decide(comment.id, 'dismissed')}
+                                onUndo={undo}
+                            />
+                        ) : null}
                         {isErrorShown ? (
                             <ScrollShadow hideScrollBar size={16} className='max-h-40 shrink-0 border-b border-line bg-panel'>
                                 <ul aria-label='Compile errors' className='py-1'>

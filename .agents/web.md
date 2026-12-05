@@ -48,9 +48,11 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   Above it float the decision an agent waits for (`review/components/DecisionCard`, the same claims
   and buttons as the review, folding to a pill) or the agent the researcher selected. Each is tied to
   its node by a thin line that runs behind the other nodes, and each sits on glass, so covering the
-  list is fine. The `glass` class is Pollium's glass surface, the raised colour at 68% under a 16px
-  blur with a little saturation, and every floating container uses it, from these cards and the
-  Messages panel to dialogs, the command picker and the graph's controls.
+  list is fine. The list itself lies on a `veil`, a blurred band of the canvas that fades out at its
+  right edge, so a node panned under it blurs away instead of colliding with the text. The `glass`
+  class is Pollium's glass surface, the raised colour at 52% under a 20px blur with some saturation,
+  and every floating container uses it, from these cards and the Messages panel to dialogs, the
+  command picker, the graph's controls and the paper's comment cards.
   Messages floats alone on the right. Review decisions live in `review/utils/store`, so deciding on the
   graph or in Review is the same act, and the agent's node stops waiting once it is decided. Besides
   approving, sending back and rejecting, the researcher can let the agent decide on its own
@@ -92,8 +94,10 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
   Monaco in the middle and the compiled PDF always on the right, drawn with pdf.js under a toolbar
   with the page you are on, zoom out and in, fit to width and download. A divider between source and
   PDF drags to any split from a quarter to seven tenths (`science.paper.split`), and it stops before
-  the editor gets too narrow. Review toggles the fleet's comments as a margin between the source and
-  the PDF, on by default on wide screens when there are comments. The paper compiles as you type
+  the editor gets too narrow. Review toggles the fleet's comments, which float on glass over the left
+  edge of the PDF, each level with its lines and tied to them by a thin line across the divider. A
+  figure's comments stack at the top when that figure is previewed. Review is on by default on wide
+  screens when there are comments. The paper compiles as you type
   after a short pause, or only on ⌘S when the menu beside Compile says so (`science.paper.auto`).
   `paper/utils/monaco` loads only the editor core, the contributions it needs and the Python and
   Markdown grammars, registers Monarch grammars for LaTeX and BibTeX, and defines a light and a dark

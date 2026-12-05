@@ -135,6 +135,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
                 )}
                 <Controls showInteractive={false} orientation='horizontal' position='bottom-center' />
             </ReactFlow>
+            {aside === null || !isAsideRoomy ? null : <div aria-hidden='true' className='veil pointer-events-none absolute inset-y-0 left-0 w-[25rem] max-w-full' />}
             {aside === null ? null : (
                 <div className={`pointer-events-none absolute bottom-4 left-5 flex w-[21rem] max-w-[calc(100%-2.5rem)] flex-col ${docks.length > 0 && !docks.some((dock) => dock.isRoomy) ? 'top-16' : 'top-4'}`}>
                     <div className='pointer-events-auto flex min-h-0 flex-col'>{aside}</div>
