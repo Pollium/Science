@@ -1,31 +1,31 @@
 import { PipelineKind } from '../pipelines/domain';
 
-export type IdeaRole = 'researcher' | 'lead';
+export type ChatRole = 'researcher' | 'lead';
 
 export type TurnState = 'searching' | 'writing' | 'done' | 'failed';
 
-export interface IdeaFile{
+export interface ChatFile{
     name: string;
     size: number;
     text: string;
 }
 
-export interface IdeaSource{
+export interface ChatSource{
     url: string;
     title: string;
 }
 
-export interface IdeaSearch{
+export interface ChatSearch{
     query: string;
-    sources: IdeaSource[];
+    sources: ChatSource[];
 }
 
-export interface IdeaTurn{
+export interface ChatTurn{
     id: string;
-    role: IdeaRole;
+    role: ChatRole;
     text: string;
-    files: IdeaFile[];
-    search: IdeaSearch | null;
+    files: ChatFile[];
+    search: ChatSearch | null;
     state: TurnState;
     at: string;
 }
@@ -38,11 +38,11 @@ export interface PipelineDraft{
     seeds: string[];
 }
 
-export interface Idea{
+export interface Chat{
     id: string;
     title: string;
     model: string;
-    turns: IdeaTurn[];
+    turns: ChatTurn[];
     draft: PipelineDraft | null;
     createdAt: string;
 }

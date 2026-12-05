@@ -1,6 +1,6 @@
-import { IdeaTurn } from '@science/contracts/ideas/domain';
+import { ChatTurn } from '@science/contracts/chats/domain';
 
-const ResearcherMessage = ({ turn }: { turn: IdeaTurn }) => (
+const ResearcherMessage = ({ turn }: { turn: ChatTurn }) => (
     <li className='flex flex-col items-end gap-1.5'>
         {turn.files.length === 0 ? null : (
             <ul className='flex max-w-[78%] flex-wrap justify-end gap-1.5'>

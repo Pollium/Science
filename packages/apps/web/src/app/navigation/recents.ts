@@ -1,5 +1,5 @@
 import { everyPlace } from '@/app/navigation/places';
-import { ideaOf } from '@/modules/ideas/utils/store';
+import { chatOf } from '@/modules/chats/utils/store';
 import { parsed } from '@/shared/utils/json';
 import { pipelineById } from '@/mock/pipelines';
 import { sectionsOf, tabOf } from '@/modules/pipelines/utils/tabs';
@@ -38,10 +38,10 @@ const recentOf = (pathname: string, search: string): Recent | null => {
 
         return { to: `${pathname}${search}`, section: sectionsOf(pipeline).find((section) => section.id === tab)?.label ?? 'Fleet', name: pipeline.title };
     }
-    if(root === 'ideas' && id !== ''){
-        const idea = ideaOf(id);
+    if(root === 'chats' && id !== ''){
+        const chat = chatOf(id);
 
-        return idea === undefined ? null : { to: pathname, section: 'Ideas', name: idea.title };
+        return chat === undefined ? null : { to: pathname, section: 'Chats', name: chat.title };
     }
     const place = everyPlace.find((entry) => entry.to === pathname);
 

@@ -1,6 +1,6 @@
 import { reviewItems } from '@/mock/reviews';
 import { pipelines } from '@/mock/pipelines';
-import { Boxes, Cable, ClipboardCheck, House, LayoutTemplate, LucideIcon, Server, Settings, Workflow } from 'lucide-react';
+import { Boxes, Cable, ClipboardCheck, House, LayoutTemplate, LucideIcon, MessagesSquare, Server, Settings, Workflow } from 'lucide-react';
 
 export interface Place{
     to: string;
@@ -20,6 +20,7 @@ const active = pipelines.filter((pipeline) => pipeline.status !== 'done').length
 
 export const mainPlaces: Place[] = [
     { to: '/', label: 'Home', icon: House, keys: ['G', 'H'], count: 0 },
+    { to: '/chats', label: 'Chats', icon: MessagesSquare, keys: ['G', 'M'], count: 0 },
     { to: '/review', label: 'Review', icon: ClipboardCheck, keys: ['G', 'R'], count: waiting },
     { to: '/pipelines', label: 'Pipelines', icon: Workflow, keys: ['G', 'P'], count: active }
 ];

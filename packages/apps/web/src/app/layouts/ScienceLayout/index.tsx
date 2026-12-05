@@ -2,6 +2,7 @@ import CommandMenu from '@/app/components/CommandMenu';
 import Sidebar from '@/app/components/Sidebar';
 import { everyPlace, mainPlaces, newPipelinePlace } from '@/app/navigation/places';
 import { visit } from '@/app/navigation/recents';
+import { useSidebarCollapsed } from '@/app/navigation/sidebar';
 import { Toast } from '@heroui/react';
 import { Plus, Search } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -16,6 +17,7 @@ const ScienceLayout = () => {
     const navigate = useNavigate();
     const { pathname, search } = useLocation();
     const [isSearching, setSearching] = useState(false);
+    const isCollapsed = useSidebarCollapsed();
     const chord = useRef(0);
 
     const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -53,7 +55,7 @@ const ScienceLayout = () => {
         <div className='flex h-dvh overflow-hidden bg-side text-foreground'>
             <Sidebar onSearch={() => setSearching(true)} />
 
-            <div className='flex min-w-0 flex-1 flex-col lg:py-2 lg:pe-2'>
+            <div className={`flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ease-[var(--ease-emphasized)] motion-reduce:transition-none lg:py-2 lg:pe-2 ${isCollapsed ? 'lg:ps-2' : ''}`}>
                 <main className='relative flex min-h-0 flex-1 flex-col overflow-hidden border-line bg-panel lg:rounded-lg lg:border'>
                     <Outlet />
                 </main>

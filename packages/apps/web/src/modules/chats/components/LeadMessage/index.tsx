@@ -1,17 +1,17 @@
-import ProposalCard from '@/modules/ideas/components/ProposalCard';
-import SearchTrace from '@/modules/ideas/components/SearchTrace';
+import ProposalCard from '@/modules/chats/components/ProposalCard';
+import SearchTrace from '@/modules/chats/components/SearchTrace';
 import Shimmer from '@/shared/components/Shimmer';
-import { proseOf } from '@/modules/ideas/utils/lead';
-import { Idea, IdeaTurn, PipelineDraft } from '@science/contracts/ideas/domain';
+import { proseOf } from '@/modules/chats/utils/lead';
+import { Chat, ChatTurn, PipelineDraft } from '@science/contracts/chats/domain';
 
 interface LeadMessageProps{
-    idea: Idea;
-    turn: IdeaTurn;
+    chat: Chat;
+    turn: ChatTurn;
     draft: PipelineDraft | null;
     onRetry: () => void;
 }
 
-const LeadMessage = ({ idea, turn, draft, onRetry }: LeadMessageProps) => {
+const LeadMessage = ({ chat, turn, draft, onRetry }: LeadMessageProps) => {
     const paragraphs = proseOf(turn.text).split(/\n{2,}/).filter((paragraph) => paragraph.trim() !== '');
 
     return (
@@ -31,7 +31,7 @@ const LeadMessage = ({ idea, turn, draft, onRetry }: LeadMessageProps) => {
                     <button type='button' onClick={onRetry} className='font-medium text-foreground hover:underline'>Try again</button>
                 </p>
             ) : null}
-            {draft === null || turn.state !== 'done' ? null : <ProposalCard idea={idea} draft={draft} />}
+            {draft === null || turn.state !== 'done' ? null : <ProposalCard chat={chat} draft={draft} />}
         </li>
     );
 };

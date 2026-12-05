@@ -1,18 +1,18 @@
 import { KIND_LABEL } from '@/modules/pipelines/utils/labels';
-import { Idea, PipelineDraft } from '@science/contracts/ideas/domain';
+import { Chat, PipelineDraft } from '@science/contracts/chats/domain';
 import { Link } from 'react-router-dom';
 
 interface ProposalCardProps{
-    idea: Idea;
+    chat: Chat;
     draft: PipelineDraft;
 }
 
 const countOf = (value: number, one: string, many: string): string => `${value} ${value === 1 ? one : many}`;
 
-const ProposalCard = ({ idea, draft }: ProposalCardProps) => {
-    const files = idea.turns.flatMap((turn) => turn.files).length;
-    const sources = idea.turns.flatMap((turn) => turn.search?.sources ?? []).length;
-    const carried = [countOf(idea.turns.length, 'message', 'messages'), files === 0 ? '' : countOf(files, 'file', 'files'), sources === 0 ? '' : countOf(sources, 'source', 'sources')].filter((part) => part !== '');
+const ProposalCard = ({ chat, draft }: ProposalCardProps) => {
+    const files = chat.turns.flatMap((turn) => turn.files).length;
+    const sources = chat.turns.flatMap((turn) => turn.search?.sources ?? []).length;
+    const carried = [countOf(chat.turns.length, 'message', 'messages'), files === 0 ? '' : countOf(files, 'file', 'files'), sources === 0 ? '' : countOf(sources, 'source', 'sources')].filter((part) => part !== '');
 
     return (
         <section aria-label='Proposed pipeline' className='flex flex-col gap-3 rounded-2xl border border-foreground/10 p-4'>
@@ -23,7 +23,7 @@ const ProposalCard = ({ idea, draft }: ProposalCardProps) => {
             </div>
             <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
                 <span className='text-[12.5px] text-muted'>{carried.join(', ')} go to the fleet{draft.seeds.length === 0 ? '' : `, with ${countOf(draft.seeds.length, 'seed paper', 'seed papers')}`}</span>
-                <Link to={`/pipelines/new?idea=${idea.id}`} className='ms-auto flex h-8 items-center rounded-full bg-foreground px-3.5 text-[12.5px] font-medium text-panel transition-opacity hover:opacity-90'>Start pipeline</Link>
+                <Link to={`/pipelines/new?chat=${chat.id}`} className='ms-auto flex h-8 items-center rounded-full bg-foreground px-3.5 text-[12.5px] font-medium text-panel transition-opacity hover:opacity-90'>Start pipeline</Link>
             </div>
         </section>
     );

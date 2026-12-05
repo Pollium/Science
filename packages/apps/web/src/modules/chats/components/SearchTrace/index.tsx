@@ -1,4 +1,4 @@
-import { IdeaSearch } from '@science/contracts/ideas/domain';
+import { ChatSearch } from '@science/contracts/chats/domain';
 import { ChevronRight } from 'lucide-react';
 
 const hostOf = (url: string): string => {
@@ -9,7 +9,7 @@ const hostOf = (url: string): string => {
     }
 };
 
-const SearchTrace = ({ search }: { search: IdeaSearch }) => (
+const SearchTrace = ({ search }: { search: ChatSearch }) => (
     <details className='group'>
         <summary className='flex w-fit cursor-pointer list-none items-center gap-1 text-[13px] text-muted transition-colors hover:text-foreground'>
             <span>Read {search.sources.length} {search.sources.length === 1 ? 'source' : 'sources'} on {search.query}</span>

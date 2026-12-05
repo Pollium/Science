@@ -220,6 +220,30 @@ body {
     }
 }
 
+.app-sidebar {
+    width: 236px;
+    transition: width 300ms var(--ease-emphasized);
+}
+
+.app-sidebar[data-state="idle"] {
+    width: 0;
+}
+
+.app-sidebar > * {
+    transition: opacity 200ms var(--ease-emphasized);
+}
+
+.app-sidebar[data-state="idle"] > * {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-sidebar,
+    .app-sidebar > * {
+        transition: none;
+    }
+}
+
 .sidebar-panel {
     grid-area: 1 / 1;
     transition: opacity 300ms var(--ease-emphasized) 110ms, transform 300ms var(--ease-emphasized) 110ms, filter 300ms var(--ease-emphasized) 110ms;

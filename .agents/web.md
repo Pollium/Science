@@ -14,7 +14,12 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
 - Pages are discovered from `src/modules/*/pages/{guest,protected}/**/index.tsx`; the folder is the
   path. Every protected page is framed by `app/layouts/ScienceLayout` (sidebar, ⌘K, `G` + letter, `N`
   for a new pipeline, toasts).
-- The sidebar works as Pollium's does. Inside `/pipelines/:id` the app's places give way to the
+- Every page opens with `Bar`, the one header. It carries the sidebar toggle at its left edge, the
+  page's title or breadcrumb, the page's actions, then the theme and the account menu at its right.
+  Collapsing the sidebar (`app/navigation/sidebar`, kept in `science.sidebar`) animates its width to
+  zero, and anything that measures its box, like the fleet graph, refits on resize.
+- The sidebar works as Pollium's does. Inside `/chats` it lists the conversations under a link back and
+  a new chat. Inside `/pipelines/:id` the app's places give way to the
   pipeline's own sections (`PipelinePanel`, built from `sectionsOf` in `pipelines/utils/tabs.ts`), under
   a link back to every pipeline. Both panels share one grid cell and cross-fade, so the incoming panel
   waits for the outgoing one to leave. A section is `?tab=` on the pipeline's url, and phones get the
@@ -54,14 +59,14 @@ inset panel on a grey side, one accent, tokens in `src/assets/styles/index.css` 
 - Charts are `home/components/TrendChart`, one series in `--series` (the dataviz skill's validated
   blue for each mode), a 2px line over a 10% wash, hairline gridlines, a crosshair and tooltip on
   hover and a screen-reader table. A metric with nothing to plot shows a faint wave and "No data".
-- Sending from Home opens an idea (`modules/ideas`, `/ideas/:id`), Pollium's chat aimed at starting a
+- Sending from Home opens a chat (`modules/chats`, `/chats/:id`), Pollium's chat aimed at starting a
   pipeline. Each reply first asks a small model for one search query, reads the Brave results and then
   streams the lead's answer with those results in its prompt, so it cites only what it found. When the
   plan is clear the lead ends a reply with a fenced `pipeline` block (`PipelineDraft` in
-  `contracts/ideas`), which the page hides and turns into a card. Starting the pipeline opens
-  `/pipelines/new?idea=` filled from that draft, and the whole conversation, its files and its sources
-  go to the fleet as context. Ideas live in `localStorage` (`science.ideas`) until the api stores them.
-- **Ideas talk to the real gateway.** The Vite dev server proxies `^/gateway/` to `GATEWAY_URL` (a bare `/gateway` prefix would also swallow the `/gateways` page) and adds
+  `contracts/chats`), which the page hides and turns into a card. Starting the pipeline opens
+  `/pipelines/new?chat=` filled from that draft, and the whole conversation, its files and its sources
+  go to the fleet as context. Chats live in `localStorage` (`science.chats`) until the api stores them.
+- **Chats talk to the real gateway.** The Vite dev server proxies `^/gateway/` to `GATEWAY_URL` (a bare `/gateway` prefix would also swallow the `/gateways` page) and adds
   `GATEWAY_KEY` from the root `.env` on the way out, so the key never reaches the browser. Without a
   key, replies fail with a retry. JSON from the gateway is parsed with typia through `parsed`, which
   turns a malformed chunk into `null` instead of an exception.

@@ -8,7 +8,7 @@ import { clusters } from '@/mock/clusters';
 import { gateways } from '@/mock/gateways';
 import { templates } from '@/mock/templates';
 import { toast } from '@heroui/react';
-import { useIdea } from '@/modules/ideas/hooks/use-ideas';
+import { useChat } from '@/modules/chats/hooks/use-chats';
 import { PipelineKind } from '@science/contracts/pipelines/domain';
 import { ChevronRight, Rocket } from 'lucide-react';
 import { FormEvent, useState } from 'react';
@@ -29,13 +29,13 @@ const NewPipelinePage = () => {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const requested = params.get('kind');
-    const idea = useIdea(params.get('idea') ?? '');
-    const draft = idea?.draft ?? null;
+    const chat = useChat(params.get('chat') ?? '');
+    const draft = chat?.draft ?? null;
     const [kind, setKind] = useState<PipelineKind>(draft?.kind ?? (isKind(requested) ? requested : 'frontier'));
     const [area, setArea] = useState(draft === null ? '' : `${draft.area} ${draft.question}`);
     const [seeds, setSeeds] = useState<string[]>(draft?.seeds ?? SEED_EXAMPLE);
-    const files = idea?.turns.flatMap((turn) => turn.files) ?? [];
-    const sources = idea?.turns.flatMap((turn) => turn.search?.sources ?? []) ?? [];
+    const files = chat?.turns.flatMap((turn) => turn.files) ?? [];
+    const sources = chat?.turns.flatMap((turn) => turn.search?.sources ?? []) ?? [];
     const [templateId, setTemplateId] = useState('arxiv');
     const [clusterId, setClusterId] = useState('hpc-lab');
     const [budget, setBudget] = useState('400');
@@ -61,12 +61,12 @@ const NewPipelinePage = () => {
             </Bar>
             <form onSubmit={launch} className='min-h-0 flex-1 overflow-y-auto'>
                 <div className='mx-auto w-full max-w-[60rem] px-4 sm:px-8'>
-                    {idea === undefined ? null : (
+                    {chat === undefined ? null : (
                         <section className='mt-7 flex flex-col gap-2 rounded-3xl bg-foreground/[0.04] p-5'>
                             <span className='text-[12px] text-muted'>Starts from your conversation</span>
-                            <Link to={`/ideas/${idea.id}`} className='w-fit text-[17px] font-semibold leading-snug tracking-tight text-foreground hover:underline'>{idea.title}</Link>
+                            <Link to={`/chats/${chat.id}`} className='w-fit text-[17px] font-semibold leading-snug tracking-tight text-foreground hover:underline'>{chat.title}</Link>
                             {draft === null ? null : <p className='text-[13.5px] leading-[1.55] text-foreground/80'>{draft.question}</p>}
-                            <p className='text-[12.5px] text-muted'>The lead reads all {idea.turns.length} messages{sources.length === 0 ? '' : ` and the ${sources.length} sources it found`} before the fleet starts.{files.length === 0 ? '' : ` The ${files.length === 1 ? 'file you attached goes' : `${files.length} files you attached go`} into the workspace.`}</p>
+                            <p className='text-[12.5px] text-muted'>The lead reads all {chat.turns.length} messages{sources.length === 0 ? '' : ` and the ${sources.length} sources it found`} before the fleet starts.{files.length === 0 ? '' : ` The ${files.length === 1 ? 'file you attached goes' : `${files.length} files you attached go`} into the workspace.`}</p>
                         </section>
                     )}
                     <FormBlock step={1} title='What should the fleet do?' note='Each kind starts a different pipeline of agents.'>
