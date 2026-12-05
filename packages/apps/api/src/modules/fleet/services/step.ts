@@ -7,7 +7,7 @@ import FleetRun from '@/modules/fleet/models/FleetRun';
 import { compacted } from '@/modules/fleet/services/compact';
 import { reasonOf } from '@/modules/fleet/services/failures';
 import { hasUnread, markRead, unreadOf } from '@/modules/fleet/services/inbox';
-import { halt, reachedOf } from '@/modules/fleet/services/limits';
+import { halt, mayStartCall, reachedOf } from '@/modules/fleet/services/limits';
 import { systemPromptOf } from '@/modules/fleet/services/prompts';
 import { claim, stepSoon, wake } from '@/modules/fleet/services/schedule';
 import { toolsOf } from '@/modules/fleet/services/tools/roles';
@@ -21,6 +21,7 @@ import PipelineService from '@/modules/pipelines/services/pipelines';
 import ReviewItemModel from '@/modules/reviews/models/ReviewItem';
 import Workspace from '@/modules/workspaces/models/Workspace';
 import { RuntimeError } from '@pollium/readable-contracts/errors';
+import { Not } from 'typeorm';
 
 interface Step{
     run: FleetRun;
@@ -100,7 +101,15 @@ const hold = async (loop: AgentLoop) => {
     if(agent.status === 'working') await agents.setStatus(agent.id, { status: 'idle', task: agent.task });
 };
 
-const settle = async ({ run, loop, notes }: Step, outcome: Outcome) => {
+const callsInFlight = (loop: AgentLoop): Promise<number> => AgentLoop.countBy({ pipelineId: loop.pipelineId, state: 'thinking', id: Not(loop.id) });
+
+const resumeHeld = async (pipeline: PipelineModel, loop: AgentLoop) => {
+    if(pipeline.limits.tokens === null && pipeline.limits.spendUsd === null) return;
+    const held = await AgentLoop.findBy({ pipelineId: loop.pipelineId, state: 'ready', id: Not(loop.id) });
+    for(const other of held) await stepSoon(other.agentId);
+};
+
+const settle = async ({ run, pipeline, loop, notes }: Step, outcome: Outcome) => {
     const state = await stateAfter(loop.agentId, outcome);
     await AgentLoop.update({ id: loop.id }, { state, claimedBy: null, history: outcome.history, summary: outcome.summary, steps: loop.steps + 1, failures: 0 });
     await markRead(notes);
@@ -109,6 +118,7 @@ const settle = async ({ run, loop, notes }: Step, outcome: Outcome) => {
     if(state === 'idle' && agent.status === 'working') await agents.setStatus(agent.id, { status: 'idle', task: agent.task });
     if(state === 'ready') await stepSoon(loop.agentId);
     else if(await hasUnread(loop.agentId)) await wake(loop.agentId);
+    await resumeHeld(pipeline, loop);
 };
 
 const think = async (step: Step) => {
@@ -136,6 +146,7 @@ const stepClaimed = async (loop: AgentLoop) => {
         await halt(run, pipeline, reached);
         return hold(loop);
     }
+    if(!mayStartCall(pipeline, await callsInFlight(loop))) return release(loop, 'ready');
     const notes = await unreadOf(loop.agentId);
     const history: LoopMessage[] = notes.length === 0 ? loop.history : [...loop.history, { role: 'user', content: notes.map((note) => note.text).join('\n\n') }];
     if(!hasWork(history)) return release(loop, await isAsking(loop.agentId) ? 'waiting' : 'idle');

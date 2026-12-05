@@ -14,6 +14,7 @@ interface LimitWords{
 
 const NAMES: LimitName[] = ['tokens', 'spendUsd', 'gpuHours'];
 const DIGITS = 2;
+const CALL_TOKENS = 20_000;
 
 const WORDS: Record<LimitName, LimitWords> = {
     tokens: { noun: 'token limit', amount: (value) => `${Math.round(value).toLocaleString('en-US')} tokens` },
@@ -35,6 +36,17 @@ export const reachedOf = (pipeline: PipelineModel): LimitName[] => NAMES.filter(
 
     return typeof limit === 'number' && spentOn(pipeline, name) >= limit;
 });
+
+export const mayStartCall = (pipeline: PipelineModel, callsInFlight: number): boolean => {
+    if(callsInFlight === 0) return true;
+    const reserved = (callsInFlight + 1) * CALL_TOKENS;
+    const costPerToken = pipeline.tokens === 0 ? 0 : pipeline.costUsd / pipeline.tokens;
+    const { tokens, spendUsd } = pipeline.limits;
+    const isTokensNear = typeof tokens === 'number' && pipeline.tokens + reserved > tokens;
+    const isSpendNear = typeof spendUsd === 'number' && pipeline.costUsd + reserved * costPerToken > spendUsd;
+
+    return !isTokensNear && !isSpendNear;
+};
 
 const sentenceOf = (pipeline: PipelineModel, name: LimitName, first: Limits): string => {
     const { amount } = WORDS[name];

@@ -3,8 +3,10 @@ import AgentService from '@/modules/agents/services/agents';
 import { runnerUrl } from '@/modules/clusters/tests/support';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import FleetRun from '@/modules/fleet/models/FleetRun';
+import { mayStartCall } from '@/modules/fleet/services/limits';
 import { sweep } from '@/modules/fleet/services/sweep';
 import { connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
+import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 import { Signed, aLab } from '@/modules/pipelines/tests/fixtures';
 import ReviewService from '@/modules/reviews/services/reviews';
@@ -135,5 +137,18 @@ describe('limits', () => {
         expect(await drain()).toEqual([]);
         expect(asked).toHaveLength(2);
         expect(asked[1].messages.at(-1)?.content).toBe('The researcher wrote to you: Are you there?');
+    });
+});
+
+describe('a call near a limit', () => {
+    const near = (tokens: number, limit: number) => Object.assign(new PipelineModel(), { tokens, costUsd: 0, limits: { tokens: limit, spendUsd: null, gpuHours: null } });
+
+    it('waits for the calls already in flight when they could carry the run past its limit', () => {
+        expect(mayStartCall(near(50_000, 100_000), 0)).toBe(true);
+        expect(mayStartCall(near(50_000, 100_000), 1)).toBe(true);
+        expect(mayStartCall(near(70_000, 100_000), 1)).toBe(false);
+        expect(mayStartCall(near(95_000, 100_000), 0)).toBe(true);
+        expect(mayStartCall(Object.assign(new PipelineModel(), { tokens: 90_000, costUsd: 9, limits: { tokens: null, spendUsd: 10, gpuHours: null } }), 1)).toBe(false);
+        expect(mayStartCall(Object.assign(new PipelineModel(), { tokens: 90_000, costUsd: 9, limits: { tokens: null, spendUsd: null, gpuHours: null } }), 7)).toBe(true);
     });
 });
