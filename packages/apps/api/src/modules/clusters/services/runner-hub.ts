@@ -13,6 +13,11 @@ const ANSWERS: { [T in RunnerCall]: AnswerGuard<T> } = {
     'workspace.start': typia.createIs<RunnerOutput<'workspace.start'>>(),
     'workspace.stop': typia.createIs<RunnerOutput<'workspace.stop'>>(),
     'workspace.remove': typia.createIs<RunnerOutput<'workspace.remove'>>(),
+    'workspace.pack': typia.createIs<RunnerOutput<'workspace.pack'>>(),
+    'workspace.unpack': typia.createIs<RunnerOutput<'workspace.unpack'>>(),
+    'archive.pull': typia.createIs<RunnerOutput<'archive.pull'>>(),
+    'archive.push': typia.createIs<RunnerOutput<'archive.push'>>(),
+    'archive.drop': typia.createIs<RunnerOutput<'archive.drop'>>(),
     'files.list': typia.createIs<RunnerOutput<'files.list'>>(),
     'files.read': typia.createIs<RunnerOutput<'files.read'>>(),
     'files.write': typia.createIs<RunnerOutput<'files.write'>>(),
@@ -24,11 +29,17 @@ const ANSWERS: { [T in RunnerCall]: AnswerGuard<T> } = {
 };
 
 const SECOND_MS = 1_000;
+const HOUR_MS = 3_600_000;
 
 const TIMEOUT_MS: Record<RunnerCall, number> = {
     'workspace.start': 600 * SECOND_MS,
     'workspace.stop': 60 * SECOND_MS,
     'workspace.remove': 300 * SECOND_MS,
+    'workspace.pack': HOUR_MS,
+    'workspace.unpack': HOUR_MS,
+    'archive.pull': 60 * SECOND_MS,
+    'archive.push': 60 * SECOND_MS,
+    'archive.drop': 30 * SECOND_MS,
     'files.list': 30 * SECOND_MS,
     'files.read': 30 * SECOND_MS,
     'files.write': 30 * SECOND_MS,

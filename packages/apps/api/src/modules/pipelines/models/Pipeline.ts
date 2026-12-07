@@ -45,6 +45,9 @@ export default class Pipeline extends BaseModel{
     gatewayId!: string;
 
     @Column({ type: 'uuid', nullable: true })
+    movingTo!: string | null;
+
+    @Column({ type: 'uuid', nullable: true })
     workspaceId!: string | null;
 
     @Column({ type: 'integer', default: 0 })
@@ -61,6 +64,9 @@ export default class Pipeline extends BaseModel{
 
     @JsonColumn()
     checks!: Checkpoints;
+
+    @Column({ type: 'boolean', default: false })
+    autopilot!: boolean;
 
     @JsonColumn({ nullable: true })
     project!: ImportedProject | null;

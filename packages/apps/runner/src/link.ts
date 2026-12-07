@@ -1,4 +1,5 @@
 import { Compiler } from '@/compile';
+import { Archives } from '@/archives';
 import { Containers } from '@/containers';
 import { Execs } from '@/exec';
 import { apiBase } from '@/exchange';
@@ -45,6 +46,11 @@ const INPUTS: { [T in RunnerCall]: InputGuard<T> } = {
     'workspace.start': typia.createIs<RunnerInput<'workspace.start'>>(),
     'workspace.stop': typia.createIs<RunnerInput<'workspace.stop'>>(),
     'workspace.remove': typia.createIs<RunnerInput<'workspace.remove'>>(),
+    'workspace.pack': typia.createIs<RunnerInput<'workspace.pack'>>(),
+    'workspace.unpack': typia.createIs<RunnerInput<'workspace.unpack'>>(),
+    'archive.pull': typia.createIs<RunnerInput<'archive.pull'>>(),
+    'archive.push': typia.createIs<RunnerInput<'archive.push'>>(),
+    'archive.drop': typia.createIs<RunnerInput<'archive.drop'>>(),
     'files.list': typia.createIs<RunnerInput<'files.list'>>(),
     'files.read': typia.createIs<RunnerInput<'files.read'>>(),
     'files.write': typia.createIs<RunnerInput<'files.write'>>(),
@@ -70,11 +76,23 @@ export const handlersOf = ({ root, ledger, prefix, runtime }: Machine, { execs, 
     const files = new WorkspaceFiles(root, new Ledger(ledger));
     const compiler = new Compiler(runtime, prefix);
     const containers = new Containers(runtime, prefix);
+    const archives = new Archives(root, containers);
 
     return {
         'workspace.start': async (spec) => containers.start(spec, await files.prepare(spec)),
         'workspace.stop': (target) => containers.stop(target),
         'workspace.remove': (removal) => removeWorkspace(removal, files, containers),
+        'workspace.pack': async (job) => archives.pack(containers.packer(await files.directoryOf(job), job.image), job),
+        'workspace.unpack': async (job) => {
+            const folder = await files.prepare(job);
+            if(await files.madeFolderOf(job) !== folder) throw RunnerErrors.ForeignFolder();
+            await archives.unpack(job, folder);
+
+            return { archive: job.archive };
+        },
+        'archive.pull': (range) => archives.pull(range),
+        'archive.push': (part) => archives.push(part),
+        'archive.drop': (target) => archives.drop(target),
         'files.list': (target) => files.list(target),
         'files.read': (target) => files.read(target),
         'files.write': (target) => files.write(target),

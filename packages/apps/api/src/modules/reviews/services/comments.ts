@@ -1,5 +1,5 @@
 import { toPipeline } from '@/modules/pipelines/services/live';
-import { ownedPipeline } from '@/modules/pipelines/services/owned';
+import { ownedPipeline, pipelineModel } from '@/modules/pipelines/services/owned';
 import PaperCommentModel from '@/modules/reviews/models/PaperComment';
 import { findOrThrow, nextPosition } from '@pollium/readable/database/queries';
 import { eventBus } from '@pollium/readable/events/EventBus';
@@ -28,6 +28,8 @@ declare global{
         'comment.decided': CommentDecided;
     }
 }
+
+const AUTOPILOT_DECISION: CommentDecisionInput = { decision: 'approved' };
 
 const toComment = (comment: PaperCommentModel): PaperComment => ({
     id: comment.id,
@@ -68,7 +70,14 @@ export default class CommentService{
 
     async add(pipelineId: string, input: NewComment): Promise<PaperComment>{
         const position = await nextPosition(PaperCommentModel, { pipelineId });
+        const comment = await saved(PaperCommentModel.create({ pipelineId, ...input, decision: 'open', position }));
+        const { labId, autopilot } = await pipelineModel(pipelineId);
 
-        return saved(PaperCommentModel.create({ pipelineId, ...input, decision: 'open', position }));
+        return autopilot ? this.decide(labId, pipelineId, comment.id, AUTOPILOT_DECISION) : comment;
+    }
+
+    async approveOpen(labId: string, pipelineId: string): Promise<void>{
+        const open = await PaperCommentModel.find({ where: { pipelineId, decision: 'open' }, order: { position: 'ASC' } });
+        for(const comment of open) await this.decide(labId, pipelineId, comment.id, AUTOPILOT_DECISION);
     }
 }

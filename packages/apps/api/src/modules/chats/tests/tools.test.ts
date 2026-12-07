@@ -20,6 +20,7 @@ const PIPELINE: Pipeline = {
     stages: [{ id: 'survey', state: 'done' }, { id: 'run', state: 'active' }],
     templateId: 'arxiv',
     clusterId: 'c1',
+    movingTo: null,
     gatewayId: 'g1',
     workspaceId: 'w1',
     seedIds: [],
@@ -27,6 +28,7 @@ const PIPELINE: Pipeline = {
     lanes: [],
     limits: { spendUsd: null, gpuHours: null, tokens: null },
     checks: { question: true, everyFigure: false, draft: true },
+    autopilot: false,
     project: null,
     createdAt: AT,
     updatedAt: AT

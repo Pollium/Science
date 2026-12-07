@@ -1,4 +1,6 @@
+import AutopilotTool from '@/modules/pipelines/components/AutopilotTool';
 import Bar from '@/shared/components/Bar';
+import ClusterSelect from '@/modules/pipelines/components/ClusterSelect';
 import Empty from '@/shared/components/Empty';
 import FleetView from '@/modules/pipelines/components/FleetView';
 import LiteratureView from '@/modules/pipelines/components/LiteratureView';
@@ -70,6 +72,8 @@ const PipelinePage = () => {
                         </a>
                     ) : null}
                     <span className='me-2 hidden text-[12px] sm:inline'><StatusText tone={STATUS_TONE[current.status]}>{STATUS_LABEL[current.status]}</StatusText></span>
+                    <span className='me-1 hidden md:block'><ClusterSelect pipeline={current} /></span>
+                    <AutopilotTool pipeline={current} />
                     <PauseTool pipeline={current} />
                 </>
             )}>

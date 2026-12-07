@@ -3,6 +3,8 @@ import { CompileResult, WorkspaceFile } from '../workspaces/domain';
 
 export const RUNNER_PROTOCOL = 1;
 
+export const ARCHIVE_CHUNK_BYTES = 524_288;
+
 export interface ConnectExchange{
     token: string;
     facts: MachineFacts;
@@ -45,6 +47,39 @@ export interface WorkspaceRemoval extends WorkspaceTarget{
 export interface RemovedWorkspace{
     name: string;
     directory: string | null;
+}
+
+export interface ArchiveTarget{
+    archive: string;
+}
+
+export interface PackJob extends WorkspaceTarget, ArchiveTarget{
+    image: string;
+}
+
+export interface PackedArchive{
+    size: number;
+    sha256: string;
+}
+
+export interface ArchiveRange extends ArchiveTarget{
+    offset: number;
+}
+
+export interface ArchiveChunk{
+    bytes: Uint8Array;
+}
+
+export interface ArchivePart extends ArchiveRange{
+    bytes: Uint8Array;
+}
+
+export interface ArchiveReceived{
+    size: number;
+}
+
+export interface UnpackJob extends WorkspaceTarget, ArchiveTarget, PackedArchive{
+    image: string;
 }
 
 export interface FileTarget extends WorkspaceTarget{
@@ -131,6 +166,11 @@ export interface RunnerCalls{
     'workspace.start': Exchange<WorkspaceSpec, WorkspaceContainer>;
     'workspace.stop': Exchange<WorkspaceTarget, WorkspaceContainer>;
     'workspace.remove': Exchange<WorkspaceRemoval, RemovedWorkspace>;
+    'workspace.pack': Exchange<PackJob, PackedArchive>;
+    'workspace.unpack': Exchange<UnpackJob, ArchiveTarget>;
+    'archive.pull': Exchange<ArchiveRange, ArchiveChunk>;
+    'archive.push': Exchange<ArchivePart, ArchiveReceived>;
+    'archive.drop': Exchange<ArchiveTarget, ArchiveTarget>;
     'files.list': Exchange<WorkspaceTarget, WorkspaceFile[]>;
     'files.read': Exchange<FileTarget, FileContent>;
     'files.write': Exchange<FileWrite, WorkspaceFile>;

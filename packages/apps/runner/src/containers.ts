@@ -1,4 +1,5 @@
 import { lastLineOf, ran } from '@/process';
+import { ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
 import { ContainerRuntime } from '@/runtime';
 import { ContainerState, WorkspaceContainer, WorkspaceSpec, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
@@ -44,6 +45,14 @@ export class Containers{
 
     async empty(directory: string, image: string){
         await this.#run(['run', '--rm', '--network', 'none', '--user', 'root', '--entrypoint', 'find', '-v', `${directory}:/workspace`, image, '/workspace', '-mindepth', '1', '-delete']);
+    }
+
+    packer(directory: string, image: string): ChildProcessWithoutNullStreams{
+        return spawn(this.#command(), ['run', '--rm', '-i', '--network', 'none', '--user', 'root', '--entrypoint', 'tar', '-v', `${directory}:/workspace:ro`, image, '-czf', '-', '-C', '/workspace', '.']);
+    }
+
+    unpacker(directory: string, image: string): ChildProcessWithoutNullStreams{
+        return spawn(this.#command(), ['run', '--rm', '-i', '--network', 'none', '--user', 'root', '--entrypoint', 'tar', '-v', `${directory}:/workspace`, image, '-xzf', '-', '-C', '/workspace']);
     }
 
     nameOf(workspaceId: string): string{

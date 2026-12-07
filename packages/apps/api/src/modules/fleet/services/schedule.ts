@@ -1,6 +1,7 @@
 import { LoopState } from '@/modules/fleet/contracts/states';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import AgentStepQueue from '@/modules/fleet/queues/AgentStep';
+import FleetMoveQueue from '@/modules/fleet/queues/FleetMove';
 import FleetStartQueue from '@/modules/fleet/queues/FleetStart';
 import { randomUUID } from 'node:crypto';
 import { In } from 'typeorm';
@@ -11,6 +12,7 @@ const WAKEABLE: LoopState[] = ['idle', 'waiting', 'done'];
 
 let steps: AgentStepQueue | undefined;
 let starts: FleetStartQueue | undefined;
+let moves: FleetMoveQueue | undefined;
 
 export const stepSoon = (agentId: string): Promise<void> => {
     steps ??= new AgentStepQueue();
@@ -22,6 +24,12 @@ export const startSoon = (pipelineId: string): Promise<void> => {
     starts ??= new FleetStartQueue();
 
     return starts.add({ pipelineId });
+};
+
+export const moveSoon = (pipelineId: string): Promise<void> => {
+    moves ??= new FleetMoveQueue();
+
+    return moves.add({ pipelineId });
 };
 
 export const wake = async (agentId: string) => {

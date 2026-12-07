@@ -10,7 +10,7 @@ import { eventBus } from '@pollium/readable/events/EventBus';
 import { PipelineStatus } from '@science/contracts/pipelines/domain';
 import { Claim, ReviewDecision, ReviewItem, ReviewKind, ReviewOutcome } from '@science/contracts/reviews/domain';
 import { ReviewErrors } from '@science/contracts/reviews/errors';
-import { In } from 'typeorm';
+import { In, Not } from 'typeorm';
 
 export interface NewReview{
     agentId: string;
@@ -36,6 +36,8 @@ declare global{
         'review.decided': ReviewDecided;
     }
 }
+
+const AUTOPILOT_DECISION: ReviewDecision = { state: 'approved', note: 'Approved automatically, because this pipeline is on autopilot.' };
 
 const toReview = (review: ReviewItemModel): ReviewItem => ({
     id: review.id,
@@ -102,8 +104,14 @@ export default class ReviewService{
         toLab(pipeline.labId, 'review.changed', review);
         await this.#agents.setStatus(agent.id, { status: 'waiting', task: agent.task });
         await this.#settle(pipelineId);
+        if(pipeline.autopilot && review.kind !== 'paper') return this.decide(pipeline.labId, pipelineId, review.id, AUTOPILOT_DECISION);
 
         return review;
+    }
+
+    async approveWaiting(labId: string, pipelineId: string): Promise<void>{
+        const waiting = await ReviewItemModel.find({ where: { pipelineId, state: 'waiting', kind: Not('paper') }, order: { requestedAt: 'ASC', id: 'ASC' } });
+        for(const review of waiting) await this.decide(labId, pipelineId, review.id, AUTOPILOT_DECISION);
     }
 
     async #settle(pipelineId: string): Promise<void>{

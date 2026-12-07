@@ -136,6 +136,28 @@ describe('pipelines', () => {
         expectError(await request(ctx.app, pipelineRoutes.pause, { as: ada.researcherId, params: { id: pipeline.id } }), 409, 'Pipeline::Finished');
     });
 
+    it('turns autopilot on and off, and tells the fleet only when it turns on', async () => {
+        const pipeline = await aPipeline(ada.labId);
+        const engaged = heard('pipeline.autopiloted');
+        const target = { as: ada.researcherId, params: { id: pipeline.id } };
+        const on = await request(ctx.app, pipelineRoutes.autopilot, { ...target, body: { autopilot: true } });
+        const again = await request(ctx.app, pipelineRoutes.autopilot, { ...target, body: { autopilot: true } });
+        const off = await request(ctx.app, pipelineRoutes.autopilot, { ...target, body: { autopilot: false } });
+        await eventBus.settled();
+
+        expect([on, again, off].map((res) => res.data().autopilot)).toEqual([true, true, false]);
+        expect(engaged).toEqual([{ labId: ada.labId, pipelineId: pipeline.id }]);
+        expectError(await request(ctx.app, pipelineRoutes.autopilot, { as: grace.researcherId, params: { id: pipeline.id }, body: { autopilot: true } }), 404, 'Pipeline::NotFound');
+        expectError(await request(ctx.app, pipelineRoutes.autopilot, { params: { id: pipeline.id }, body: { autopilot: true } }), 401, 'Auth::Unauthorized');
+    });
+
+    it('starts on autopilot only when asked to', async () => {
+        const manual = await pipelines.create(ada.labId, ada.researcherId, await newPipelineFor(ada.labId));
+        const automatic = await pipelines.create(ada.labId, ada.researcherId, { ...await newPipelineFor(ada.labId), autopilot: true });
+
+        expect([manual.autopilot, automatic.autopilot]).toEqual([false, true]);
+    });
+
     it('removes a pipeline with everything in it', async () => {
         const pipeline = await aPipeline(ada.labId);
         expectError(await request(ctx.app, pipelineRoutes.remove, { as: grace.researcherId, params: { id: pipeline.id } }), 404, 'Pipeline::NotFound');

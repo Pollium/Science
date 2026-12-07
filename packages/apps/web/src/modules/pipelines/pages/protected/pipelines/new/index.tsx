@@ -112,6 +112,7 @@ const NewPipelinePage = () => {
     const [asksQuestion, setAsksQuestion] = useState(true);
     const [asksFigures, setAsksFigures] = useState(false);
     const [asksDraft, setAsksDraft] = useState(true);
+    const [isAutopilot, setAutopilot] = useState(false);
     const templates = useQuery(templateRoutes.list).data ?? [];
     const clusters = useQuery(clusterRoutes.list).data ?? [];
     const gateways = useQuery(gatewayRoutes.list).data ?? [];
@@ -128,7 +129,7 @@ const NewPipelinePage = () => {
     const isRevision = kind === 'revision';
     const cluster = clusters.find((entry) => entry.id === clusterId);
     const template = templates.find((entry) => entry.id === templateId);
-    const asks = [isRevision ? null : asksQuestion ? 'before spending compute on a question' : null, asksFigures ? 'for every figure' : 'for figures it is unsure of', asksDraft ? 'before the paper is final' : null].filter((entry) => entry !== null);
+    const asks = [isRevision || isAutopilot ? null : asksQuestion ? 'before spending compute on a question' : null, isAutopilot ? null : asksFigures ? 'for every figure' : 'for figures it is unsure of', asksDraft ? 'before the paper is final' : null].filter((entry) => entry !== null);
     const blocker = blockerOf({ step, hasBrief: area.trim() !== '' || seeds.length > 0, hasProject: project.sending.state === 'ready', isUploading: project.sending.state === 'sending', hasCluster: cluster !== undefined, hasLimits: (!isSpendCapped || isAmount(budget)) && (!isTokenCapped || isAmount(thousandsOfTokens)) && (!isGpuCapped || isAmount(gpuHours)), hasGateway: gateway !== undefined });
 
     const go = (index: number) => setStepIndex(Math.max(0, Math.min(index, steps.length - 1)));
@@ -145,6 +146,7 @@ const NewPipelinePage = () => {
                 gatewayId: gateway.id,
                 limits: { tokens: isTokenCapped ? Number(thousandsOfTokens) * THOUSAND : null, spendUsd: isSpendCapped ? Number(budget) : null, gpuHours: isGpuCapped ? Number(gpuHours) : null },
                 checks: { question: !isRevision && asksQuestion, everyFigure: asksFigures, draft: asksDraft },
+                autopilot: isAutopilot,
                 projectId: isRevision && project.sending.state === 'ready' ? project.sending.project.id : null,
                 chatId: chat?.id ?? null
             } });
@@ -302,8 +304,9 @@ const NewPipelinePage = () => {
 
                         {step === 'checks' ? (
                             <div className={`${GROUP} divide-y divide-line px-4`}>
-                                {isRevision ? null : <Toggle label='Before spending compute on a question' detail='You see the candidate questions and the novelty dossier, and approve one.' isOn={asksQuestion} onChange={setAsksQuestion} />}
-                                <Toggle label='For every figure' detail='Otherwise only the figures the fleet is unsure of reach you.' isOn={asksFigures} onChange={setAsksFigures} />
+                                <Toggle label='Autopilot' detail='The fleet picks the question and settles figures, claims, limits and comments on the paper itself, so a run can go on without you. The paper is still yours to sign off.' isOn={isAutopilot} onChange={setAutopilot} />
+                                {isRevision || isAutopilot ? null : <Toggle label='Before spending compute on a question' detail='You see the candidate questions and the novelty dossier, and approve one.' isOn={asksQuestion} onChange={setAsksQuestion} />}
+                                {isAutopilot ? null : <Toggle label='For every figure' detail='Otherwise only the figures the fleet is unsure of reach you.' isOn={asksFigures} onChange={setAsksFigures} />}
                                 <Toggle label='Before the paper is final' detail='Always on for papers that leave the workspace. You sign off on the claims, one by one.' isOn={asksDraft} onChange={setAsksDraft} />
                             </div>
                         ) : null}

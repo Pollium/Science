@@ -4,7 +4,7 @@ import { AuthenticatedController } from '@pollium/readable/auth/guards';
 import { CurrentUser } from '@pollium/readable/auth/params';
 import { Route, Status } from '@pollium/readable/http/Controller';
 import { Body, IdParam } from '@pollium/readable/http/params';
-import { CreatePipelineInput } from '@science/contracts/pipelines/domain';
+import { AutopilotInput, CreatePipelineInput } from '@science/contracts/pipelines/domain';
 import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 
 export default class PipelineController extends AuthenticatedController{
@@ -34,6 +34,11 @@ export default class PipelineController extends AuthenticatedController{
     @Route(pipelineRoutes.resume)
     resume(@CurrentLab() labId: string, @IdParam('id') pipelineId: string){
         return this.#pipelines.resume(labId, pipelineId);
+    }
+
+    @Route(pipelineRoutes.autopilot)
+    autopilot(@CurrentLab() labId: string, @IdParam('id') pipelineId: string, @Body() input: AutopilotInput){
+        return this.#pipelines.setAutopilot(labId, pipelineId, input.autopilot);
     }
 
     @Route(pipelineRoutes.remove)

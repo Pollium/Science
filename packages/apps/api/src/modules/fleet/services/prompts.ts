@@ -39,7 +39,7 @@ const pipelineOf = (pipeline: PipelineModel): string => [
     `Area: ${pipeline.area === '' ? 'not given' : pipeline.area}`,
     `Question: ${pipeline.question === '' ? 'not chosen yet' : pipeline.question}`,
     `Stage: ${pipeline.stage}, of ${STAGES}`,
-    `The researcher asked to approve the question before compute is spent: ${yesOrNo(pipeline.checks.question)}. To see every figure, rather than only those the fleet is unsure of: ${yesOrNo(pipeline.checks.everyFigure)}. To sign off the draft before it is final: ${yesOrNo(pipeline.checks.draft)}.`,
+    `The researcher asked to approve the question before compute is spent: ${yesOrNo(pipeline.checks.question)}. To see every figure, rather than only those the fleet is unsure of: ${yesOrNo(pipeline.checks.everyFigure)}. To sign off the draft before it is final: ${yesOrNo(pipeline.checks.draft)}. Autopilot, where the checkpoints, the limits and the comments on the paper are decided for the researcher as you raise them and only the sign-off stays theirs: ${yesOrNo(pipeline.autopilot)}.`,
     `Limits: ${limitsOf(pipeline.limits)}. Spent so far: ${pipeline.tokens} tokens, ${pipeline.costUsd.toFixed(2)} USD and ${pipeline.computeHours.toFixed(2)} compute hours.`
 ].join('\n');
 

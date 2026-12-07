@@ -12,7 +12,7 @@ const send = async ({ id, clusterId, workspaceId, directory, image }: PendingRem
     }
 };
 
-const pendingOf = async ({ id, clusterId, path, image, pipelineId }: Workspace): Promise<PendingRemoval | null> => {
+export const pendingOf = async ({ id, clusterId, path, image, pipelineId }: Workspace): Promise<PendingRemoval | null> => {
     if(path !== workspacePathOf(pipelineId)) return null;
 
     return PendingRemoval.create({ clusterId, workspaceId: id, directory: path, image }).save();

@@ -47,12 +47,14 @@ export interface Pipeline{
     lanes: string[];
     templateId: string | null;
     clusterId: string;
+    movingTo: string | null;
     gatewayId: string;
     workspaceId: string | null;
     seedIds: string[];
     spend: Spend;
     limits: Limits;
     checks: Checkpoints;
+    autopilot: boolean;
     project: ImportedProject | null;
     createdAt: string;
     updatedAt: string;
@@ -69,8 +71,17 @@ export interface CreatePipelineInput{
     gatewayId: string;
     limits: Limits;
     checks: Checkpoints;
+    autopilot: boolean;
     projectId: string | null;
     chatId: string | null;
+}
+
+export interface AutopilotInput{
+    autopilot: boolean;
+}
+
+export interface MoveInput{
+    clusterId: string;
 }
 
 export interface RemovedPipeline{

@@ -10,6 +10,7 @@ import { reasonOf } from '@/modules/fleet/services/failures';
 import { deliver } from '@/modules/fleet/services/inbox';
 import { PAPER, refreshDraft } from '@/modules/fleet/services/paper';
 import { PROCESS } from '@/modules/fleet/services/schedule';
+import { workspaceLimitsOf } from '@/modules/fleet/services/shares';
 import { FleetWorkspace, workspacePathOf } from '@/modules/fleet/services/workspace';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
@@ -25,15 +26,12 @@ import { PaperTemplate } from '@science/contracts/templates/domain';
 const WORKSPACE_IMAGE = 'science-workspace:dev';
 const CRAFT = 'craft';
 const TITLE_PLACEHOLDER = 'Title of the paper';
-const MACHINE_SHARE = 0.5;
 const LATEX_SPECIAL = /[\\{}$&#^_%~]/g;
 const LATEX_ESCAPES: Record<string, string> = { '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}' };
 
 const agents = new AgentService();
 const pipelines = new PipelineService();
 const projects = new ProjectService();
-
-const shareOf = (amount: number): number => Math.max(1, Math.floor(amount * MACHINE_SHARE));
 
 const latexOf = (text: string): string => text.replace(LATEX_SPECIAL, (special) => LATEX_ESCAPES[special] ?? `\\${special}`);
 
@@ -47,8 +45,7 @@ const workspaceOf = async (pipeline: PipelineModel): Promise<Workspace> => {
         clusterId: cluster.id,
         image: WORKSPACE_IMAGE,
         path: workspacePathOf(pipeline.id),
-        cpuLimit: shareOf(cluster.cores),
-        memoryGb: shareOf(cluster.memoryGb),
+        ...workspaceLimitsOf(cluster),
         tools: []
     });
 

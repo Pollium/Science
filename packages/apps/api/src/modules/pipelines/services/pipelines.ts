@@ -34,6 +34,7 @@ declare global{
         'pipeline.created': PipelineEvent;
         'pipeline.paused': PipelineEvent;
         'pipeline.resumed': PipelineEvent;
+        'pipeline.autopiloted': PipelineEvent;
         'pipeline.removed': PipelineEvent;
     }
 }
@@ -107,10 +108,12 @@ export default class PipelineService{
             lanes: FIRST_LANES,
             templateId: project === null ? templateIdOf(input) : project.templateId,
             clusterId,
+            movingTo: null,
             gatewayId,
             workspaceId: null,
             limits: input.limits,
             checks: input.checks,
+            autopilot: input.autopilot,
             project: project === null ? null : await projects.importedOf(project),
             chatId
         }).save();
@@ -140,14 +143,25 @@ export default class PipelineService{
     async resume(labId: string, pipelineId: string): Promise<Pipeline>{
         const model = await ownedPipeline(labId, pipelineId);
         if(model.status !== 'paused') return present(model);
+        if(model.movingTo !== null) throw PipelineErrors.Moving();
         const pipeline = await announce(Object.assign(model, { status: model.pausedFrom ?? 'running', pausedFrom: null }));
         eventBus.emit('pipeline.resumed', { labId, pipelineId });
 
         return pipeline;
     }
 
+    async setAutopilot(labId: string, pipelineId: string, autopilot: boolean): Promise<Pipeline>{
+        const model = await ownedPipeline(labId, pipelineId);
+        if(model.autopilot === autopilot) return present(model);
+        const pipeline = await announce(Object.assign(model, { autopilot }));
+        if(autopilot) eventBus.emit('pipeline.autopiloted', { labId, pipelineId });
+
+        return pipeline;
+    }
+
     async remove(labId: string, pipelineId: string): Promise<void>{
         const model = await ownedPipeline(labId, pipelineId);
+        if(model.movingTo !== null) throw PipelineErrors.Moving();
         await model.remove();
         toLab(labId, 'pipeline.removed', { id: pipelineId });
         eventBus.emit('pipeline.removed', { labId, pipelineId });
@@ -183,6 +197,14 @@ export default class PipelineService{
 
     async setLimits(pipelineId: string, limits: Limits): Promise<Pipeline>{
         return announce(Object.assign(await pipelineModel(pipelineId), { limits }));
+    }
+
+    async setMoving(pipelineId: string, movingTo: string | null): Promise<Pipeline>{
+        return announce(Object.assign(await pipelineModel(pipelineId), { movingTo }));
+    }
+
+    async setCluster(pipelineId: string, clusterId: string): Promise<Pipeline>{
+        return announce(Object.assign(await pipelineModel(pipelineId), { clusterId, movingTo: null }));
     }
 
     async setStatus(pipelineId: string, status: Exclude<PipelineStatus, 'paused'>): Promise<Pipeline>{

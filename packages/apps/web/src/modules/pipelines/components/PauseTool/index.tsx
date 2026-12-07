@@ -26,7 +26,7 @@ const PauseTool = ({ pipeline }: { pipeline: Pipeline }) => {
         }
     };
 
-    if(isPaused) return <Tool icon={Play} label='Resume' hint='Start every agent where it stopped' isDisabled={resume.loading} onPress={() => void press()} />;
+    if(isPaused) return <Tool icon={Play} label='Resume' hint='Start every agent where it stopped' isDisabled={resume.loading || pipeline.movingTo !== null} onPress={() => void press()} />;
 
     return <Tool icon={Pause} label='Pause' hint='Pause every agent and stop the containers' isDisabled={pipeline.status === 'done' || pause.loading} onPress={() => void press()} />;
 };

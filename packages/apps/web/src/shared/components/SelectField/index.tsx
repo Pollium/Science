@@ -5,15 +5,17 @@ interface SelectFieldProps{
     value: string;
     options: string[];
     labelOf?: (option: string) => string;
+    isDisabled?: boolean;
     onChange: (value: string) => void;
 }
 
 const same = (option: string): string => option;
 
-const SelectField = ({ label, value, options, labelOf = same, onChange }: SelectFieldProps) => (
+const SelectField = ({ label, value, options, labelOf = same, isDisabled = false, onChange }: SelectFieldProps) => (
     <Select
         aria-label={label}
         value={value}
+        isDisabled={isDisabled}
         onChange={(key) => {
             const picked = options.find((option) => option === key);
             if(picked !== undefined) onChange(picked);

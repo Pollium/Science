@@ -51,6 +51,32 @@ describe('reviews', () => {
         expect((await pipelines.read(ada.labId, pipeline.id)).status).toBe('running');
     });
 
+    it('decides a question, a figure, a claim and a limit by itself on autopilot and still waits for the paper', async () => {
+        await pipelines.setAutopilot(ada.labId, pipeline.id, true);
+        const decided = heard('review.decided');
+        const states = [];
+        for(const kind of ['question', 'figure', 'claim', 'limit'] as const) states.push((await ask(kind)).state);
+        const paper = await ask('paper');
+        await eventBus.settled();
+
+        expect(states).toEqual(['approved', 'approved', 'approved', 'approved']);
+        expect(decided.map((event) => event.kind)).toEqual(['question', 'figure', 'claim', 'limit']);
+        expect(decided.every((event) => event.note.includes('autopilot'))).toBe(true);
+        expect(paper.state).toBe('waiting');
+        expect((await pipelines.read(ada.labId, pipeline.id)).status).toBe('review');
+    });
+
+    it('approves what already waits when autopilot is turned on and leaves the paper', async () => {
+        const question = await ask('question');
+        const figure = await ask('figure');
+        const paper = await ask('paper');
+        await pipelines.setAutopilot(ada.labId, pipeline.id, true);
+        await eventBus.settled();
+        const listed = await reviews.listOf(ada.labId, pipeline.id);
+
+        expect(Object.fromEntries(listed.map((review) => [review.id, review.state]))).toEqual({ [question.id]: 'approved', [figure.id]: 'approved', [paper.id]: 'waiting' });
+    });
+
     it('lists what waits in the caller\'s lab, newest first', async () => {
         const older = await ask('figure');
         const newer = await ask('question');

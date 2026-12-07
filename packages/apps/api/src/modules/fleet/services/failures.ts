@@ -8,6 +8,9 @@ const REASONS: Record<string, string> = {
     'Runner::OutsideWorkspace': 'the path is outside the workspace, hidden, or inside paper/build',
     'Runner::OutsideRoot': 'the workspace folder is outside the runner\'s root',
     'Runner::NotText': 'only text files and the figures LaTeX includes can be written this way',
+    'Runner::ArchiveCorrupt': 'the copy did not match the original',
+    'Runner::ArchiveMissing': 'the machine lost the copy before it finished',
+    'Runner::ForeignFolder': 'the machine holds a folder at that place that it did not make',
     'Gateway::Timeout': 'the machine did not answer in time',
     'Gateway::Closed': 'the machine disconnected'
 };

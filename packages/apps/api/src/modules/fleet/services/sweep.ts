@@ -3,6 +3,7 @@ import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import FleetRun from '@/modules/fleet/models/FleetRun';
 import { isFleetEnabled } from '@/modules/fleet/services/enabled';
 import { deliver } from '@/modules/fleet/services/inbox';
+import { resumeMoves } from '@/modules/fleet/services/moves';
 import { continueLoops } from '@/modules/fleet/services/runs';
 import { PROCESS, startSoon } from '@/modules/fleet/services/schedule';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
@@ -32,6 +33,7 @@ export const sweep = async () => {
     await FleetRun.update({ state: 'provisioning', claimedBy: Not(PROCESS) }, { state: 'starting', claimedBy: null });
     await AgentLoop.update({ state: 'thinking', claimedBy: Not(PROCESS) }, { state: 'ready', claimedBy: null });
     for(const run of await FleetRun.findBy({ state: 'starting' })) await startSoon(run.pipelineId);
+    await resumeMoves();
     const running = await FleetRun.findBy({ state: 'running' });
     await closeLostTerminals(running.map((run) => run.pipelineId));
     const paused = new Set((await PipelineModel.find({ select: { id: true }, where: { id: In(running.map((run) => run.pipelineId)), status: 'paused' } })).map((pipeline) => pipeline.id));

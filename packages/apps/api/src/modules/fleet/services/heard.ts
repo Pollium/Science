@@ -43,5 +43,6 @@ export const heardComment = async ({ pipelineId, commentId, decision }: CommentD
     const comment = await PaperCommentModel.findOneByOrFail({ id: commentId });
     const author = await AgentModel.findOne({ where: { pipelineId, role: comment.author }, order: { createdAt: 'ASC' } });
     if(author === null) return;
-    await deliver(author.id, `The researcher ${COMMENT_WORDS[decision]} your comment on ${comment.file}, lines ${comment.from} to ${comment.to}: "${comment.body}"`);
+    const apply = decision === 'approved' && comment.isRewrite ? ` Nobody applies a rewrite for you on autopilot, so replace those lines in the file yourself with this text, taking the lines as the file has them now:\n${comment.proposal}` : '';
+    await deliver(author.id, `The researcher ${COMMENT_WORDS[decision]} your comment on ${comment.file}, lines ${comment.from} to ${comment.to}: "${comment.body}"${apply}`);
 };

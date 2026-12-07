@@ -1,4 +1,5 @@
 import { Signed, aLab, aPipeline } from '@/modules/pipelines/tests/fixtures';
+import PipelineService from '@/modules/pipelines/services/pipelines';
 import { heard } from '@/modules/pipelines/tests/heard';
 import CommentService, { NewComment } from '@/modules/reviews/services/comments';
 import { eventBus } from '@pollium/readable/events/EventBus';
@@ -54,6 +55,27 @@ describe('paper comments', () => {
         expect([applied, undone, dismissed].map((res) => res.data().decision)).toEqual(['applied', 'open', 'dismissed']);
         expect(decided.map((event) => event.decision)).toEqual(['applied', 'open', 'dismissed']);
         expect(frames.map((frame) => frame.room)).toEqual(Array.from({ length: 3 }, () => `pipeline:${pipeline.id}`));
+    });
+
+    it('approves a comment the moment the fleet makes it when the pipeline is on autopilot', async () => {
+        await new PipelineService().setAutopilot(ada.labId, pipeline.id, true);
+        const decided = heard('comment.decided');
+        const comment = await comments.add(pipeline.id, COMMENT);
+        await eventBus.settled();
+
+        expect(comment.decision).toBe('approved');
+        expect(decided.map((event) => event.decision)).toEqual(['approved']);
+    });
+
+    it('approves the comments that are open when autopilot is turned on and keeps the dismissed one', async () => {
+        const open = await comments.add(pipeline.id, COMMENT);
+        const dismissed = await comments.add(pipeline.id, { ...COMMENT, from: 16, to: 16 });
+        await comments.decide(ada.labId, pipeline.id, dismissed.id, { decision: 'dismissed' });
+        await new PipelineService().setAutopilot(ada.labId, pipeline.id, true);
+        await eventBus.settled();
+        const listed = await comments.listOf(ada.labId, pipeline.id);
+
+        expect(Object.fromEntries(listed.map((comment) => [comment.id, comment.decision]))).toEqual({ [open.id]: 'approved', [dismissed.id]: 'dismissed' });
     });
 
     it('refuses a decision from another lab, on another pipeline or without a session', async () => {

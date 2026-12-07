@@ -22,6 +22,7 @@ export const NEW_PIPELINE: CreatePipelineInput = {
     gatewayId: '5b1e9f3a-2c4d-4e6f-8a9b-0c1d2e3f4a5b',
     limits: { tokens: null, spendUsd: 400, gpuHours: null },
     checks: { question: true, everyFigure: false, draft: true },
+    autopilot: false,
     projectId: null,
     chatId: null
 };
