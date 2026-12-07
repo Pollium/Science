@@ -2,6 +2,8 @@ import { PDFDocumentProxy } from 'pdfjs-dist';
 
 type PdfJs = typeof import('pdfjs-dist');
 
+const WORKER_SERVED_AS_SCRIPT = '?served=javascript';
+
 let ready: Promise<PdfJs> | null = null;
 
 const pdfjsOf = (): Promise<PdfJs> => {
@@ -10,7 +12,7 @@ const pdfjsOf = (): Promise<PdfJs> => {
             import('pdfjs-dist'),
             import('pdfjs-dist/build/pdf.worker.min.mjs?url')
         ]);
-        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+        pdfjs.GlobalWorkerOptions.workerSrc = `${worker.default}${WORKER_SERVED_AS_SCRIPT}`;
 
         return pdfjs;
     })();
