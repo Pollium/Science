@@ -17,12 +17,11 @@ import { Link } from 'react-router-dom';
 const PERCENT = 100;
 const FIGURE_HEIGHT = 480;
 
-const NO_LIMIT = 'no limit';
 
 const spentOf = ({ spend, limits }: Pipeline) => [
-    { label: 'Tokens', spent: compact(spend.tokens), limit: limits.tokens === null ? NO_LIMIT : compact(limits.tokens) },
-    { label: 'Spend on models', spent: usd(spend.costUsd), limit: limits.spendUsd === null ? NO_LIMIT : usd(limits.spendUsd) },
-    { label: 'GPU hours', spent: hours(spend.computeHours), limit: limits.gpuHours === null ? NO_LIMIT : hours(limits.gpuHours) }
+    { label: 'Tokens', spent: compact(spend.tokens), limit: limits.tokens === null ? null : compact(limits.tokens) },
+    { label: 'Spend on models', spent: usd(spend.costUsd), limit: limits.spendUsd === null ? null : usd(limits.spendUsd) },
+    { label: 'GPU hours', spent: hours(spend.computeHours), limit: limits.gpuHours === null ? null : hours(limits.gpuHours) }
 ];
 
 const LINK = 'flex w-fit items-center gap-1 text-[13px] font-medium text-foreground hover:underline';
@@ -67,7 +66,7 @@ const ReviewSubject = ({ item }: { item: ReviewItem }) => {
                 {spentOf(pipeline).map(({ label, spent, limit }) => (
                     <div key={label} className='flex items-baseline justify-between gap-4 py-3 text-[13px]'>
                         <dt className='text-muted'>{label}</dt>
-                        <dd className='tabular-nums text-foreground'>{spent} of {limit}</dd>
+                        <dd className='tabular-nums text-foreground'>{limit === null ? `${spent} · Unlimited` : `${spent} of ${limit}`}</dd>
                     </div>
                 ))}
             </dl>
