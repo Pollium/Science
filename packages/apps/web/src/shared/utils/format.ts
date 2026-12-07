@@ -25,16 +25,28 @@ export const relative = (iso: string): string => {
     return dayFormat.format(new Date(iso));
 };
 
-export const elapsed = (iso: string): string => {
-    const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / MINUTE_MS));
-    if(minutes < 1) return 'now';
+const minutesBetween = (from: number, to: number): number => Math.max(0, Math.round((to - from) / MINUTE_MS));
+
+const daysIn = (minutes: number): number => Math.round(Math.round(minutes / HOUR_MINUTES) / DAY_HOURS);
+
+const spanOf = (minutes: number): string => {
     if(minutes < HOUR_MINUTES) return `${minutes}m`;
     const hours = Math.round(minutes / HOUR_MINUTES);
-    if(hours < DAY_HOURS) return `${hours}h`;
-    const days = Math.round(hours / DAY_HOURS);
-    if(days < WEEK_DAYS) return `${days}d`;
 
-    return dayFormat.format(new Date(iso));
+    return hours < DAY_HOURS ? `${hours}h` : `${daysIn(minutes)}d`;
+};
+
+export const elapsed = (iso: string): string => {
+    const minutes = minutesBetween(Date.parse(iso), Date.now());
+    if(minutes < 1) return 'now';
+
+    return daysIn(minutes) < WEEK_DAYS ? spanOf(minutes) : dayFormat.format(new Date(iso));
+};
+
+export const lasted = (from: string, to: string): string => {
+    const minutes = minutesBetween(Date.parse(from), Date.parse(to));
+
+    return minutes < 1 ? '<1m' : spanOf(minutes);
 };
 
 export const shortDay = (iso: string): string => dayFormat.format(new Date(iso));
