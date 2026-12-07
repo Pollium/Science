@@ -24,6 +24,7 @@ export interface NoveltyDossier{
 export interface CandidateQuestion{
     id: string;
     pipelineId: string;
+    headline: string;
     text: string;
     verdict: QuestionVerdict;
     evidence: string;

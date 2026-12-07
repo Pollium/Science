@@ -19,6 +19,7 @@ export interface NewPaper{
 }
 
 export interface NewQuestion{
+    headline: string;
     text: string;
     verdict: QuestionVerdict;
     evidence: string;
@@ -54,6 +55,7 @@ const toPaper = (paper: PaperModel): Paper => ({
 const toQuestion = (question: CandidateQuestionModel): CandidateQuestion => ({
     id: question.id,
     pipelineId: question.pipelineId,
+    headline: question.headline,
     text: question.text,
     verdict: question.verdict,
     evidence: question.evidence,
@@ -115,7 +117,7 @@ export default class LiteratureService{
         for(const other of others.filter((entry) => entry.id !== chosen.id)) await saveQuestion(Object.assign(other, { isChosen: false }));
         const question = await saveQuestion(Object.assign(chosen, { isChosen: true }));
         const pipeline = await pipelineModel(pipelineId);
-        await announce(Object.assign(pipeline, { question: question.text }));
+        await announce(Object.assign(pipeline, { headline: question.headline, question: question.text }));
 
         return question;
     }

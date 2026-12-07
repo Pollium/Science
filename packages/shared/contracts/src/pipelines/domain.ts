@@ -39,6 +39,7 @@ export interface Pipeline{
     id: string;
     kind: PipelineKind;
     title: string;
+    headline: string;
     question: string;
     area: string;
     status: PipelineStatus;

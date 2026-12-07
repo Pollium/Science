@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const DOSSIER = { searches: 14, sources: ['arXiv', 'Crossref'], coverage: 0.9, closestIds: [], unreadable: 0 };
 
-const questionOf = (text: string): NewQuestion => ({ text, verdict: 'open', evidence: 'Nobody reports it.', papersRead: 12, dossier: DOSSIER });
+const questionOf = (text: string): NewQuestion => ({ headline: `${text} in brief`, text, verdict: 'open', evidence: 'Nobody reports it.', papersRead: 12, dossier: DOSSIER });
 
 describe('literature', () => {
     const ctx = useApp();
@@ -60,7 +60,7 @@ describe('literature', () => {
 
         expect(res.data().isChosen).toBe(true);
         expect(questions.map((question) => question.isChosen)).toEqual([false, true]);
-        expect((await new PipelineService().read(ada.labId, pipeline.id)).question).toBe('Is twinning why the alloy is tougher?');
+        expect(await new PipelineService().read(ada.labId, pipeline.id)).toMatchObject({ headline: 'Is twinning why the alloy is tougher? in brief', question: 'Is twinning why the alloy is tougher?' });
         expect(chosen).toEqual([{ labId: ada.labId, pipelineId: pipeline.id, questionId: second.id }]);
     });
 

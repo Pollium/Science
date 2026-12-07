@@ -14,6 +14,9 @@ export default class Pipeline extends BaseModel{
     @Column({ type: 'text' })
     title!: string;
 
+    @Column({ type: 'text', default: '' })
+    headline!: string;
+
     @Column({ type: 'text' })
     question!: string;
 

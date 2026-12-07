@@ -9,6 +9,7 @@ const pipelineOf = (model: PipelineModel, seedIds: string[]): Pipeline => ({
     id: model.id,
     kind: model.kind,
     title: model.title,
+    headline: model.headline,
     question: model.question,
     area: model.area,
     status: model.status,

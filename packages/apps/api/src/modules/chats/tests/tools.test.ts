@@ -13,6 +13,7 @@ const PIPELINE: Pipeline = {
     id: 'ptm-thermal',
     kind: 'frontier',
     title: 'Interfacial conductance in twisted bilayers',
+    headline: '',
     question: 'How does the twist angle set the conductance?',
     area: 'Phonon transport in 2D materials.',
     status: 'running',

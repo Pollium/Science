@@ -98,6 +98,7 @@ export default class PipelineService{
             labId,
             kind: input.kind,
             title,
+            headline: '',
             question: input.question.trim(),
             area: input.area.trim(),
             status: 'running',

@@ -27,6 +27,7 @@ interface PaperArgs{
 }
 
 interface QuestionArgs{
+    headline: string & tags.MaxLength<120>;
     text: string;
     verdict: QuestionVerdict;
     evidence: string;
@@ -96,17 +97,17 @@ export const addPaper: Tool = toolOf<PaperArgs>({
 
 export const addQuestion: Tool = toolOf<QuestionArgs>({
     name: 'add_question',
-    description: 'File a candidate question with its novelty dossier. The verdict is open, answered or partial, and the evidence says in two or three sentences why, naming the closest papers. Sources are the indexes you searched, coverage is your estimate from 0 to 1 of the share of the relevant literature you have seen, closest lists the identifiers of the closest papers, which must already be recorded with add_paper, and unreadable counts the papers you could not read in full. The engine counts your searches and the papers the fleet recorded.',
+    description: 'File a candidate question with its novelty dossier. The headline is the question in one plain line of at most 90 characters, which the researcher reads as its title, and the text is the question in full. The verdict is open, answered or partial, and the evidence says in two or three sentences why, naming the closest papers. Sources are the indexes you searched, coverage is your estimate from 0 to 1 of the share of the relevant literature you have seen, closest lists the identifiers of the closest papers, which must already be recorded with add_paper, and unreadable counts the papers you could not read in full. The engine counts your searches and the papers the fleet recorded.',
     parameters: typia.llm.parameters<QuestionArgs>(),
     validate: typia.createValidate<QuestionArgs>(),
-    run: async ({ pipeline, loop }, { text, verdict, evidence, sources, coverage, closest, unreadable }) => {
+    run: async ({ pipeline, loop }, { headline, text, verdict, evidence, sources, coverage, closest, unreadable }) => {
         const papers = await PaperModel.findBy({ pipelineId: pipeline.id, identifier: In(closest) });
         const missing = closest.filter((identifier) => !papers.some((paper) => paper.identifier === identifier));
         if(missing.length > 0) return `Record these papers with add_paper first, then file the question again: ${missing.join(', ')}.`;
         const { searches } = await AgentLoop.findOneByOrFail({ id: loop.id });
         const searched = searches > 0 && !sources.includes(BRAVE) ? [...sources, BRAVE] : sources;
         const papersRead = await PaperModel.countBy({ pipelineId: pipeline.id });
-        const question = await literature.addQuestion(pipeline.id, { text, verdict, evidence, papersRead, dossier: { searches, sources: searched, coverage, closestIds: papers.map((paper) => paper.id), unreadable } });
+        const question = await literature.addQuestion(pipeline.id, { headline: headline.trim(), text, verdict, evidence, papersRead, dossier: { searches, sources: searched, coverage, closestIds: papers.map((paper) => paper.id), unreadable } });
         const { position } = await CandidateQuestionModel.findOneByOrFail({ id: question.id });
 
         return `Filed question ${position + 1} as ${verdict}, with ${searches} searches and ${papersRead} papers recorded so far.`;

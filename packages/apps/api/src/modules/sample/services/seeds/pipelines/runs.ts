@@ -22,6 +22,11 @@ interface Run{
     updatedMinutes: number;
 }
 
+const HEADLINES: Record<string, string> = {
+    'ptm-thermal': 'Do classifiers keep a stacking fault visible near melting?',
+    'hea-cryo': 'Does short-range order raise the twinning stress of CrMnFeCoNi at 77 K?'
+};
+
 const HOUR = 60;
 const DAY = 24 * HOUR;
 const LIMITS: Limits = { tokens: null, spendUsd: 400, gpuHours: 300 };
@@ -126,6 +131,7 @@ export const seedRuns = async (labId: string, now: Date): Promise<void> => {
         labId,
         kind: run.kind,
         title: run.title,
+        headline: HEADLINES[run.id] ?? '',
         question: run.question,
         area: run.area,
         status: run.status,

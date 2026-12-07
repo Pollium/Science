@@ -7,6 +7,9 @@ export default class CandidateQuestion extends BaseModel{
     @Fk('Pipeline', { onDelete: 'CASCADE' })
     pipelineId!: string;
 
+    @Column({ type: 'text', default: '' })
+    headline!: string;
+
     @Column({ type: 'text' })
     text!: string;
 
