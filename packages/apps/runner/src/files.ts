@@ -1,8 +1,8 @@
 import { Ledger } from '@/ledger';
 import { isMissing } from '@/missing';
-import { FileContent, FileTarget, FileWrite, WorkspaceTarget } from '@science/contracts/runner/domain';
+import { FileContent, FileTarget, FileWrite, FolderTarget, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
-import { WorkspaceFile } from '@science/contracts/workspaces/domain';
+import { WorkspaceEntry, WorkspaceFile } from '@science/contracts/workspaces/domain';
 import { isListed, kindOf } from '@science/contracts/workspaces/files';
 import { lstat, mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -58,6 +58,21 @@ const walk = async (base: string, folder: string): Promise<WorkspaceFile[]> => {
     return files.flat().sort((left, right) => left.path.localeCompare(right.path));
 };
 
+const byKindThenName = (left: WorkspaceEntry, right: WorkspaceEntry): number => Number(right.isFolder) - Number(left.isFolder) || left.path.localeCompare(right.path);
+
+const entriesOf = async (base: string, folder: string, real: string): Promise<WorkspaceEntry[]> => {
+    const entries = await readdir(real, { withFileTypes: true });
+    const listed = await Promise.all(entries.filter((entry) => isListed(entry.name)).map(async (entry): Promise<WorkspaceEntry> => {
+        const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
+        if(entry.isDirectory()) return { path, size: 0, isText: false, isFolder: true };
+        const { size } = await stat(join(base, path));
+
+        return { path, size, isText: kindOf(entry.name) === 'text', isFolder: false };
+    }));
+
+    return listed.sort(byKindThenName);
+};
+
 export class WorkspaceFiles{
     #root: string;
     #ledger: Ledger;
@@ -105,6 +120,16 @@ export class WorkspaceFiles{
 
     async list(target: WorkspaceTarget): Promise<WorkspaceFile[]>{
         return walk(await this.directoryOf(target), '');
+    }
+
+    async dir(target: FolderTarget): Promise<WorkspaceEntry[]>{
+        const base = await this.directoryOf(target);
+        const folder = target.folder.replace(/^\/+|\/+$/g, '');
+        if(folder === '') return entriesOf(base, '', base);
+        const real = await realOf(askedOf(base, folder));
+        if(!isInside(base, real)) throw RunnerErrors.OutsideWorkspace();
+
+        return entriesOf(base, folder, real);
     }
 
     async read(target: FileTarget): Promise<FileContent>{

@@ -5,7 +5,7 @@ import { AuthenticatedController } from '@pollium/readable/auth/guards';
 import { CurrentUser } from '@pollium/readable/auth/params';
 import { Route } from '@pollium/readable/http/Controller';
 import { Body, IdParam, Query, Reply } from '@pollium/readable/http/params';
-import { FileQuery, FileText, RewriteRequest } from '@science/contracts/workspaces/domain';
+import { FileQuery, FileText, FolderQuery, RewriteRequest } from '@science/contracts/workspaces/domain';
 import { workspaceRoutes } from '@science/contracts/workspaces/routes';
 import type { FastifyReply } from 'fastify';
 
@@ -25,6 +25,11 @@ export default class WorkspaceController extends AuthenticatedController{
     @Route(workspaceRoutes.files)
     files(@CurrentLab() labId: string, @IdParam('id') id: string){
         return this.#workspaces.files(labId, id);
+    }
+
+    @Route(workspaceRoutes.entries)
+    entries(@CurrentLab() labId: string, @IdParam('id') id: string, @Query() query: FolderQuery){
+        return this.#workspaces.entries(labId, id, query.folder);
     }
 
     @Route(workspaceRoutes.file)

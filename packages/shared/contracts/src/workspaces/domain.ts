@@ -28,6 +28,17 @@ export interface WorkspaceFile{
     isText: boolean;
 }
 
+export interface WorkspaceEntry{
+    path: string;
+    size: number;
+    isText: boolean;
+    isFolder: boolean;
+}
+
+export interface FolderQuery{
+    folder: string;
+}
+
 export interface CompileError{
     file: string;
     line: number;

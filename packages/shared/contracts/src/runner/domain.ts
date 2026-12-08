@@ -1,5 +1,5 @@
 import { MachineFacts } from '../clusters/domain';
-import { CompileResult, WorkspaceFile } from '../workspaces/domain';
+import { CompileResult, WorkspaceEntry, WorkspaceFile } from '../workspaces/domain';
 
 export const RUNNER_PROTOCOL = 1;
 
@@ -99,6 +99,10 @@ export interface FileTarget extends WorkspaceTarget{
     path: string;
 }
 
+export interface FolderTarget extends WorkspaceTarget{
+    folder: string;
+}
+
 export interface FileWrite extends FileTarget{
     bytes: Uint8Array;
 }
@@ -186,6 +190,7 @@ export interface RunnerCalls{
     'archive.push': Exchange<ArchivePart, ArchiveReceived>;
     'archive.drop': Exchange<ArchiveTarget, ArchiveTarget>;
     'files.list': Exchange<WorkspaceTarget, WorkspaceFile[]>;
+    'files.dir': Exchange<FolderTarget, WorkspaceEntry[]>;
     'files.read': Exchange<FileTarget, FileContent>;
     'files.write': Exchange<FileWrite, WorkspaceFile>;
     'compile': Exchange<CompileJob, CompileResult>;

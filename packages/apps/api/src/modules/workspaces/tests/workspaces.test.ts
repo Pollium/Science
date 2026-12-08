@@ -73,6 +73,33 @@ describe('workspaces', () => {
         expectError(await request(ctx.app, workspaceRoutes.files, { params }), 401, 'Auth::Unauthorized');
     });
 
+    it('lists one folder of the workspace, asking the runner for that folder alone', async () => {
+        const { ada, params } = await setUp();
+        const asked: unknown[] = [];
+        const paper = [{ path: 'paper/sections', size: 0, isText: false, isFolder: true }, { path: 'paper/main.tex', size: 22, isText: true, isFolder: false }];
+        await connect({
+            'files.dir': (data: unknown) => {
+                asked.push(data);
+
+                return paper;
+            }
+        });
+
+        expect((await request(ctx.app, workspaceRoutes.entries, { headers: ada.headers, params, query: { folder: 'paper' } })).data()).toEqual(paper);
+        expect(asked).toEqual([{ workspaceId: params.id, directory: DIRECTORY, folder: 'paper' }]);
+    });
+
+    it('folds the whole listing of an older runner into the folder asked for', async () => {
+        const { ada, params } = await setUp();
+        await connect({ 'files.list': () => FILES });
+
+        const top = (await request(ctx.app, workspaceRoutes.entries, { headers: ada.headers, params, query: { folder: '' } })).data();
+        const paper = (await request(ctx.app, workspaceRoutes.entries, { headers: ada.headers, params, query: { folder: 'paper' } })).data();
+
+        expect(top).toEqual([{ path: 'paper', size: 0, isText: false, isFolder: true }]);
+        expect(paper).toEqual([{ path: 'paper/main.tex', size: 772, isText: true, isFolder: false }]);
+    });
+
     it('answers that the workspace is offline when its machine has no runner', async () => {
         const { ada, params } = await setUp();
 

@@ -91,7 +91,7 @@ const PipelinePage = () => {
             {tab === 'workspace' && workspace !== null ? <WorkspaceView workspace={workspace} /> : null}
             {tab === 'workspace' && workspace === null ? <Empty>The workspace has not started on its machine yet.</Empty> : null}
             {tab === 'terminals' ? <PipelineTerminals key={`${current.id}${search}`} pipelineId={current.id} agents={agents.data ?? []} agentId={new URLSearchParams(search).get('agent')} /> : null}
-            {tab === 'paper' && draft !== undefined && comments.data !== null && workspace !== null ? <Suspense><PaperEditor key={current.id} pipelineId={current.id} workspaceId={workspace.id} comments={comments.data} /></Suspense> : null}
+            {tab === 'paper' && draft !== undefined && comments.data !== null && workspace !== null ? <Suspense><PaperEditor key={`${current.id}:${workspace.id}`} pipelineId={current.id} workspaceId={workspace.id} comments={comments.data} /></Suspense> : null}
             {tab === 'paper' && drafts.data !== null && draft === undefined ? <Empty>The writer has not started. It begins once the first results are in.</Empty> : null}
             {tab === 'literature' && papers.data !== null && questions.data !== null ? <LiteratureView seeds={seeds} found={found} questions={questions.data} /> : null}
             {tab === 'review' && reviews.data !== null ? <ReviewTab items={reviews.data} /> : null}

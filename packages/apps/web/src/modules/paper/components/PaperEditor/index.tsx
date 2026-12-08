@@ -10,8 +10,8 @@ import { PdfSource, sourceOf } from '@/modules/paper/utils/pdf';
 import { Proposal, ProposalStatus, Target, targetOf } from '@/modules/paper/utils/proposal';
 import { Remarks } from '@/modules/paper/utils/remarks';
 import { latexOf } from '@/modules/paper/utils/rewrite';
-import { nameOf, treeOf } from '@/modules/paper/utils/tree';
-import { compile, fileOf, filesOf, pdfOf, readText, writeText } from '@/modules/paper/utils/workspace';
+import { foldersOf, nameOf } from '@/modules/paper/utils/tree';
+import { compile, entriesOf, fileOf, pdfOf, readText, writeText } from '@/modules/paper/utils/workspace';
 import { WRITER_FALLBACK, cleaned, rewrite } from '@/modules/paper/utils/writer';
 import Composer, { ComposerTurn } from '@/shared/components/Composer';
 import Empty from '@/shared/components/Empty';
@@ -23,9 +23,10 @@ import { Dropdown, ScrollShadow, toast } from '@heroui/react';
 import { useQuery } from '@pollium/readable-react/query/useQuery';
 import { gatewayRoutes } from '@science/contracts/gateways/routes';
 import { PaperComment } from '@science/contracts/reviews/domain';
-import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
+import { CompileResult, WorkspaceEntry } from '@science/contracts/workspaces/domain';
+import { kindOf } from '@science/contracts/workspaces/files';
 import { Check, ChevronDown, FolderTree, MessageSquareText } from 'lucide-react';
-import { Fragment, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from 'react';
 
 interface PaperEditorProps{
     pipelineId: string;
@@ -41,7 +42,8 @@ interface Handlers{
     clicked: (position: monaco.IPosition | null) => void;
     save: () => void;
     prompt: () => void;
-    start: (found: WorkspaceFile[]) => void;
+    root: () => Promise<WorkspaceEntry[] | null>;
+    start: () => Promise<void>;
 }
 
 interface ProposalKeys{
@@ -52,6 +54,8 @@ interface ProposalKeys{
 const AUTOSAVE_MS = 700;
 const AUTO_COMPILE_MS = 1_500;
 const MAIN = 'paper/main.tex';
+const PAPER = 'paper';
+const TEX = '.tex';
 const WIDE = '(min-width: 80rem)';
 const DESKTOP = '(min-width: 64rem)';
 const REVIEW_WIDE = '(min-width: 96rem)';
@@ -105,7 +109,8 @@ const Crumbs = ({ path }: { path: string }) => (
 
 const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) => {
     const [editor, setEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
-    const [files, setFiles] = useState<WorkspaceFile[]>([]);
+    const [listing, setListing] = useState<Map<string, WorkspaceEntry[]>>(new Map());
+    const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const [load, setLoad] = useState<Load>('loading');
     const [openPath, setOpenPath] = useState('');
     const [remarks, setRemarks] = useState<Remarks | null>(null);
@@ -140,10 +145,11 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
     const proposal = useRef<Proposal | null>(null);
     const proposalKeys = useRef<ProposalKeys | null>(null);
     const openRef = useRef('');
+    const listed = useRef(new Map<string, WorkspaceEntry[]>());
     const previewRef = useRef<string | null>(null);
     const buildingRef = useRef(false);
     const timer = useRef(0);
-    const handlers = useRef<Handlers>({ changed: () => undefined, selected: () => undefined, clicked: () => undefined, save: () => undefined, prompt: () => undefined, start: () => undefined });
+    const handlers = useRef<Handlers>({ changed: () => undefined, selected: () => undefined, clicked: () => undefined, save: () => undefined, prompt: () => undefined, root: async () => null, start: async () => undefined });
 
     const here = comments.filter((comment) => comment.file === openPath && comment.from > 0);
     const pinned = previewPath === null ? [] : comments.filter((comment) => comment.file === previewPath);
@@ -154,7 +160,6 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
     const errorKey = errors.filter((error) => error.file === openPath).map((error) => error.line).join(',');
     const counts = new Map<string, number>();
     for(const comment of comments.filter((entry) => entry.decision === 'open')) counts.set(comment.file, (counts.get(comment.file) ?? 0) + 1);
-    const tree = useMemo(() => treeOf(files), [files]);
     const writerModel = chosenModel ?? roleModels?.find((entry) => entry.role === 'writer')?.model ?? WRITER_FALLBACK;
     const writerModels = gateways?.find((gateway) => gateway.isDefault)?.models ?? [writerModel];
 
@@ -201,8 +206,11 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
         }
     };
 
-    const showPaper = async (): Promise<void> => {
-        setPaperPdf(sourceOf(await pdfOf(workspaceId)));
+    const showPaper = async (): Promise<boolean> => {
+        const found = await pdfOf(workspaceId);
+        setPaperPdf(sourceOf(found));
+
+        return found !== null;
     };
 
     const preview = async (path: string | null): Promise<void> => {
@@ -254,12 +262,12 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
         if(status === null && proposal.current === view) proposal.current = null;
     };
 
-    const openText = async (path: string, line = 0): Promise<void> => {
+    const openText = async (path: string, line = 0, isQuiet = false): Promise<boolean> => {
         const text = models.current.has(path) ? '' : await readText(workspaceId, path);
-        if(editor === null) return;
+        if(editor === null) return false;
         if(text === null){
-            toast(`${nameOf(path)} could not be read from the workspace.`);
-            return;
+            if(!isQuiet) toast(`${nameOf(path)} could not be read from the workspace.`);
+            return false;
         }
         let model = models.current.get(path);
         if(model === undefined){
@@ -285,18 +293,48 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
             editor.revealLineInCenter(line);
         }
         if(!window.matchMedia(WIDE).matches) setTreeOpen(false);
+        reveal(path);
         margin.schedule();
+
+        return true;
     };
 
     const open = async (path: string, line = 0): Promise<void> => {
-        const file = files.find((entry) => entry.path === path);
-        if(file === undefined) return;
-        if(file.isText){
+        if(kindOf(path) === 'text'){
             await openText(path, line);
             return;
         }
         setSide(true);
         await preview(path);
+    };
+
+    const loadFolder = async (folder: string): Promise<WorkspaceEntry[] | null> => {
+        if(listed.current.has(folder)) return listed.current.get(folder) ?? null;
+        const found = await entriesOf(workspaceId, folder);
+        if(found !== null){
+            listed.current.set(folder, found);
+            setListing(new Map(listed.current));
+        }
+
+        return found;
+    };
+
+    const reveal = (path: string) => {
+        const folders = foldersOf(path);
+        setExpanded((current) => new Set([...current, ...folders]));
+        for(const folder of folders) void loadFolder(folder);
+    };
+
+    const toggleFolder = (folder: string) => {
+        const isOpen = expanded.has(folder);
+        setExpanded((current) => {
+            const next = new Set(current);
+            if(isOpen) next.delete(folder);
+            else next.add(folder);
+
+            return next;
+        });
+        if(!isOpen) void loadFolder(folder);
     };
 
     const ask = async (turn: ComposerTurn): Promise<void> => {
@@ -384,13 +422,17 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
             },
             save: () => void build(),
             prompt: () => prompt.current?.querySelector('textarea')?.focus(),
-            start: (found) => {
-                const first = comments.find((comment) => comment.from > 0 && found.some((file) => file.path === comment.file));
-                const fallback = found.some((file) => file.path === MAIN) ? MAIN : found.find((file) => file.isText)?.path;
-                const path = first?.file ?? fallback;
-                if(path !== undefined && openRef.current === '') void openText(path);
-                void showPaper();
-                void build();
+            root: () => loadFolder(''),
+            start: async () => {
+                void showPaper().then((isBuilt) => {
+                    if(!isBuilt) void build();
+                });
+                if(openRef.current !== '') return;
+                const commented = comments.find((comment) => comment.from > 0)?.file;
+                if(commented !== undefined && await openText(commented, 0, true)) return;
+                if(await openText(MAIN, 0, true)) return;
+                const tex = (await loadFolder(PAPER))?.find((entry) => !entry.isFolder && entry.path.endsWith(TEX));
+                if(tex !== undefined) await openText(tex.path);
             }
         };
     });
@@ -421,11 +463,10 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
     useEffect(() => {
         if(editor === null) return;
         let isLive = true;
-        void filesOf(workspaceId).then((found) => {
+        void handlers.current.root().then((found) => {
             if(!isLive) return;
-            setFiles(found ?? []);
             setLoad(found === null ? 'missing' : 'ready');
-            if(found !== null) handlers.current.start(found);
+            if(found !== null) void handlers.current.start();
         });
 
         return () => {
@@ -523,7 +564,7 @@ const PaperEditor = ({ pipelineId, workspaceId, comments }: PaperEditorProps) =>
             <div className='flex min-h-0 flex-1'>
                 {isTreeOpen ? (
                     <aside className='flex w-full shrink-0 flex-col border-line bg-panel lg:w-52 lg:border-e'>
-                        <FileTree root={tree} openPath={openPath} unsaved={unsaved} counts={counts} onOpen={(path) => void open(path)} />
+                        <FileTree listing={listing} expanded={expanded} openPath={openPath} unsaved={unsaved} counts={counts} onToggle={toggleFolder} onOpen={(path) => void open(path)} />
                     </aside>
                 ) : null}
                 <div ref={desk} className={`relative min-w-0 flex-1 ${isTreeOpen ? 'hidden lg:flex' : 'flex'}`}>

@@ -1,12 +1,12 @@
 import { call } from '@pollium/readable-react/http/call';
-import { CompileResult, WorkspaceFile } from '@science/contracts/workspaces/domain';
+import { CompileResult, WorkspaceEntry } from '@science/contracts/workspaces/domain';
 import { workspaceRoutes } from '@science/contracts/workspaces/routes';
 
 const UNREACHABLE: CompileResult = { isOk: false, seconds: 0, errors: [{ file: '', line: 0, message: 'The workspace did not answer.' }] };
 
-export const filesOf = async (workspaceId: string): Promise<WorkspaceFile[] | null> => {
+export const entriesOf = async (workspaceId: string, folder: string): Promise<WorkspaceEntry[] | null> => {
     try{
-        return await call(workspaceRoutes.files, { path: { id: workspaceId } });
+        return await call(workspaceRoutes.entries, { path: { id: workspaceId }, query: { folder } });
     }catch{
         return null;
     }

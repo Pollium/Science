@@ -46,6 +46,20 @@ describe('workspace files', () => {
         ]);
     });
 
+    it('lists one folder at a time, folders first, without hidden folders or the build', async () => {
+        const top = await files.dir({ workspaceId: WORKSPACE_ID, directory, folder: '' });
+        const paper = await files.dir({ workspaceId: WORKSPACE_ID, directory, folder: 'paper/' });
+
+        expect(top).toEqual([{ path: 'paper', size: 0, isText: false, isFolder: true }]);
+        expect(paper).toEqual([
+            { path: 'paper/sections', size: 0, isText: false, isFolder: true },
+            { path: 'paper/fig1.pdf', size: 15, isText: false, isFolder: false },
+            { path: 'paper/main.tex', size: 22, isText: true, isFolder: false }
+        ]);
+        await expect(files.dir({ workspaceId: WORKSPACE_ID, directory, folder: '..' })).rejects.toMatchObject({ message: 'Runner::OutsideWorkspace' });
+        await expect(files.dir({ workspaceId: WORKSPACE_ID, directory, folder: 'paper/build' })).rejects.toMatchObject({ message: 'Runner::OutsideWorkspace' });
+    });
+
     it('reads a file with its media type', async () => {
         const figure = await files.read(target('paper/fig1.pdf'));
         const source = await files.read(target('paper/main.tex'));
