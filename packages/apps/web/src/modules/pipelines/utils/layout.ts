@@ -33,7 +33,61 @@ const scoreOf = (links: Link[], slots: Map<string, Slot>): number => {
     return crossingsOf(paths) * CROSSING_COST + lengthOf(paths);
 };
 
-const spanOf = (links: Link[], laneOf: Map<string, number>, order: number[]): number => links.reduce((sum, link) => sum + Math.abs(order.indexOf(laneOf.get(link.from) ?? 0) - order.indexOf(laneOf.get(link.to) ?? 0)), 0);
+const spanOf = (links: Link[], laneOf: Map<string, number>, order: number[]): number => {
+    const at = new Map(order.map((lane, index) => [lane, index]));
+
+    return links.reduce((sum, link) => sum + Math.abs((at.get(laneOf.get(link.from) ?? 0) ?? 0) - (at.get(laneOf.get(link.to) ?? 0) ?? 0)), 0);
+};
+
+const shortened = (start: number[], measure: (order: number[]) => number): number[] => {
+    let order = start;
+    let span = measure(order);
+    for(let climb = 0; climb < CLIMBS; climb++){
+        let isBetter = false;
+        for(const lane of start){
+            const others = order.filter((other) => other !== lane);
+            for(let position = 0; position <= others.length; position++){
+                const trial = [...others.slice(0, position), lane, ...others.slice(position)];
+                const trialSpan = measure(trial);
+                if(trialSpan >= span) continue;
+                order = trial;
+                span = trialSpan;
+                isBetter = true;
+            }
+        }
+        if(!isBetter) break;
+    }
+
+    return order;
+};
+
+const centersOf = (count: number): number[] => [...new Set([Math.floor((count - 1) / 2), Math.ceil((count - 1) / 2)])];
+
+const hubbed = (rest: number[], hub: number, position: number): number[] => [...rest.slice(0, position), hub, ...rest.slice(position)];
+
+const ordersOf = (used: number[], hub: number | undefined, measure: (order: number[]) => number): number[][] => {
+    if(hub === undefined) return used.length > MAX_PERMUTED ? [shortened(used, measure)] : permutations(used);
+    const rest = used.filter((lane) => lane !== hub);
+    const centers = centersOf(used.length);
+    if(used.length > MAX_PERMUTED){
+        const kept = shortened(rest, (order) => Math.min(...centers.map((position) => measure(hubbed(order, hub, position)))));
+
+        return centers.map((position) => hubbed(kept, hub, position));
+    }
+
+    return permutations(rest).flatMap((order) => centers.map((position) => hubbed(order, hub, position)));
+};
+
+const distinctOf = (ranked: { order: number[] }[]): number[][] => {
+    const seen = new Set<string>();
+
+    return ranked.flatMap(({ order }) => {
+        if(seen.has([...order].reverse().join(','))) return [];
+        seen.add(order.join(','));
+
+        return [order];
+    });
+};
 
 const orderedLayers = (members: Member[], order: number[]): string[][] => order.map((lane) => members.filter((member) => member.lane === lane).sort((left, right) => left.row - right.row).map((member) => member.id));
 
@@ -132,29 +186,25 @@ const kept = (members: Member[], previous: Arrangement, laneIndex: Map<number, n
     return slots;
 };
 
-export const arrange = (members: Member[], allLinks: Link[], first: number, previous: Arrangement | null = null): Arrangement => {
+export const arrange = (members: Member[], allLinks: Link[], hub: string | null, previous: Arrangement | null = null): Arrangement => {
     if(members.length === 0) return { slots: new Map(), order: [] };
     const known = new Set(members.map((member) => member.id));
     const links = allLinks.filter((link) => known.has(link.from) && known.has(link.to));
     const used = [...new Set(members.map((member) => member.lane))].sort((left, right) => left - right);
-    const pinned = used.includes(first) ? [first] : [];
-    const rest = used.filter((lane) => !pinned.includes(lane));
-    const identity = [...pinned, ...rest];
+    const identity = used;
     const laneOf = new Map(members.map((member) => [member.id, member.lane]));
     const neighbors = new Map<string, string[]>();
     for(const link of links){
         neighbors.set(link.from, [...(neighbors.get(link.from) ?? []), link.to]);
         neighbors.set(link.to, [...(neighbors.get(link.to) ?? []), link.from]);
     }
-    const orders = rest.length > MAX_PERMUTED ? [identity] : permutations(rest).map((order) => [...pinned, ...order]);
+    const orders = ordersOf(used, hub === null ? undefined : laneOf.get(hub), (order) => spanOf(links, laneOf, order));
     const ranked = orders.map((order, index) => ({ order, index, span: spanOf(links, laneOf, order) })).sort((left, right) => left.span - right.span || left.index - right.index);
-    const chosen = ranked.slice(0, CANDIDATES).map((entry) => entry.order);
-    if(!chosen.some((order) => order.every((lane, index) => lane === identity[index]))) chosen.push(identity);
+    const chosen = distinctOf(ranked).slice(0, CANDIDATES);
     const rows = heightOf(orderedLayers(members, identity)) + SPARE_ROWS;
     let best: { order: number[]; scored: Scored } | null = null;
     for(const order of chosen){
-        const layers = settled(orderedLayers(members, order), neighbors);
-        const scored = climbed(links, slotsOf(layers), rows);
+        const scored = climbed(links, slotsOf(settled(orderedLayers(members, order), neighbors)), rows);
         if(best === null || scored.cost < best.scored.cost) best = { order, scored };
     }
     const winner = best ?? { order: identity, scored: { slots: slotsOf(orderedLayers(members, identity)), cost: 0 } };

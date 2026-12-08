@@ -103,8 +103,7 @@ export const placementKey = (agents: Agent[], messages: AgentMessage[], lanes: s
 
 export const placementOf = (agents: Agent[], messages: AgentMessage[], lanes: string[], previous: Arrangement | null): Placement => {
     const links = pairsOf(agents, messages).map((pair) => ({ id: pair.id, from: pair.source, to: pair.target }));
-    const first = agents.find((agent) => agent.role === 'orchestrator')?.lane ?? 0;
-    const arrangement = arrange(agents, links, first, previous);
+    const arrangement = arrange(agents, links, agents.find((agent) => agent.role === 'orchestrator')?.id ?? null, previous);
 
     const top = Math.min(0, ...[...route(links, arrangement.slots).values()].flat().map((point) => point.y));
 

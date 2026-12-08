@@ -125,7 +125,8 @@ researcher can leave the choice to the agent (`delegated`), which reports what i
 
 The fleet graph is `@xyflow/react` drawn on a grid. Each agent has a `lane` and a `row` from the api, but
 those are only where the orchestrator created it: `utils/layout.ts` re-places the agents for whoever is
-looking, ordering the columns and the rows inside them so the wires cross as little as they can, and
+looking, ordering the columns and the rows inside them so the wires cross as little as they can, with the
+orchestrator always in the middle column so that the agents it talks to sit on both sides of it, and
 `hooks/use-placement.ts` keeps the last arrangement and holds it until a new one removes at least two
 crossings, so the cards do not jump each time two agents speak for the first time. `utils/routing.ts`
 turns the slots into positions and orthogonal paths that run only through the corridors between lanes
