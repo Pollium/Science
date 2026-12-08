@@ -16,7 +16,10 @@ export const toneOf = (text: string, stream: ExecStream): LineTone => {
     return stream === 'stderr' ? 'muted' : 'plain';
 };
 
-const visibleOf = (raw: string): string => raw.replace(ANSI, '').replace(/\r+$/, '').split('\r').at(-1) ?? '';
+// oxlint-disable-next-line no-control-regex -- binary output carries NUL and other control bytes, which Postgres refuses to store as text
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/g;
+
+const visibleOf = (raw: string): string => (raw.replace(ANSI, '').replace(/\r+$/, '').split('\r').at(-1) ?? '').replace(CONTROL, '');
 
 const lineOf = (raw: string, stream: ExecStream): TerminalLine => {
     const text = visibleOf(raw).slice(0, MAX_LINE_CHARS);

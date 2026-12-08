@@ -21,6 +21,12 @@ describe('terminal lines', () => {
         expect(reader.read(angstrom.subarray(angstrom.length - 2))).toEqual([{ text: 'z = 199.6 Å', tone: 'plain' }]);
     });
 
+    it('drops the NUL and control bytes of binary output, which Postgres cannot store', () => {
+        const reader = new LineReader('stdout');
+
+        expect(reader.read(bytesOf('ITEM: ATOMS\u0000\u0001id\ttype\n'))).toEqual([{ text: 'ITEM: ATOMSid\ttype', tone: 'plain' }]);
+    });
+
     it('drops colour codes and keeps what a progress bar last drew', () => {
         const reader = new LineReader('stderr');
 
