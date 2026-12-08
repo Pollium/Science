@@ -52,7 +52,7 @@ export default class RunnerGateway extends BaseGateway{
     @OnMessage('runner.heartbeat')
     async heartbeat(@CurrentUser() credentialHash: string, @Payload() frame: unknown){
         if(!isHeartbeat(frame)) throw RunnerErrors.MalformedRequest('runner.heartbeat');
-        await this.#presence.beat(credentialHash, frame.load);
+        await this.#presence.beat(credentialHash, frame);
     }
 
     @OnMessage('exec.output')

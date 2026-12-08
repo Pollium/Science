@@ -117,7 +117,7 @@ const clustersText = (clusters: Cluster[]): string => {
         `${cluster.name} (${cluster.host}), ${cluster.status}, ${cluster.osVersion}, ${cluster.runtime}`,
         `${cluster.cores} cores, ${cluster.memoryGb} GB memory, ${cluster.diskGb} GB disk, load ${Math.round(cluster.load * PERCENT)}%`,
         cluster.gpus.length === 0 ? 'No GPU' : cluster.gpus.map((gpu) => `${gpu.count} × ${gpu.model} with ${gpu.memoryGb} GB`).join(', '),
-        `Runs ${cluster.workspaceIds.length} workspaces`
+        `Runs ${cluster.workloads.length} workspaces`
     ].join('\n')).join('\n\n');
 };
 

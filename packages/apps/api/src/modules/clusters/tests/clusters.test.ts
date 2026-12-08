@@ -1,5 +1,7 @@
 import ConnectToken from '@/modules/clusters/models/ConnectToken';
 import { FACTS, clusterOf, signIn } from '@/modules/clusters/tests/support';
+import Agent from '@/modules/agents/models/Agent';
+import Pipeline from '@/modules/pipelines/models/Pipeline';
 import Workspace from '@/modules/workspaces/models/Workspace';
 import { useApp } from '@tests/app';
 import { expectError, request } from '@pollium/readable/testing/request';
@@ -27,10 +29,12 @@ describe('clusters', () => {
     it('reads a cluster with the workspaces on it', async () => {
         const ada = await signIn(ctx.app, 'ada@lab.test');
         const cluster = await clusterOf(ada.labId, null);
+        await Pipeline.create({ id: PIPELINE_ID, labId: ada.labId, kind: 'frontier', title: 'Stacking faults near melting', question: '', area: '', status: 'running', pausedFrom: null, stage: 'run', lanes: [], templateId: null, clusterId: cluster.id, gatewayId: cluster.id, movingTo: null, workspaceId: null, limits: { tokens: null, spendUsd: null, gpuHours: null }, checks: { question: true, everyFigure: true, draft: true }, project: null, chatId: null }).save();
+        await Agent.create({ pipelineId: PIPELINE_ID, role: 'experimenter', name: 'Experimenter', model: 'm', status: 'working', task: 'Running MD at 1700 K', tokens: 0, lane: 0, row: 0 }).save();
         const workspace = await Workspace.create({ labId: ada.labId, pipelineId: PIPELINE_ID, clusterId: cluster.id, image: 'science-workspace:dev', path: '/srv/science/a', editorUrl: 'http://localhost:8443', cpuLimit: 4, memoryGb: 8, tools: [] }).save();
         const read = await request(ctx.app, clusterRoutes.read, { headers: ada.headers, params: { id: cluster.id } });
 
-        expect(read.data().workspaceIds).toEqual([workspace.id]);
+        expect(read.data().workloads).toEqual([expect.objectContaining({ workspaceId: workspace.id, title: 'Stacking faults near melting', stage: 'run', cpuLimit: 4, memoryGb: 8, memoryUsedGb: null, activity: { agent: 'Experimenter', task: 'Running MD at 1700 K' } })]);
     });
 
     it('hides a cluster from another lab', async () => {

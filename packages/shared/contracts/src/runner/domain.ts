@@ -21,8 +21,16 @@ export interface RunnerHello{
     facts: MachineFacts;
 }
 
+export interface WorkspaceUsage{
+    workspaceId: string;
+    memoryGb: number;
+}
+
 export interface RunnerHeartbeat{
     load: number;
+    memoryUsedGb?: number;
+    diskUsedGb?: number;
+    workspaces?: WorkspaceUsage[];
 }
 
 export interface WorkspaceTarget{

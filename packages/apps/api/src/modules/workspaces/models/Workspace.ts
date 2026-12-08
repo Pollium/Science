@@ -29,6 +29,9 @@ export default class Workspace extends BaseModel{
     @Column()
     memoryGb!: number;
 
+    @Column({ type: 'real', nullable: true })
+    memoryUsedGb!: number | null;
+
     @JsonColumn()
     tools!: InstalledTool[];
 }

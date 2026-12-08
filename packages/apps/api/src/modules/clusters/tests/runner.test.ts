@@ -1,6 +1,7 @@
 import Cluster from '@/modules/clusters/models/Cluster';
 import { runnerHub } from '@/modules/clusters/services/runner-hub';
 import { FACTS, clusterOf, fakeRunner, runnerUrl, signIn } from '@/modules/clusters/tests/support';
+import Workspace from '@/modules/workspaces/models/Workspace';
 import { useApp } from '@tests/app';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { request } from '@pollium/readable/testing/request';
@@ -59,6 +60,22 @@ describe('the runner channel', () => {
         expect(read.gpus).toEqual([{ model: 'NVIDIA RTX 4090', memoryGb: 24, count: 1 }]);
         expect(read.load).toBeCloseTo(0.91);
         expect(read.status).toBe('busy');
+    });
+
+    it('keeps the memory and disk in use and what each of its workspaces takes', async () => {
+        const ada = await signIn(ctx.app, 'ada@lab.test');
+        const cluster = await clusterOf(ada.labId, CREDENTIAL);
+        const other = await clusterOf(ada.labId, null);
+        const mine = await Workspace.create({ labId: ada.labId, pipelineId: cluster.id, clusterId: cluster.id, image: 'i', path: '/a', editorUrl: 'e', cpuLimit: 4, memoryGb: 8, tools: [] }).save();
+        const theirs = await Workspace.create({ labId: ada.labId, pipelineId: other.id, clusterId: other.id, image: 'i', path: '/b', editorUrl: 'e', cpuLimit: 4, memoryGb: 8, tools: [] }).save();
+        const runner = await connect();
+        await runner.request('runner.heartbeat', { load: 0.4, memoryUsedGb: 41.5, diskUsedGb: 620, workspaces: [{ workspaceId: mine.id, memoryGb: 6.2 }, { workspaceId: theirs.id, memoryGb: 7 }] });
+        const read = await statusOf(ada.headers, cluster.id);
+
+        expect(read.memoryUsedGb).toBeCloseTo(41.5);
+        expect(read.diskUsedGb).toBe(620);
+        expect((await Workspace.findOneByOrFail({ id: mine.id })).memoryUsedGb).toBeCloseTo(6.2);
+        expect((await Workspace.findOneByOrFail({ id: theirs.id })).memoryUsedGb).toBeNull();
     });
 
     it('refuses a hello from another protocol', async () => {

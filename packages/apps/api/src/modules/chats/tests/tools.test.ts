@@ -47,7 +47,9 @@ const CLUSTER: Cluster = {
     gpus: [{ model: 'RTX 6000', memoryGb: 48, count: 2 }],
     runtime: 'Docker 27',
     load: 0.25,
-    workspaceIds: ['w1'],
+    memoryUsedGb: 40,
+    diskUsedGb: 600,
+    workloads: [{ workspaceId: 'w1', pipelineId: 'p1', title: 'Stacking faults near melting', kind: 'frontier', stage: 'run', status: 'running', cpuLimit: 16, memoryGb: 64, memoryUsedGb: 31, activity: null, startedAt: AT }],
     connectedAt: AT,
     lastSeenAt: AT
 };

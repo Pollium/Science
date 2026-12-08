@@ -1,3 +1,5 @@
+import { PipelineKind, PipelineStatus, StageId } from '../pipelines/domain';
+
 export type ClusterOs = 'linux' | 'macos' | 'windows';
 
 export type ClusterStatus = 'online' | 'busy' | 'offline';
@@ -19,12 +21,33 @@ export interface MachineFacts{
     runtime: string;
 }
 
+export interface Activity{
+    agent: string;
+    task: string;
+}
+
+export interface Workload{
+    workspaceId: string;
+    pipelineId: string;
+    title: string;
+    kind: PipelineKind;
+    stage: StageId | null;
+    status: PipelineStatus;
+    cpuLimit: number;
+    memoryGb: number;
+    memoryUsedGb: number | null;
+    activity: Activity | null;
+    startedAt: string;
+}
+
 export interface Cluster extends MachineFacts{
     id: string;
     name: string;
     status: ClusterStatus;
     load: number;
-    workspaceIds: string[];
+    memoryUsedGb: number | null;
+    diskUsedGb: number | null;
+    workloads: Workload[];
     connectedAt: string;
     lastSeenAt: string;
 }

@@ -17,9 +17,11 @@ const ClustersPage = () => {
     const clusters = list.data ?? [];
     const isConnecting = params.get('connect') === '1';
     const online = clusters.filter((cluster) => cluster.status !== 'offline');
-    const gpuCount = online.reduce((sum, cluster) => sum + cluster.gpus.reduce((total, gpu) => total + gpu.count, 0), 0);
     const cores = online.reduce((sum, cluster) => sum + cluster.cores, 0);
-    const workspaces = clusters.reduce((sum, cluster) => sum + cluster.workspaceIds.length, 0);
+    const busyCores = online.reduce((sum, cluster) => sum + Math.round(cluster.load * cluster.cores), 0);
+    const memory = online.reduce((sum, cluster) => sum + cluster.memoryGb, 0);
+    const usedMemory = online.reduce((sum, cluster) => sum + (cluster.memoryUsedGb ?? 0), 0);
+    const workspaces = clusters.reduce((sum, cluster) => sum + cluster.workloads.length, 0);
 
     return (
         <div className='flex min-h-0 flex-1 flex-col'>
@@ -36,8 +38,8 @@ const ClustersPage = () => {
             <div className='min-h-0 flex-1 overflow-y-auto'>
                 <div className='grid grid-cols-2 gap-px border-b border-line bg-line md:grid-cols-4'>
                     <Stat label='Online' value={String(online.length)} total={String(clusters.length)} />
-                    <Stat label='GPUs online' value={String(gpuCount)} />
-                    <Stat label='Cores' value={String(cores)} />
+                    <Stat label='Cores in use' value={String(busyCores)} total={String(cores)} />
+                    <Stat label='Memory in use' value={String(Math.round(usedMemory))} total={`${memory} GB`} />
                     <Stat label='Workspaces running' value={String(workspaces)} />
                 </div>
                 {list.data === null && list.error !== undefined ? <Empty>{clusterCopy(list.error)}</Empty> : null}

@@ -37,6 +37,12 @@ export default class Cluster extends BaseModel{
     @Column({ type: 'real' })
     load!: number;
 
+    @Column({ type: 'real', nullable: true })
+    memoryUsedGb!: number | null;
+
+    @Column({ type: 'real', nullable: true })
+    diskUsedGb!: number | null;
+
     @Column()
     isConnected!: boolean;
 

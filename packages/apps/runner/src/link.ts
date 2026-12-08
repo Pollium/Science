@@ -10,6 +10,7 @@ import { Push } from '@/push';
 import { removeWorkspace } from '@/removal';
 import { ContainerRuntime } from '@/runtime';
 import { Tunnels } from '@/tunnels';
+import { usageOf } from '@/usage';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { binary } from '@pollium/readable-contracts/gateway';
 import { RUNNER_PROTOCOL, RunnerCall, RunnerInput, RunnerOutput, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
@@ -142,7 +143,11 @@ export const startRunner = async (options: RunnerOptions): Promise<GatewayClient
     client.join('runner.hello', { protocol: RUNNER_PROTOCOL, version: options.version, facts });
     for(const type of Object.keys(handlers).filter(isCall)) client.answer(type, answerOf(type, handlers));
     listen(client, streams);
-    const beat = () => client.send('runner.heartbeat', { load: loadOf() }, { queue: false });
+    const beat = () => {
+        void usageOf(options.root, options.runtime, options.prefix)
+            .catch(() => ({}))
+            .then((usage) => client.send('runner.heartbeat', { load: loadOf(), ...usage }, { queue: false }));
+    };
     setInterval(beat, HEARTBEAT_MS).unref();
     client.onStatus((status) => {
         if(status === 'open') beat();
