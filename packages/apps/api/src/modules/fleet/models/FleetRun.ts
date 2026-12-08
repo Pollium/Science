@@ -23,4 +23,7 @@ export default class FleetRun extends BaseModel{
 
     @Column({ type: 'boolean', default: false })
     isNudged!: boolean;
+
+    @Column({ type: 'boolean', default: false })
+    resumesAfterMove!: boolean;
 }

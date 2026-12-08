@@ -14,7 +14,6 @@ import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { ownedPipeline, pipelineModel } from '@/modules/pipelines/services/owned';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 import { present } from '@/modules/pipelines/services/present';
-import Terminal from '@/modules/terminals/models/Terminal';
 import Workspace from '@/modules/workspaces/models/Workspace';
 import { RuntimeError } from '@pollium/readable-contracts/errors';
 import { parseId } from '@pollium/readable/http/params';
@@ -26,11 +25,20 @@ import { RunnerErrors } from '@science/contracts/runner/errors';
 import { IsNull, Not } from 'typeorm';
 
 const COPY_LANES = 12;
+const SETTLED = new Set(['paused', 'done']);
+const IDLE_POLL_MS = 1_000;
+const IDLE_LIMIT_MS = 300_000;
 
 const agents = new AgentService();
 const pipelines = new PipelineService();
 
-const isWorking = async (pipelineId: string): Promise<boolean> => await AgentLoop.existsBy({ pipelineId, state: 'thinking' }) || await Terminal.existsBy({ pipelineId, state: 'running' });
+const untilIdle = async (pipelineId: string) => {
+    const deadline = Date.now() + IDLE_LIMIT_MS;
+    while(await AgentLoop.existsBy({ pipelineId, state: 'thinking' })){
+        if(Date.now() > deadline) throw PipelineErrors.Busy();
+        await new Promise((done) => setTimeout(done, IDLE_POLL_MS));
+    }
+};
 
 const destinationOf = async (labId: string, clusterId: string): Promise<Cluster> => {
     const destination = await Cluster.findOneBy({ id: clusterId, labId });
@@ -51,15 +59,12 @@ const relocate = async (model: PipelineModel, destination: Cluster): Promise<Pip
 };
 
 const begin = async (model: PipelineModel, destination: Cluster): Promise<Pipeline> => {
-    if(model.status !== 'paused') throw PipelineErrors.NotPaused();
     const run = await runOf(model.id);
     if(run === null) throw PipelineErrors.Busy();
-    const { affected } = await FleetRun.update({ id: run.id, state: 'running' }, { state: 'moving', claimedBy: null });
+    const isSettled = SETTLED.has(model.status);
+    const { affected } = await FleetRun.update({ id: run.id, state: 'running' }, { state: 'moving', claimedBy: null, resumesAfterMove: !isSettled });
     if(affected !== 1) throw PipelineErrors.Busy();
-    if(await isWorking(model.id)){
-        await FleetRun.update({ id: run.id }, { state: 'running' });
-        throw PipelineErrors.Busy();
-    }
+    if(!isSettled) await pipelines.pause(model.labId, model.id);
     const pipeline = await pipelines.setMoving(model.id, destination.id);
     await moveSoon(model.id);
 
@@ -115,20 +120,25 @@ const transfer = async (workspace: Workspace, destination: Cluster) => {
     }
 };
 
-const commit = async (pipeline: PipelineModel, workspace: Workspace, destination: Cluster) => {
+const release = async (run: FleetRun, pipeline: PipelineModel) => {
+    await FleetRun.update({ id: run.id }, { state: 'running', claimedBy: null, resumesAfterMove: false });
+    if(run.resumesAfterMove) await pipelines.resume(pipeline.labId, pipeline.id);
+};
+
+const commit = async (run: FleetRun, pipeline: PipelineModel, workspace: Workspace, destination: Cluster) => {
     const leftBehind = await pendingOf(workspace);
     await Workspace.update({ id: workspace.id }, { clusterId: destination.id, ...workspaceLimitsOf(destination) });
     await pipelines.setCluster(pipeline.id, destination.id);
-    await FleetRun.update({ pipelineId: pipeline.id }, { state: 'running', claimedBy: null });
+    await release(run, pipeline);
     if(leftBehind !== null) await sendRemovals(leftBehind.clusterId);
 };
 
-const abandon = async (pipeline: PipelineModel, workspace: Workspace, destination: Cluster, error: unknown) => {
+const abandon = async (run: FleetRun, pipeline: PipelineModel, workspace: Workspace, destination: Cluster, error: unknown) => {
     await pipelines.setMoving(pipeline.id, null);
-    await FleetRun.update({ pipelineId: pipeline.id }, { state: 'running', claimedBy: null });
+    await release(run, pipeline);
     const [orchestrator, source] = await Promise.all([AgentModel.findOneByOrFail({ pipelineId: pipeline.id, role: 'orchestrator' }), Cluster.findOneByOrFail({ id: workspace.clusterId })]);
     const reason = error instanceof RuntimeError ? reasonOf(error) : 'something failed that the api log describes';
-    await agents.post(pipeline.id, { fromId: orchestrator.id, toId: RESEARCHER, kind: 'note', body: `The move to ${destination.name} did not finish, because ${reason}. The workspace stays on ${source.name}, paused, exactly as it was.` });
+    await agents.post(pipeline.id, { fromId: orchestrator.id, toId: RESEARCHER, kind: 'note', body: `The move to ${destination.name} did not finish, because ${reason}. The workspace stays on ${source.name}${run.resumesAfterMove ? ', and the pipeline carries on there' : ', paused, exactly as it was'}.` });
     await PendingRemoval.create({ clusterId: destination.id, workspaceId: workspace.id, directory: workspace.path, image: workspace.image }).save();
     await sendRemovals(destination.id);
 };
@@ -140,19 +150,20 @@ export const move = async (pipelineId: string) => {
     if(affected !== 1) return;
     const pipeline = await pipelineModel(pipelineId);
     if(pipeline.movingTo === null){
-        await FleetRun.update({ id: run.id }, { state: 'running', claimedBy: null });
+        await FleetRun.update({ id: run.id }, { state: 'running', claimedBy: null, resumesAfterMove: false });
 
         return;
     }
     const workspace = await Workspace.findOneByOrFail({ pipelineId });
     const destination = await Cluster.findOneByOrFail({ id: pipeline.movingTo });
     try{
+        await untilIdle(pipelineId);
         await transfer(workspace, destination);
     }catch(error: unknown){
-        await abandon(pipeline, workspace, destination, error);
+        await abandon(run, pipeline, workspace, destination, error);
         throw error;
     }
-    await commit(pipeline, workspace, destination);
+    await commit(run, pipeline, workspace, destination);
 };
 
 export const resumeMoves = async () => {

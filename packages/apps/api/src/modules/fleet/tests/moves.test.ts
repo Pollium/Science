@@ -2,6 +2,7 @@ import AgentMessage from '@/modules/agents/models/AgentMessage';
 import AgentService from '@/modules/agents/services/agents';
 import Cluster from '@/modules/clusters/models/Cluster';
 import { clusterOf, fakeRunner, runnerUrl } from '@/modules/clusters/tests/support';
+import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import FleetRun from '@/modules/fleet/models/FleetRun';
 import PendingRemoval from '@/modules/fleet/models/PendingRemoval';
 import { resumeMoves } from '@/modules/fleet/services/moves';
@@ -169,17 +170,59 @@ describe('moving a pipeline to another cluster', () => {
         expect(await PendingRemoval.count()).toBe(0);
     });
 
-    it('refuses to move a pipeline that is not paused, or while a command or an agent is working, and keeps the fleet running', async () => {
-        const { second, pipeline } = await setup();
+    it('pauses a running pipeline by itself, moves it and resumes it on the new machine', async () => {
+        const { to, second, pipeline, drain } = await setup();
+        const asked = await ask(pipeline.id, second.id);
+
+        expect(asked.data()).toMatchObject({ movingTo: second.id, status: 'paused' });
+        expect(await FleetRun.findOneByOrFail({ pipelineId: pipeline.id })).toMatchObject({ state: 'moving', resumesAfterMove: true });
+        expect(await drain()).toEqual([]);
+        expect(await pipelines.read(ada.labId, pipeline.id)).toMatchObject({ clusterId: second.id, movingTo: null, status: 'running' });
+        expect(await FleetRun.findOneByOrFail({ pipelineId: pipeline.id })).toMatchObject({ state: 'running', resumesAfterMove: false });
+        expect(to.unpacked).toHaveLength(1);
+    });
+
+    it('leaves a pipeline the researcher paused paused after the move', async () => {
+        const { second, pipeline, drain } = await setup();
+        await pipelines.pause(ada.labId, pipeline.id);
+        await ask(pipeline.id, second.id);
+
+        expect(await FleetRun.findOneByOrFail({ pipelineId: pipeline.id })).toMatchObject({ resumesAfterMove: false });
+        expect(await drain()).toEqual([]);
+        expect(await pipelines.read(ada.labId, pipeline.id)).toMatchObject({ clusterId: second.id, status: 'paused' });
+    });
+
+    it('carries on where it was, resumed, when the move of a running pipeline fails', async () => {
+        const { first, second, pipeline, drain } = await setup({ corrupt: true });
+        await ask(pipeline.id, second.id);
+
+        expect(await drain()).toEqual([expect.objectContaining({ message: 'Runner::ArchiveCorrupt' })]);
+        expect(await pipelines.read(ada.labId, pipeline.id)).toMatchObject({ clusterId: first.id, movingTo: null, status: 'running' });
+        expect((await AgentMessage.findOneByOrFail({ pipelineId: pipeline.id, toId: RESEARCHER })).body).toContain('the pipeline carries on there');
+    });
+
+    it('stops what is running in the workspace instead of refusing to move it', async () => {
+        const { from, second, pipeline, drain } = await setup();
         const workspace = await Workspace.findOneByOrFail({ pipelineId: pipeline.id });
         const [orchestrator] = await new AgentService().listOf(ada.labId, pipeline.id);
-        expectError(await ask(pipeline.id, second.id), 409, 'Pipeline::NotPaused');
-
-        await pipelines.pause(ada.labId, pipeline.id);
         await Terminal.create({ labId: ada.labId, workspaceId: workspace.id, pipelineId: pipeline.id, agentId: orchestrator.id, title: 'Run LAMMPS', cwd: '.', command: 'lmp -in in.melt', state: 'running', exitCode: null, startedAt: new Date() }).save();
-        expectError(await ask(pipeline.id, second.id), 409, 'Pipeline::Busy');
-        expect((await FleetRun.findOneByOrFail({ pipelineId: pipeline.id })).state).toBe('running');
-        expect((await pipelines.read(ada.labId, pipeline.id)).movingTo).toBeNull();
+
+        expect((await ask(pipeline.id, second.id)).data().movingTo).toBe(second.id);
+        expect(await drain()).toEqual([]);
+        expect(from.calls).toEqual(['stop', 'pack', 'drop']);
+        expect((await pipelines.read(ada.labId, pipeline.id)).clusterId).toBe(second.id);
+    });
+
+    it('waits for an agent that is in the middle of a step before it copies anything', async () => {
+        const { second, pipeline, drain } = await setup();
+        await AgentLoop.update({ pipelineId: pipeline.id }, { state: 'thinking', claimedBy: 'a-step-in-flight' });
+        await ask(pipeline.id, second.id);
+        setTimeout(() => void AgentLoop.update({ pipelineId: pipeline.id }, { state: 'idle', claimedBy: null }), 400);
+        const startedAt = Date.now();
+
+        expect(await drain()).toEqual([]);
+        expect(Date.now() - startedAt).toBeGreaterThanOrEqual(900);
+        expect(await pipelines.read(ada.labId, pipeline.id)).toMatchObject({ clusterId: second.id, movingTo: null });
     });
 
     it('refuses a machine that is offline, one of another lab and a second move while one is under way', async () => {

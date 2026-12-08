@@ -18,8 +18,7 @@ const pipelineCopy = copyFor(PipelineErrors, {
     UnknownCluster: 'That machine is not connected to this lab.',
     UnknownGateway: 'That gateway is not set up in this lab.',
     Moving: 'The workspace is being moved. Wait for it to finish.',
-    NotPaused: 'Pause the pipeline first, so nothing changes while its files are copied.',
-    Busy: 'A command or an agent is still working. Wait for it to stop, or stop it, then try again.',
+    Busy: 'The fleet is starting or stopped at a limit, so it cannot be moved yet. Try again in a moment.',
     ClusterOffline: 'That machine is offline. Connect its runner first.'
 });
 

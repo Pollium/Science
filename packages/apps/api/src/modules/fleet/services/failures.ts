@@ -11,6 +11,7 @@ const REASONS: Record<string, string> = {
     'Runner::ArchiveCorrupt': 'the copy did not match the original',
     'Runner::ArchiveMissing': 'the machine lost the copy before it finished',
     'Runner::ForeignFolder': 'the machine holds a folder at that place that it did not make',
+    'Pipeline::Busy': 'an agent was still in the middle of a step after five minutes',
     'Gateway::Timeout': 'the machine did not answer in time',
     'Gateway::Closed': 'the machine disconnected'
 };

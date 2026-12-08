@@ -20,15 +20,14 @@ const PILL = 'flex h-8 items-center rounded-full px-3.5 text-[13px] transition-c
 interface MachineRowProps{
     cluster: Cluster;
     isCurrent: boolean;
-    isLocked: boolean;
     onPick: (clusterId: string) => void;
 }
 
-const MachineRow = ({ cluster, isCurrent, isLocked, onPick }: MachineRowProps) => (
+const MachineRow = ({ cluster, isCurrent, onPick }: MachineRowProps) => (
     <button
         type='button'
         aria-current={isCurrent ? 'true' : undefined}
-        disabled={!isCurrent && (isLocked || cluster.status === 'offline')}
+        disabled={!isCurrent && cluster.status === 'offline'}
         onClick={() => onPick(cluster.id)}
         className='grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-hover disabled:opacity-45 disabled:hover:bg-transparent motion-reduce:transition-none'
     >
@@ -49,7 +48,7 @@ const ClusterSelect = ({ pipeline }: { pipeline: Pipeline }) => {
     const [pickedId, setPickedId] = useState<string | null>(null);
     const isStarted = pipeline.workspaceId !== null;
     const isMoving = pipeline.movingTo !== null;
-    const isLocked = isStarted && !SETTLED.has(pipeline.status);
+    const isRunning = !SETTLED.has(pipeline.status);
     const current = clusters.find((entry) => entry.id === pipeline.clusterId);
     const target = clusters.find((entry) => entry.id === (pipeline.movingTo ?? pickedId));
 
@@ -62,7 +61,7 @@ const ClusterSelect = ({ pipeline }: { pipeline: Pipeline }) => {
         close(false);
         try{
             await move.run({ body: { clusterId } });
-            toast(isStarted ? 'Moving the workspace. The pipeline stays paused until the copy is checked.' : 'Moved. The fleet starts it on the new machine.');
+            toast(isStarted ? `Moving the workspace. ${isRunning ? 'The pipeline resumes on the new machine' : 'The pipeline stays paused'} once the copy is checked.` : 'Moved. The fleet starts it on the new machine.');
         }catch(cause: unknown){
             toastFailure(cause);
         }
@@ -85,11 +84,11 @@ const ClusterSelect = ({ pipeline }: { pipeline: Pipeline }) => {
                 <ChevronDown aria-hidden='true' className={`size-3.5 text-faint transition-transform motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`} />
             </Popover.Trigger>
             <Popover.Content placement='bottom start' offset={8} className={SURFACE}>
-                <Popover.Dialog aria-label='Move to another machine' className='outline-none'>
+                <Popover.Dialog aria-label='Move to another machine' className='p-0 outline-none'>
                     {pickedId !== null && target !== undefined ? (
                         <div className='flex flex-col gap-3 p-2.5'>
                             <h2 className='text-[14px] font-semibold tracking-[-0.01em] text-foreground'>Move to {target.name}?</h2>
-                            <p className='text-[13px] leading-[1.5] text-muted'>The files are copied while the pipeline stays paused, then removed from {current?.name ?? 'the old machine'}. Packages the agents installed inside the container are not copied, and a large workspace can take a while.</p>
+                            <p className='text-[13px] leading-[1.5] text-muted'>{isRunning ? 'The pipeline pauses while its files are copied, and resumes on the new machine.' : 'The files are copied while the pipeline stays paused.'} Anything still running in its workspace is stopped, and the files are then removed from {current?.name ?? 'the old machine'}. Packages the agents installed inside the container are not copied, and a large workspace can take a while.</p>
                             <div className='flex justify-end gap-2'>
                                 <button type='button' autoFocus onClick={() => setPickedId(null)} className={`${PILL} bg-foreground/[0.06] text-foreground hover:bg-foreground/10`}>Cancel</button>
                                 <button type='button' onClick={() => void run(pickedId)} className={`${PILL} bg-foreground font-medium text-panel hover:opacity-90`}>Move</button>
@@ -97,8 +96,7 @@ const ClusterSelect = ({ pipeline }: { pipeline: Pipeline }) => {
                         </div>
                     ) : (
                         <div className='flex flex-col'>
-                            {isLocked ? <p className='mx-1 mb-1.5 rounded-lg bg-hover px-2.5 py-2 text-[12px] text-muted'>Pause the pipeline to move it to another machine.</p> : null}
-                            {clusters.map((cluster) => <MachineRow key={cluster.id} cluster={cluster} isCurrent={cluster.id === pipeline.clusterId} isLocked={isLocked} onPick={pick} />)}
+                            {clusters.map((cluster) => <MachineRow key={cluster.id} cluster={cluster} isCurrent={cluster.id === pipeline.clusterId} onPick={pick} />)}
                             <p className='px-2.5 pb-1 pt-2 text-[12px] text-faint'>Each workspace gets up to {WORKSPACE_MAX_CORES} cores and {WORKSPACE_MAX_MEMORY_GB} GB.</p>
                         </div>
                     )}
