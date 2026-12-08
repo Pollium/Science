@@ -26,7 +26,6 @@ interface AgentGraphProps{
     aside: ReactNode;
     isAsideRoomy: boolean;
     docks: Dock[];
-    rightRoom: number;
     onSelect: (agentId: string | null) => void;
 }
 
@@ -49,9 +48,9 @@ const FIELD = '|';
 const ENTRY = '\n';
 const STROKE: Record<DockTone, string> = { wait: 'var(--wait)', line: 'var(--faint)' };
 
-const fitOf = (left: number, right: number) => ({ padding: { top: PADDING + 24, right: right + PADDING, bottom: PADDING + 24, left: Math.max(left, PADDING) }, maxZoom: 1 });
+const fitOf = (left: number) => ({ padding: { top: PADDING + 24, right: PADDING, bottom: PADDING + 24, left: Math.max(left, PADDING) }, maxZoom: 1 });
 
-const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, docks, rightRoom, onSelect }: AgentGraphProps) => {
+const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, docks, onSelect }: AgentGraphProps) => {
     const box = useRef<HTMLDivElement>(null);
     const column = useRef<HTMLDivElement>(null);
     const holders = useRef(new Map<string, HTMLElement>());
@@ -89,7 +88,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
         const node = box.current;
         if(node === null || flow === null) return;
         const refit = () => {
-            void flow.fitView(fitOf(leftRoom, rightRoom)).then(() => requestAnimationFrame(measure));
+            void flow.fitView(fitOf(leftRoom)).then(() => requestAnimationFrame(measure));
         };
         refit();
         const observer = new ResizeObserver(refit);
@@ -98,7 +97,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
         for(const holder of holders.current.values()) observer.observe(holder);
 
         return () => observer.disconnect();
-    }, [flow, leftRoom, rightRoom, measure, anchorKey]);
+    }, [flow, leftRoom, measure, anchorKey]);
 
     const holderRef = (key: string) => (node: HTMLDivElement | null) => {
         if(node === null) holders.current.delete(key);
@@ -119,7 +118,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
                 nodesDraggable={false}
                 nodesConnectable={false}
                 fitView
-                fitViewOptions={fitOf(leftRoom, rightRoom)}
+                fitViewOptions={fitOf(leftRoom)}
                 minZoom={0.3}
                 proOptions={{ hideAttribution: true }}
                 aria-label='Agents of this pipeline and the messages between them'
