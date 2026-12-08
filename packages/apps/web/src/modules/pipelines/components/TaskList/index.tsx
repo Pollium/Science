@@ -70,7 +70,7 @@ const TaskRow = ({ task, nameOf, isOpen, isFresh, onToggle, onSelectAgent }: Tas
     );
 
     return (
-        <li data-state={task.state} className={`rounded-[10px] ${task.state === 'pending' ? 'opacity-70' : ''} ${task.state === 'active' ? 'bg-wait/[0.07]' : ''} ${isFresh ? 'animate-enter' : ''}`}>
+        <li data-state={task.state} className={`rounded-[10px] ${task.state === 'pending' ? 'opacity-70' : ''} ${isFresh ? 'animate-enter' : ''}`}>
             {hasNote ? (
                 <button type='button' aria-expanded={isOpen} aria-controls={noteId} onClick={() => onToggle(task.id)} className={`grid w-full grid-cols-[1rem_minmax(0,1fr)_1rem] items-start gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-hover motion-reduce:transition-none ${isOpen ? 'bg-hover' : ''}`}>
                     <TaskIcon state={task.state} />

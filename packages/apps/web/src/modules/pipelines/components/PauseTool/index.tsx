@@ -21,7 +21,7 @@ const PauseTool = ({ pipeline }: { pipeline: Pipeline }) => {
                 return;
             }
             await pause.run();
-            toast('Paused. The containers keep their files and resume where they stopped.');
+            toast('Paused. The agents stop, and commands already running keep going until they finish.');
         }catch(cause: unknown){
             toastFailure(cause);
         }
@@ -37,7 +37,7 @@ const PauseTool = ({ pipeline }: { pipeline: Pipeline }) => {
     }
 
     return (
-        <button type='button' title='Pause every agent and stop the containers' disabled={pipeline.status === 'done' || pause.loading} onClick={() => void press()} className={`${PILL} bg-pressed ps-3 pe-3.5 text-foreground hover:bg-foreground/15`}>
+        <button type='button' title='Pause every agent. Commands already running keep going' disabled={pipeline.status === 'done' || pause.loading} onClick={() => void press()} className={`${PILL} bg-pressed ps-3 pe-3.5 text-foreground hover:bg-foreground/15`}>
             <Pause aria-hidden='true' className='size-3.5 fill-current' />
             <span className='hidden md:inline'>Pause</span>
         </button>
