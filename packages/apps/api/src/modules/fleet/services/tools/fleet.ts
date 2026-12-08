@@ -4,6 +4,7 @@ import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import AgentNote from '@/modules/fleet/models/AgentNote';
 import { deliver } from '@/modules/fleet/services/inbox';
 import { finishRun } from '@/modules/fleet/services/finish';
+import { gateOf } from '@/modules/fleet/services/gates';
 import { NO_PARAMETERS, Tool, ToolContext, toolOf } from '@/modules/fleet/services/tools/tool';
 import { modelFor } from '@/modules/gateways/services/role-models';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
@@ -87,6 +88,8 @@ const refusalOf = async (pipelineId: string, stage: StageId, kind: ReviewKind): 
     return `${refusal} They already have "${waiting.title}" to decide, so wait for their decision rather than asking again.`;
 };
 
+const FINAL_STAGES: StageId[] = ['critique', 'review'];
+
 const isAsked = (checks: { question: boolean; draft: boolean }, kind: ReviewKind): boolean => kind === 'question' ? checks.question : checks.draft;
 
 export const advanceStage: Tool = toolOf<object>({
@@ -94,11 +97,16 @@ export const advanceStage: Tool = toolOf<object>({
     description: 'Move the pipeline to its next stage once the current stage\'s work is done. The stages are survey, gap, plan, run, write, critique and review, and leaving review completes the pipeline.',
     parameters: NO_PARAMETERS,
     validate: typia.createValidate<object>(),
-    run: async ({ pipeline }) => {
+    run: async (context) => {
+        const { pipeline } = context;
         const current = await pipelineModel(pipeline.id);
         if(current.stage === 'complete') return 'The pipeline is already complete.';
         const checkpoint = await unpassedCheckpoint(pipeline.id, current.stage);
         if(checkpoint !== null && isAsked(current.checks, checkpoint)) return refusalOf(pipeline.id, current.stage, checkpoint);
+        if(FINAL_STAGES.includes(current.stage)){
+            const unfinished = await gateOf(context);
+            if(unfinished !== null) return `The pipeline cannot leave ${current.stage} while the paper still shows it is unfinished. Give each problem below to the agent it belongs to, as tasks, and advance once every check passes.\n\n${unfinished}`;
+        }
         const advanced = await pipelines.advanceStage(pipeline.id);
         const active = advanced.stages.find((stage) => stage.state === 'active');
         if(active !== undefined) return `The pipeline moved to ${active.id}.`;

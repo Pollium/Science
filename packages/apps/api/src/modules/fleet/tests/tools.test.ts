@@ -124,16 +124,16 @@ describe('tools', () => {
         expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps is already running in this workspace, started 42 minutes ago, so it was not started again. Its exit code and last lines reach you as a message when it ends.');
     });
 
-    it('keeps the paper from the researcher while prose_lint cannot run', async () => {
+    it('keeps the paper from the researcher while ready_check cannot run', async () => {
         vi.spyOn(commandRunner, 'runCommand').mockRejectedValue(RunnerErrors.Offline());
         const { asked, pipeline } = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
 
-        expect(toolSaidTo(asked, 'Writer')).toBe('The paper cannot reach the researcher yet, because prose_lint has to pass first and it could not run: the machine is offline (Runner::Offline).');
+        expect(toolSaidTo(asked, 'Writer')).toBe('The paper cannot reach the researcher yet, because ready_check has to pass first and it could not run: the machine is offline (Runner::Offline).\n\nThe paper cannot reach the researcher yet, because prose_lint has to pass first and it could not run: the machine is offline (Runner::Offline).\n\nThe paper cannot reach the researcher yet, because figkit has to pass first and it could not run: the machine is offline (Runner::Offline).');
         expect(await new ReviewService().listOf(ada.labId, pipeline.id)).toEqual([]);
     });
 
     it('sends the paper back when prose_lint fails, and asks the researcher once every gate passes', async () => {
-        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValueOnce({ exitCode: 1, end: 'exit', tail: 'FAIL colons 4.2 per 1,000 words' });
+        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValueOnce({ exitCode: 0, end: 'exit', tail: '' }).mockResolvedValueOnce({ exitCode: 1, end: 'exit', tail: 'FAIL colons 4.2 per 1,000 words' }).mockResolvedValueOnce({ exitCode: 0, end: 'exit', tail: '' });
         const first = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
 
         expect(toolSaidTo(first.asked, 'Writer')).toBe('prose_lint failed, so the paper goes back to the fleet before it reaches the researcher.\nFAIL colons 4.2 per 1,000 words');
@@ -143,7 +143,7 @@ describe('tools', () => {
         ada = await aLab('grace@lab.test');
         const second = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
 
-        expect(seam.mock.calls.slice(1).map(([, call]) => call.title)).toEqual(['prose_lint on the paper', 'figkit check on every figure']);
+        expect(seam.mock.calls.slice(3).map(([, call]) => call.title)).toEqual(['ready_check on the paper', 'prose_lint on the paper', 'figkit check on every figure']);
         expect(await new ReviewService().listOf(ada.labId, second.pipeline.id)).toEqual([expect.objectContaining({ kind: 'paper', state: 'waiting' })]);
         expect((await new PipelineService().read(ada.labId, second.pipeline.id)).status).toBe('review');
     });

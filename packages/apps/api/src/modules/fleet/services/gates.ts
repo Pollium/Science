@@ -1,3 +1,4 @@
+import { craftFiles } from '@/modules/fleet/services/bundle';
 import { commandRunner } from '@/modules/fleet/services/commands';
 import { reasonOf } from '@/modules/fleet/services/failures';
 import { ToolContext } from '@/modules/fleet/services/tools/tool';
@@ -10,9 +11,11 @@ interface Gate{
     command: string;
 }
 
-const PROSE: Gate = { name: 'prose_lint', title: 'prose_lint on the paper', command: 'python3 craft/prose_lint.py paper/sections' };
+const PROSE: Gate = { name: 'prose_lint', title: 'prose_lint on the paper', command: 'python3 craft/prose_lint.py paper' };
+const READY: Gate = { name: 'ready_check', title: 'ready_check on the paper', command: 'python3 craft/ready_check.py paper' };
 const FIGURES: Gate = { name: 'figkit', title: 'figkit check on every figure', command: 'for script in figures/*.py; do [ -e "$script" ] || continue; python3 "$script" || exit 1; done' };
 const WORKSPACE_ROOT = '.';
+const CRAFT = 'craft';
 const GATE_TIMEOUT_MS = 600_000;
 
 const failureOf = async ({ run, pipeline, agent, workspace }: ToolContext, gate: Gate): Promise<string | null> => {
@@ -27,13 +30,20 @@ const failureOf = async ({ run, pipeline, agent, workspace }: ToolContext, gate:
     }
 };
 
+const refreshCraft = async ({ workspace }: ToolContext) => {
+    for(const file of craftFiles()) await workspace.write(`${CRAFT}/${file.path}`, file.text);
+};
+
 export const gateOf = async (context: ToolContext): Promise<string | null> => {
     const { blocksProse, blocksFigures } = await gatesOf(context.run.labId);
-    const gates = [...(blocksProse ? [PROSE] : []), ...(blocksFigures ? [FIGURES] : [])];
+    const gates = [READY, ...(blocksProse ? [PROSE] : []), ...(blocksFigures ? [FIGURES] : [])];
+    await refreshCraft(context);
+    await context.workspace.compile();
+    const failures: string[] = [];
     for(const gate of gates){
         const failure = await failureOf(context, gate);
-        if(failure !== null) return failure;
+        if(failure !== null) failures.push(failure);
     }
 
-    return null;
+    return failures.length === 0 ? null : failures.join('\n\n');
 };

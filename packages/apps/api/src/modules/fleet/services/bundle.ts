@@ -12,7 +12,7 @@ const PART = /^## Part (\d+) /;
 
 const templateSources = import.meta.glob<string>(['../../../../../../../templates/*/**/*', '!**/sample/**', '!**/template.json'], { query: '?raw', import: 'default', eager: true });
 
-const craftSources = import.meta.glob<string>('../../../../../../../craft/{prose_lint.py,figkit.py,science.mplstyle,writing.md,figures.md}', { query: '?raw', import: 'default', eager: true });
+const craftSources = import.meta.glob<string>('../../../../../../../craft/{prose_lint.py,figkit.py,ready_check.py,science.mplstyle,writing.md,figures.md}', { query: '?raw', import: 'default', eager: true });
 
 const filesUnder = (sources: Record<string, string>, folder: string): BundledFile[] => Object.entries(sources)
     .filter(([key]) => key.startsWith(folder))

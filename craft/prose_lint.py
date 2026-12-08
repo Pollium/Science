@@ -51,6 +51,7 @@ SENTINEL = "\x01"
 PROTECTED_DOT = "\x02"
 MATH_PLACEHOLDER = "X"
 SUPPORTED_SUFFIXES = (".tex", ".md", ".markdown")
+VENDORED = re.compile(r"(?:^|/)(?:build|estilo[^/]*|styles?|packages|assets|refs?|templates?)(?:/|$)", re.IGNORECASE)
 
 BANNED_PHRASES = (
     (r"\bdelv(?:e|es|ed|ing)\b|\bdeep[- ]dive\b", "say what you did: 'we measured', 'we compare'"),
@@ -916,7 +917,7 @@ def collect_paths(arguments):
     for argument in arguments:
         path = Path(argument)
         if path.is_dir():
-            paths.extend(sorted(candidate for candidate in path.rglob("*") if candidate.suffix in SUPPORTED_SUFFIXES))
+            paths.extend(sorted(candidate for candidate in path.rglob("*") if candidate.suffix in SUPPORTED_SUFFIXES and not VENDORED.search(candidate.relative_to(path).as_posix())))
         elif path.is_file() and path.suffix in SUPPORTED_SUFFIXES:
             paths.append(path)
         else:

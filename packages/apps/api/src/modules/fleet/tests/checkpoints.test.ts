@@ -1,6 +1,7 @@
 import AgentService from '@/modules/agents/services/agents';
 import { runnerUrl } from '@/modules/clusters/tests/support';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
+import { commandRunner } from '@/modules/fleet/services/commands';
 import { Asked, Script, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
 import LiteratureService from '@/modules/literature/services/literature';
 import PipelineService from '@/modules/pipelines/services/pipelines';
@@ -28,6 +29,7 @@ const NOVELTY_WORK = [
 
 const START_NOVELTY = { calls: [{ name: 'create_agent', args: { role: 'novelty', name: 'Novelty', lane: 'Question', brief: 'Check whether the gap is open.', start: true } }] };
 
+const lastToolSaidTo = (asked: Asked[], agent: string): string => asked.filter((entry) => entry.agent === agent).at(-1)?.messages.findLast((message) => message.role === 'tool')?.content ?? '';
 const lastSaidTo = (asked: Asked[], agent: string): string => asked.filter((entry) => entry.agent === agent).at(-1)?.messages.at(-1)?.content ?? '';
 
 describe('checkpoints', () => {
@@ -125,5 +127,19 @@ describe('checkpoints', () => {
 
         expect(await drain()).toEqual([]);
         expect((await new PipelineService().read(ada.labId, pipeline.id)).stages.find((stage) => stage.state === 'active')?.id).toBe('plan');
+    });
+    it('keeps the pipeline in critique while ready_check finds the paper unfinished', async () => {
+        const advance = { calls: [{ name: 'advance_stage', args: {} }] };
+        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValue({ exitCode: 1, end: 'exit', tail: 'paper/main.tex:12: open flag for the authors: % FLAG rerun with the fixed build' });
+        const { asked, drain, pipeline } = await begin({ 'Orchestrator': [START_NOVELTY, { text: 'Waiting.' }, advance] }, false);
+        for(let step = 0; step < 5; step++) await new PipelineService().advanceStage(pipeline.id);
+        const orchestrator = (await new AgentService().listOf(ada.labId, pipeline.id))[0];
+        await new AgentService().send(ada.labId, pipeline.id, { toId: orchestrator.id, body: 'The critique is done.' });
+
+        expect(await drain()).toEqual([]);
+        expect(lastToolSaidTo(asked, 'Orchestrator')).toContain('The pipeline cannot leave critique while the paper still shows it is unfinished.');
+        expect(lastToolSaidTo(asked, 'Orchestrator')).toContain('% FLAG rerun with the fixed build');
+        expect(seam.mock.calls.map(([, call]) => call.title)).toContain('ready_check on the paper');
+        expect((await new PipelineService().read(ada.labId, pipeline.id)).stages.find((stage) => stage.state === 'active')?.id).toBe('critique');
     });
 });
