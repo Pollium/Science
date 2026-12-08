@@ -123,10 +123,15 @@ under it writes to any agent. Deciding on the graph or in Review is the same req
 waiting when its `agent.changed` frame arrives. Besides approving, sending back and rejecting, the
 researcher can leave the choice to the agent (`delegated`), which reports what it chose.
 
-The fleet graph is `@xyflow/react` drawn on a grid. Each agent has a `lane` and a `row` from the api, and
-`utils/routing.ts` turns those slots into positions and orthogonal paths that run only through the
-corridors between lanes and the gaps between rows, with their own track where wires share a corridor.
-Messages fold into one edge per pair of agents, with an arrow at each end that receives. The last few
+The fleet graph is `@xyflow/react` drawn on a grid. Each agent has a `lane` and a `row` from the api, but
+those are only where the orchestrator created it: `utils/layout.ts` re-places the agents for whoever is
+looking, ordering the columns and the rows inside them so the wires cross as little as they can, and
+`hooks/use-placement.ts` keeps the last arrangement and holds it until a new one removes at least two
+crossings, so the cards do not jump each time two agents speak for the first time. `utils/routing.ts`
+turns the slots into positions and orthogonal paths that run only through the corridors between lanes
+and the gaps between rows, ordering the tracks where wires share a corridor so that they cross least,
+and `utils/crossings.ts` counts those crossings on the drawn paths, which is what the layout minimises.
+`pnpm --filter @science/web test` holds the layout to that on two real fleets. Messages fold into one edge per pair of agents, with an arrow at each end that receives. The last few
 messages run a dot along their edge, planned agents are dashed, and selecting an agent dims every edge it
 is not on. Live edges and their dots take `--series` and a moving dash, and only the agent waiting for
 the researcher gets a soft amber border. A tally under the graph counts agents by status. xyflow 13 reads

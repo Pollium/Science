@@ -7,6 +7,9 @@ export default readableConfig({
         react(),
         tailwindcss()
     ],
+    test: {
+        environment: 'node'
+    },
     server: {
         port: Number(process.env.WEB_PORT ?? 5181),
         proxy: {

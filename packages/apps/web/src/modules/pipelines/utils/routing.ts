@@ -30,20 +30,40 @@ interface Port{
     order: number;
 }
 
-interface Segment{
+interface Vertical{
     id: string;
     corridor: string;
+    lefts: number[];
+    rights: number[];
+    low: number;
+    high: number;
+    order: number;
+}
+
+export type Hang = 'up' | 'down' | 'center';
+
+interface Horizontal{
+    id: string;
+    corridor: string;
+    hang: Hang;
+    first: number;
+    last: number;
+    isFromAbove: boolean;
+    isToBelow: boolean;
     order: number;
 }
 
 export const NODE_WIDTH = 188;
 export const NODE_HEIGHT = 92;
 const LANE_GAP = 84;
-const ROW_GAP = 36;
+export const ROW_GAP = 36;
 export const LANE_WIDTH = NODE_WIDTH + LANE_GAP;
 export const ROW_HEIGHT = NODE_HEIGHT + ROW_GAP;
 const TRACK = 8;
 const CORNER = 7;
+const TOUCH = 0.5;
+const REORDER_PASSES = 8;
+const MARGIN = 10;
 
 const leftOf = (slot: Slot): number => slot.lane * LANE_WIDTH;
 const rightOf = (slot: Slot): number => leftOf(slot) + NODE_WIDTH;
@@ -78,41 +98,137 @@ const place = (links: Link[], slots: Map<string, Slot>): Placed[] => {
     return placed;
 };
 
-const sharesOf = <T extends { id: string; order: number }>(items: T[], groupOf: (item: T) => string): Map<string, number> => {
-    const groups = new Map<string, T[]>();
-    for(const item of items) groups.set(groupOf(item), [...(groups.get(groupOf(item)) ?? []), item]);
-    const shares = new Map<string, number>();
-    for(const members of groups.values()){
-        const sorted = [...members].sort((left, right) => left.order - right.order);
-        sorted.forEach((member, position) => shares.set(member.id, (position - (sorted.length - 1) / 2)));
-    }
-
-    return shares;
-};
-
 const startSide = (placed: Placed): string => placed.isInward ? 'left' : 'right';
 
 const endSide = (placed: Placed): string => placed.from.lane === placed.to.lane ? startSide(placed) : 'left';
 
 const sameLaneCorridor = (placed: Placed): number => placed.isInward ? placed.from.lane - 1 : placed.from.lane;
 
+const turnOf = (placed: Placed, other: Slot): number => isSpanning(placed) ? gapY(placed.gap) : middleOf(other);
+
 const portsOf = (placed: Placed): Port[] => [
-    { id: `${placed.id}:start`, group: `${placed.from.lane}.${placed.from.row}:${startSide(placed)}`, slot: placed.from, order: middleOf(placed.to) },
-    { id: `${placed.id}:end`, group: `${placed.to.lane}.${placed.to.row}:${endSide(placed)}`, slot: placed.to, order: middleOf(placed.from) }
+    { id: `${placed.id}:start`, group: `${placed.from.lane}.${placed.from.row}:${startSide(placed)}`, slot: placed.from, order: turnOf(placed, placed.to) + middleOf(placed.to) * 1e-4 },
+    { id: `${placed.id}:end`, group: `${placed.to.lane}.${placed.to.row}:${endSide(placed)}`, slot: placed.to, order: turnOf(placed, placed.from) + middleOf(placed.from) * 1e-4 }
 ];
 
-const segmentsOf = (placed: Placed): Segment[] => {
-    const top = Math.min(middleOf(placed.from), middleOf(placed.to));
-    if(!isSpanning(placed)) return [{ id: `${placed.id}:0`, corridor: `v${sameLaneCorridor(placed)}`, order: top }];
+const portSpacing = (count: number): number => NODE_HEIGHT / (count + 1);
+
+const verticalOf = (id: string, corridor: string, lefts: number[], rights: number[]): Vertical => {
+    const all = [...lefts, ...rights];
+    const [low, high] = [Math.min(...all), Math.max(...all)];
+
+    return { id, corridor, lefts, rights, low, high, order: low };
+};
+
+const verticalsOf = (placed: Placed, portY: (id: string) => number): Vertical[] => {
+    const startY = portY(`${placed.id}:start`);
+    const endY = portY(`${placed.id}:end`);
+    if(!isSpanning(placed)){
+        const startAttach = placed.isInward ? 'rights' : 'lefts';
+        const endAttach = placed.from.lane === placed.to.lane ? startAttach : 'rights';
+        const sides: Record<string, number[]> = { lefts: [], rights: [] };
+        sides[startAttach].push(startY);
+        sides[endAttach].push(endY);
+
+        return [verticalOf(`${placed.id}:0`, `v${sameLaneCorridor(placed)}`, sides.lefts, sides.rights)];
+    }
+    const gap = gapY(placed.gap);
 
     return [
-        { id: `${placed.id}:0`, corridor: `v${placed.from.lane}`, order: top },
-        { id: `${placed.id}:1`, corridor: `h${placed.gap}`, order: placed.from.lane },
-        { id: `${placed.id}:2`, corridor: `v${placed.to.lane - 1}`, order: top }
+        verticalOf(`${placed.id}:0`, `v${placed.from.lane}`, [startY], [gap]),
+        verticalOf(`${placed.id}:2`, `v${placed.to.lane - 1}`, [gap], [endY])
     ];
 };
 
-const portSpacing = (count: number): number => NODE_HEIGHT / (count + 1);
+const hangOf = (gap: number, rows: number): Hang => {
+    if(gap === 0) return 'up';
+
+    return gap === rows ? 'down' : 'center';
+};
+
+const horizontalsOf = (placed: Placed, portY: (id: string) => number, rows: number): Horizontal[] => {
+    if(!isSpanning(placed)) return [];
+    const gap = gapY(placed.gap);
+
+    return [{ id: `${placed.id}:1`, corridor: `h${placed.gap}`, hang: hangOf(placed.gap, rows), first: placed.from.lane, last: placed.to.lane - 1, isFromAbove: portY(`${placed.id}:start`) < gap, isToBelow: portY(`${placed.id}:end`) > gap, order: placed.from.lane }];
+};
+
+const countInside = (values: number[], low: number, high: number): number => {
+    let count = 0;
+    for(const value of values){
+        if(value > low + TOUCH && value < high - TOUCH) count++;
+    }
+
+    return count;
+};
+
+const verticalCost = (left: Vertical, right: Vertical): number => countInside(left.rights, right.low, right.high) + countInside(right.lefts, left.low, left.high);
+
+const reach = (corridor: number, first: number, last: number): number => {
+    if(corridor === first || corridor === last) return 0.5;
+
+    return corridor > first && corridor < last ? 1 : 0;
+};
+
+const horizontalCost = (above: Horizontal, below: Horizontal): number => {
+    const belowStart = below.isFromAbove ? reach(below.first, above.first, above.last) : 0;
+    const aboveStart = above.isFromAbove ? 0 : reach(above.first, below.first, below.last);
+    const aboveEnd = above.isToBelow ? reach(above.last, below.first, below.last) : 0;
+    const belowEnd = below.isToBelow ? 0 : reach(below.last, above.first, above.last);
+
+    return belowStart + aboveStart + aboveEnd + belowEnd;
+};
+
+const reordered = <T extends { order: number }>(members: T[], costOf: (first: T, second: T) => number): T[] => {
+    const items = [...members].sort((left, right) => left.order - right.order);
+    const count = items.length;
+    const before = items.map((first) => items.map((second) => first === second ? 0 : costOf(first, second)));
+    let ordered = items.map((_, index) => index);
+    for(let pass = 0; pass < REORDER_PASSES; pass++){
+        let isBetter = false;
+        for(let item = 0; item < count; item++){
+            const others = ordered.filter((other) => other !== item);
+            const current = ordered.indexOf(item);
+            let bestPosition = current;
+            let bestCost = Infinity;
+            for(let position = 0; position <= others.length; position++){
+                let cost = 0;
+                for(let index = 0; index < others.length; index++) cost += index < position ? before[others[index]][item] : before[item][others[index]];
+                if(cost < bestCost - 1e-9 || (Math.abs(cost - bestCost) <= 1e-9 && position === current)){
+                    bestCost = cost;
+                    bestPosition = position;
+                }
+            }
+            if(bestPosition === current) continue;
+            others.splice(bestPosition, 0, item);
+            ordered = others;
+            isBetter = true;
+        }
+        if(!isBetter) break;
+    }
+
+    return ordered.map((index) => items[index]);
+};
+
+const sharesOf = <T extends { id: string; order: number }>(items: T[], groupOf: (item: T) => string, costOf?: (first: T, second: T) => number, roomOf?: (item: T) => number, hangOf?: (item: T) => Hang): Map<string, number> => {
+    const groups = new Map<string, T[]>();
+    for(const item of items){
+        const group = groupOf(item);
+        const members = groups.get(group);
+        if(members === undefined) groups.set(group, [item]);
+        else members.push(item);
+    }
+    const shares = new Map<string, number>();
+    for(const members of groups.values()){
+        const sorted = costOf === undefined ? [...members].sort((left, right) => left.order - right.order) : reordered(members, costOf);
+        const fit = roomOf === undefined || sorted.length < 2 ? 1 : Math.min(1, roomOf(sorted[0]) / ((sorted.length - 1) * TRACK));
+        const hang = hangOf === undefined ? 'center' : hangOf(sorted[0]);
+        const origin = hang === 'up' ? sorted.length - 1 : hang === 'down' ? 0 : (sorted.length - 1) / 2;
+        sorted.forEach((member, position) => shares.set(member.id, (position - origin) * fit));
+    }
+
+    return shares;
+};
 
 const pathOf = (placed: Placed, portY: (id: string) => number, track: (id: string) => number): Point[] => {
     const startY = portY(`${placed.id}:start`);
@@ -132,9 +248,7 @@ const pathOf = (placed: Placed, portY: (id: string) => number, track: (id: strin
 export const route = (links: Link[], slots: Map<string, Slot>): Map<string, Point[]> => {
     const placed = place(links, slots);
     const ports = placed.flatMap(portsOf);
-    const segments = placed.flatMap(segmentsOf);
     const portShares = sharesOf(ports, (port) => port.group);
-    const trackShares = sharesOf(segments, (segment) => segment.corridor);
     const groupSizes = new Map<string, number>();
     for(const port of ports) groupSizes.set(port.group, (groupSizes.get(port.group) ?? 0) + 1);
     const portById = new Map(ports.map((port) => [port.id, port]));
@@ -145,7 +259,10 @@ export const route = (links: Link[], slots: Map<string, Slot>): Map<string, Poin
 
         return middleOf(port.slot) + (portShares.get(id) ?? 0) * portSpacing(groupSizes.get(port.group) ?? 1);
     };
-    const track = (id: string): number => (trackShares.get(id) ?? 0) * TRACK;
+    const rows = Math.max(...[...slots.values()].map((slot) => slot.row)) + 1;
+    const verticalShares = sharesOf(placed.flatMap((entry) => verticalsOf(entry, portY)), (vertical) => vertical.corridor, verticalCost, () => LANE_GAP - 2 * MARGIN);
+    const horizontalShares = sharesOf(placed.flatMap((entry) => horizontalsOf(entry, portY, rows)), (horizontal) => horizontal.corridor, horizontalCost, (horizontal) => horizontal.hang === 'center' ? ROW_GAP - 2 * MARGIN : Infinity, (horizontal) => horizontal.hang);
+    const track = (id: string): number => (verticalShares.get(id) ?? horizontalShares.get(id) ?? 0) * TRACK;
 
     return new Map(placed.map((entry) => {
         const points = pathOf(entry, portY, track);

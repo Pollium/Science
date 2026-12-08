@@ -1,6 +1,7 @@
 import AgentNode from '@/modules/pipelines/components/AgentNode';
 import LaneNode from '@/modules/pipelines/components/LaneNode';
 import RoutedEdge from '@/modules/pipelines/components/RoutedEdge';
+import { usePlacement } from '@/modules/pipelines/hooks/use-placement';
 import { AgentFlowNode, LaneFlowNode, RoutedFlowEdge, edgesOf, laneNodesOf, nodesOf } from '@/modules/pipelines/utils/graph';
 import { NODE_HEIGHT, slotPosition } from '@/modules/pipelines/utils/routing';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
@@ -56,6 +57,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
     const holders = useRef(new Map<string, HTMLElement>());
     const [flow, setFlow] = useState<ReactFlowInstance<AgentFlowNode | LaneFlowNode, RoutedFlowEdge> | null>(null);
     const [ties, setTies] = useState<Tie[]>([]);
+    const placement = usePlacement(agents, messages, lanes);
     const leftRoom = isAsideRoomy || docks.some((dock) => dock.isRoomy) ? DOCK_ROOM : PADDING;
     const anchorKey = docks.map((dock) => [dock.key, dock.agentId, dock.tone].join(FIELD)).join(ENTRY);
 
@@ -70,7 +72,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
             const target = agents.find((agent) => agent.id === agentId);
             const card = holders.current.get(key)?.firstElementChild?.getBoundingClientRect();
             if(target === undefined || card === undefined) return [];
-            const slot = slotPosition(target);
+            const slot = slotPosition(placement.slots.get(target.id) ?? target);
             const node = flow.flowToScreenPosition({ x: slot.x, y: slot.y + NODE_HEIGHT / 2 });
             const startX = card.right - frame.left;
             const startY = Math.min(card.top + DOCK_ANCHOR, card.top + card.height / 2) - frame.top;
@@ -81,7 +83,7 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
 
             return [{ key, tone: tone === 'wait' ? 'wait' : 'line', d: `M ${startX} ${startY} C ${startX + bend} ${startY}, ${endX - bend} ${endY}, ${endX} ${endY}`, x: endX, y: endY }];
         }));
-    }, [flow, agents, anchorKey]);
+    }, [flow, agents, placement, anchorKey]);
 
     useEffect(() => {
         const node = box.current;
@@ -106,8 +108,8 @@ const AgentGraph = ({ agents, lanes, messages, selectedId, aside, isAsideRoomy, 
     return (
         <div ref={box} className='relative h-full w-full'>
             <ReactFlow
-                nodes={[...laneNodesOf(lanes), ...nodesOf(agents, messages.at(-1), selectedId)]}
-                edges={edgesOf(agents, messages, selectedId)}
+                nodes={[...laneNodesOf(placement.lanes, placement.top), ...nodesOf(agents, placement.slots, messages.at(-1), selectedId)]}
+                edges={edgesOf(agents, messages, placement.slots, selectedId)}
                 nodeTypes={NODE_TYPES}
                 edgeTypes={EDGE_TYPES}
                 onInit={setFlow}

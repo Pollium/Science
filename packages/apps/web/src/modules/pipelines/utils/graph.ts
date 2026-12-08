@@ -1,4 +1,5 @@
-import { LANE_WIDTH, Link, Point, Slot, route, slotPosition } from '@/modules/pipelines/utils/routing';
+import { Arrangement, arrange } from '@/modules/pipelines/utils/layout';
+import { LANE_WIDTH, Link, Point, ROW_GAP, Slot, route, slotPosition } from '@/modules/pipelines/utils/routing';
 import { Agent, AgentMessage } from '@science/contracts/agents/domain';
 import { Edge, Node } from '@xyflow/react';
 
@@ -38,22 +39,30 @@ interface Pair{
     last: AgentMessage | null;
 }
 
-const LANE_LABEL_OFFSET = 44;
+export interface Placement{
+    slots: Map<string, Slot>;
+    lanes: string[];
+    top: number;
+    arrangement: Arrangement;
+}
+
+const LANE_LABEL_CLEARANCE = 26;
+const LANE_LABEL_FLOOR = -ROW_GAP / 2;
 const FLOWING_COUNT = 4;
 
-export const laneNodesOf = (lanes: string[]): LaneFlowNode[] => lanes.flatMap((label, index) => label === '' ? [] : [{
+export const laneNodesOf = (lanes: string[], top: number): LaneFlowNode[] => lanes.flatMap((label, index) => label === '' ? [] : [{
     id: `lane:${label}`,
     type: 'lane',
-    position: { x: index * LANE_WIDTH, y: -LANE_LABEL_OFFSET },
+    position: { x: index * LANE_WIDTH, y: Math.min(top, LANE_LABEL_FLOOR) - LANE_LABEL_CLEARANCE },
     selectable: false,
     draggable: false,
     data: { label }
 }]);
 
-export const nodesOf = (agents: Agent[], latest: AgentMessage | undefined, selectedId: string | null): AgentFlowNode[] => agents.map((agent) => ({
+export const nodesOf = (agents: Agent[], slots: Map<string, Slot>, latest: AgentMessage | undefined, selectedId: string | null): AgentFlowNode[] => agents.map((agent) => ({
     id: agent.id,
     type: 'agent',
-    position: slotPosition(agent),
+    position: slotPosition(slots.get(agent.id) ?? agent),
     selected: agent.id === selectedId,
     data: { agent, isLatest: latest !== undefined && (latest.fromId === agent.id || latest.toId === agent.id) }
 }));
@@ -90,9 +99,20 @@ const focusOf = (pair: Pair, selectedId: string | null): string => {
     return pair.source === selectedId || pair.target === selectedId ? 'is-focus' : 'is-dim';
 };
 
-export const edgesOf = (agents: Agent[], messages: AgentMessage[], selectedId: string | null): RoutedFlowEdge[] => {
+export const placementKey = (agents: Agent[], messages: AgentMessage[], lanes: string[]): string => [lanes.join(','), agents.map((agent) => `${agent.id}.${agent.lane}.${agent.row}`).sort().join(','), pairsOf(agents, messages).map((pair) => pair.id).sort().join(',')].join('/');
+
+export const placementOf = (agents: Agent[], messages: AgentMessage[], lanes: string[], previous: Arrangement | null): Placement => {
+    const links = pairsOf(agents, messages).map((pair) => ({ id: pair.id, from: pair.source, to: pair.target }));
+    const first = agents.find((agent) => agent.role === 'orchestrator')?.lane ?? 0;
+    const arrangement = arrange(agents, links, first, previous);
+
+    const top = Math.min(0, ...[...route(links, arrangement.slots).values()].flat().map((point) => point.y));
+
+    return { slots: arrangement.slots, lanes: arrangement.order.map((lane) => lanes[lane] ?? ''), top, arrangement };
+};
+
+export const edgesOf = (agents: Agent[], messages: AgentMessage[], slots: Map<string, Slot>, selectedId: string | null): RoutedFlowEdge[] => {
     const pairs = pairsOf(agents, messages);
-    const slots = new Map<string, Slot>(agents.map((agent) => [agent.id, agent]));
     const links: Link[] = pairs.map((pair) => ({ id: pair.id, from: pair.source, to: pair.target }));
     const paths = route(links, slots);
     const flowing = new Set(messages.slice(-FLOWING_COUNT).map((message) => message.id));
