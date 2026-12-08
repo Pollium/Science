@@ -1,10 +1,11 @@
-import Tool from '@/shared/components/Tool';
 import { toastFailure } from '@/modules/pipelines/utils/copy';
 import { toast } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { Pipeline } from '@science/contracts/pipelines/domain';
 import { pipelineRoutes } from '@science/contracts/pipelines/routes';
 import { Pause, Play } from 'lucide-react';
+
+const PILL = 'flex h-8 shrink-0 items-center gap-1.5 rounded-full text-[12.5px] font-medium transition-colors disabled:opacity-40 motion-reduce:transition-none';
 
 const PauseTool = ({ pipeline }: { pipeline: Pipeline }) => {
     const target = { path: { id: pipeline.id } };
@@ -26,9 +27,21 @@ const PauseTool = ({ pipeline }: { pipeline: Pipeline }) => {
         }
     };
 
-    if(isPaused) return <Tool icon={Play} label='Resume' hint='Start every agent where it stopped' isDisabled={resume.loading || pipeline.movingTo !== null} onPress={() => void press()} />;
+    if(isPaused){
+        return (
+            <button type='button' title='Start every agent where it stopped' disabled={resume.loading || pipeline.movingTo !== null} onClick={() => void press()} className={`${PILL} bg-foreground ps-3 pe-3.5 text-panel hover:opacity-90`}>
+                <Play aria-hidden='true' className='size-3.5 fill-current' />
+                <span className='hidden md:inline'>Resume</span>
+            </button>
+        );
+    }
 
-    return <Tool icon={Pause} label='Pause' hint='Pause every agent and stop the containers' isDisabled={pipeline.status === 'done' || pause.loading} onPress={() => void press()} />;
+    return (
+        <button type='button' title='Pause every agent and stop the containers' disabled={pipeline.status === 'done' || pause.loading} onClick={() => void press()} className={`${PILL} bg-pressed ps-3 pe-3.5 text-foreground hover:bg-foreground/15`}>
+            <Pause aria-hidden='true' className='size-3.5 fill-current' />
+            <span className='hidden md:inline'>Pause</span>
+        </button>
+    );
 };
 
 export default PauseTool;

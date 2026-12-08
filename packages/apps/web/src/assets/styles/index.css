@@ -523,6 +523,45 @@ body {
     mask-image: linear-gradient(to right, black calc(100% - 4rem), transparent);
 }
 
+@property --turn {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+.autopilot-ring {
+    isolation: isolate;
+}
+
+.autopilot-ring::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--turn), transparent 0 52%, color-mix(in oklab, var(--foreground) 90%, transparent) 76%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 400ms;
+    pointer-events: none;
+}
+
+.autopilot-ring[data-on="true"]::before {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .autopilot-ring[data-on="true"]::before {
+        animation: ring-turn 5s linear infinite;
+    }
+}
+
+@keyframes ring-turn {
+    to { --turn: 360deg; }
+}
+
 @media (prefers-reduced-transparency: reduce) {
     :root {
         --glass: var(--raised);

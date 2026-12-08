@@ -71,10 +71,12 @@ const PipelinePage = () => {
                             <ExternalLink className='size-[15px]' aria-hidden='true' />
                         </a>
                     ) : null}
-                    <span className='me-2 hidden text-[12px] sm:inline'><StatusText tone={STATUS_TONE[current.status]}>{STATUS_LABEL[current.status]}</StatusText></span>
-                    <span className='me-1 hidden md:block'><ClusterSelect pipeline={current} /></span>
-                    <AutopilotTool pipeline={current} />
-                    <PauseTool pipeline={current} />
+                    {current.status === 'paused' ? null : <span className='me-2 hidden text-[12px] sm:inline'><StatusText tone={STATUS_TONE[current.status]}>{STATUS_LABEL[current.status]}</StatusText></span>}
+                    <div className='flex items-center gap-2'>
+                        <span className='hidden md:block'><ClusterSelect pipeline={current} /></span>
+                        <AutopilotTool pipeline={current} />
+                        <PauseTool pipeline={current} />
+                    </div>
                 </>
             )}>
                 <Link to={back?.to ?? '/pipelines'} className='text-[13px] text-muted hover:text-foreground'>{back?.label ?? 'Pipelines'}</Link>

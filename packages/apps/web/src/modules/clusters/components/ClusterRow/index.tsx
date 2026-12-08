@@ -1,11 +1,10 @@
 import Meter from '@/shared/components/Meter';
-import StatusText, { StatusTone } from '@/shared/components/StatusText';
-import { Cluster, ClusterStatus } from '@science/contracts/clusters/domain';
+import StatusText from '@/shared/components/StatusText';
+import { Cluster } from '@science/contracts/clusters/domain';
 import { elapsed } from '@/shared/utils/format';
 import { gpuList } from '@/modules/clusters/utils/facts';
+import { STATUS_TONE, STATUS_WORD } from '@/modules/clusters/utils/status';
 
-const TONE: Record<ClusterStatus, StatusTone> = { online: 'live', busy: 'wait', offline: 'idle' };
-const STATE: Record<ClusterStatus, string> = { online: 'Online', busy: 'Busy', offline: 'Offline' };
 const PERCENT = 100;
 
 const ClusterRow = ({ cluster }: { cluster: Cluster }) => {
@@ -20,7 +19,7 @@ const ClusterRow = ({ cluster }: { cluster: Cluster }) => {
                 <span className='w-9 shrink-0 text-right text-[12px] text-faint tabular-nums'>{Math.round(cluster.load * PERCENT)}%</span>
             </span>
             <span className='text-right text-[12.5px]'>
-                <StatusText tone={TONE[cluster.status]}>{cluster.status === 'offline' ? `${STATE.offline} ${elapsed(cluster.lastSeenAt)}` : STATE[cluster.status]}</StatusText>
+                <StatusText tone={STATUS_TONE[cluster.status]}>{cluster.status === 'offline' ? `${STATUS_WORD.offline} ${elapsed(cluster.lastSeenAt)}` : STATUS_WORD[cluster.status]}</StatusText>
             </span>
         </li>
     );
