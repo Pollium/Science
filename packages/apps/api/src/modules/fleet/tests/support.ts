@@ -34,6 +34,19 @@ export interface AskedMessage{
     role: string;
     content: string;
     tool_calls?: Named[];
+    pictures?: string[];
+}
+
+interface WirePart{
+    type: string;
+    text?: string;
+    image_url?: { url: string };
+}
+
+interface WireMessage{
+    role: string;
+    content: string | WirePart[];
+    tool_calls?: Named[];
 }
 
 export interface Asked{
@@ -45,7 +58,7 @@ export interface Asked{
 
 interface ChatBody{
     model: string;
-    messages: AskedMessage[];
+    messages: WireMessage[];
     tools?: Named[];
 }
 
@@ -67,6 +80,10 @@ const AGENT = /^## You\nYou are (.+)\.$/m;
 const PDF = '%PDF-1.5\n1 0 obj << /Type /Page >> endobj\n2 0 obj << /Type /Page >> endobj\n';
 
 const parseChat = typia.json.createAssertParse<ChatBody>();
+
+const askedOf = ({ content, ...rest }: WireMessage): AskedMessage => typeof content === 'string'
+    ? { ...rest, content }
+    : { ...rest, content: content.map((part) => part.text ?? '').join(''), pictures: content.flatMap((part) => part.image_url === undefined ? [] : [part.image_url.url]) };
 const assertTargeted = typia.createAssert<Targeted>();
 const assertRemoval = typia.createAssert<WorkspaceRemoval>();
 
@@ -95,8 +112,9 @@ export const scriptedGateway = (script: Script) => {
         if(url.hostname === OPENALEX_HOST) return openAlex(url);
         if(url.pathname === '/res/v1/llm/context') return new Response(JSON.stringify(SEARCHED), { headers: { 'content-type': 'application/json' } });
         const body = parseChat(String(init?.body));
-        const agent = AGENT.exec(body.messages[0]?.content ?? '')?.[1] ?? null;
-        asked.push({ agent, model: body.model, messages: body.messages, tools: (body.tools ?? []).map((tool) => tool.function.name) });
+        const messages = body.messages.map(askedOf);
+        const agent = AGENT.exec(messages[0]?.content ?? '')?.[1] ?? null;
+        asked.push({ agent, model: body.model, messages, tools: (body.tools ?? []).map((tool) => tool.function.name) });
         if(agent === null) return sse(chunksOf({ text: SUMMARY_TEXT }, asked.length));
 
         return sse(chunksOf(left.get(agent)?.shift() ?? { text: IDLE_TEXT }, asked.length));

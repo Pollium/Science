@@ -35,6 +35,10 @@ export class FleetWorkspace{
         return mediaType.startsWith(TEXT_MEDIA) ? new TextDecoder().decode(bytes) : null;
     }
 
+    readBytes(path: string): Promise<{ mediaType: string; bytes: Uint8Array }>{
+        return runnerHub.call(this.#workspace.clusterId, { type: 'files.read', ...this.#target(), path });
+    }
+
     write(path: string, text: string): Promise<void>{
         return this.writeBytes(path, new TextEncoder().encode(text));
     }

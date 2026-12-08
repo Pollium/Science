@@ -232,6 +232,8 @@ def check(fig, venue_name: str, span: str | float | None = None) -> list[Issue]:
     issues += _check_offset_text(fig)
     issues += _check_line_widths(fig, scale)
     issues += _check_default_style(fig)
+    issues += _check_code_names(texts)
+    issues += _check_unnamed_ticks(fig)
     return issues
 
 
@@ -378,6 +380,45 @@ def _check_overlaps(texts, fig, renderer) -> list[Issue]:
     for text, box in boxes:
         if min(box.x0 - canvas.x0, box.y0 - canvas.y0, canvas.x1 - box.x1, canvas.y1 - box.y1) < -tolerance:
             issues.append(Issue("clipped", f"{text.get_text()!r} runs past the figure edge"))
+    return issues
+
+
+CODE_NAME = re.compile(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b")
+MATH = re.compile(r"\$[^$]*\$")
+
+
+def _check_code_names(texts) -> list[Issue]:
+    issues = []
+    for text in texts:
+        found = CODE_NAME.search(MATH.sub("", text.get_text()))
+        if found:
+            issues.append(Issue("code-name", (
+                f"{found.group(0)!r} is a name from the code, not from the paper: "
+                "write what it is in the words of the text, such as \"MgO, edge dislocation along [100]\""
+            )))
+    return issues
+
+
+def _has_names(ax, axis_name: str) -> bool:
+    axis = ax.xaxis if axis_name == "x" else ax.yaxis
+    if not ax.axison or not axis.get_visible():
+        return True
+    if axis.label.get_text().strip():
+        return True
+    labels = [label.get_text().strip() for label in _tick_labels_in_view(axis)]
+    return not axis.get_majorticklocs().size or any(labels)
+
+
+def _check_unnamed_ticks(fig) -> list[Issue]:
+    issues = []
+    for index, ax in enumerate(fig.axes):
+        for axis_name, siblings in (("x", ax.get_shared_x_axes()), ("y", ax.get_shared_y_axes())):
+            group = siblings.get_siblings(ax)
+            if all(not _has_names(other, axis_name) for other in group) and not _has_names(ax, axis_name):
+                issues.append(Issue("unnamed-ticks", (
+                    f"{_panel_name(ax, index)} has {axis_name} ticks that no label names: "
+                    "name every row or column, or remove the ticks"
+                )))
     return issues
 
 

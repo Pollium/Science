@@ -1,5 +1,5 @@
 import { COMPACT_PROMPT } from '@/modules/fleet/services/prompts';
-import { Llm, LoopMessage, QUIET_MS } from '@/modules/gateways/services/llm';
+import { Llm, LoopMessage, QUIET_MS, unseen } from '@/modules/gateways/services/llm';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 
 export interface Memory{
@@ -35,14 +35,14 @@ const lineOf = (message: LoopMessage): string => {
 };
 
 const cutOf = (history: LoopMessage[]): number => {
-    const sizes = history.map((message) => JSON.stringify(message).length);
+    const sizes = history.map((message) => JSON.stringify(unseen(message)).length);
     const keptFrom = (index: number): number => sizes.slice(index).reduce((sum, size) => sum + size, 0);
 
     return history.findIndex((message, index) => index > 0 && message.role === 'assistant' && history.length - index <= KEPT_MESSAGES && keptFrom(index) <= KEPT_CHARS);
 };
 
 export const compacted = async ({ llm, model, pipelineId, agentId, summary, history }: Compaction): Promise<Memory> => {
-    if(JSON.stringify(history).length <= COMPACT_AT_CHARS) return { summary, history };
+    if(JSON.stringify(history.map(unseen)).length <= COMPACT_AT_CHARS) return { summary, history };
     const cut = cutOf(history);
     if(cut === -1) return { summary, history };
     const transcript = [summary === '' ? '' : `Your summary from before: ${summary}`, ...history.slice(0, cut).map(lineOf)].filter((line) => line !== '').join('\n\n');

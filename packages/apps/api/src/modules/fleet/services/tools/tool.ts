@@ -2,7 +2,7 @@ import AgentModel from '@/modules/agents/models/Agent';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import FleetRun from '@/modules/fleet/models/FleetRun';
 import { FleetWorkspace } from '@/modules/fleet/services/workspace';
-import { Llm, ToolSpec } from '@/modules/gateways/services/llm';
+import { Llm, Picture, ToolSpec } from '@/modules/gateways/services/llm';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { IValidation } from 'typia';
 
@@ -20,6 +20,7 @@ export type Stop = 'continue' | 'wait' | 'finish';
 export interface ToolResult{
     content: string;
     stop: Stop;
+    pictures?: Picture[];
 }
 
 export interface Tool{

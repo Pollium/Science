@@ -1,4 +1,6 @@
+import AgentService from '@/modules/agents/services/agents';
 import { runnerUrl } from '@/modules/clusters/tests/support';
+import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import { CommandResult, StartedRun, commandRunner } from '@/modules/fleet/services/commands';
 import { commandWait } from '@/modules/fleet/services/tools/files';
 import { Asked, Call, RESOLVED_DOI, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
@@ -146,6 +148,15 @@ describe('tools', () => {
         expect(seam.mock.calls.slice(3).map(([, call]) => call.title)).toEqual(['ready_check on the paper', 'prose_lint on the paper', 'figkit check on every figure']);
         expect(await new ReviewService().listOf(ada.labId, second.pipeline.id)).toEqual([expect.objectContaining({ kind: 'paper', state: 'waiting' })]);
         expect((await new PipelineService().read(ada.labId, second.pipeline.id)).status).toBe('review');
+    });
+
+    it('shows the figures agent the figure it asks to look at, once', async () => {
+        const { asked, pipeline } = await run('figures', 'Figures', [{ name: 'write_file', args: { path: 'figures/strain.png', text: 'PNG' } }, { name: 'look_at', args: { path: 'figures/strain.png', page: 1 } }]);
+        const looked = asked.filter((entry) => entry.agent === 'Figures').map((entry) => entry.messages.at(-1));
+        const loop = await AgentLoop.findOneByOrFail({ pipelineId: pipeline.id, agentId: (await new AgentService().listOf(ada.labId, pipeline.id)).find((agent) => agent.name === 'Figures')?.id });
+
+        expect(looked.at(-1)).toMatchObject({ role: 'user', content: 'These are the images you asked to look at.', pictures: [`data:text/plain; charset=utf-8;base64,${Buffer.from('PNG').toString('base64')}`] });
+        expect(JSON.stringify(loop.history)).not.toContain('pictures');
     });
 
     it('writes the paper and refreshes the draft from a build', async () => {

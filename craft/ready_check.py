@@ -3,7 +3,8 @@
 Run from the workspace root: python3 craft/ready_check.py [paper]
 It exits 1 and names every problem when the LaTeX sources carry open flags for the authors, admit
 results that were not checked or rerun, hold placeholders, keep an abstract longer than journals
-take, or build into pages where a table, figure or line runs past the margin.
+take, show too few figures for their length, or build into pages where a table, figure or line
+runs past the margin.
 """
 
 import argparse
@@ -13,6 +14,9 @@ from pathlib import Path
 
 ABSTRACT_MAX_WORDS = 250
 OVERFULL_TOLERANCE_PT = 5.0
+FIGURES_MIN = 4
+WORDS_PER_FIGURE = 2000
+GRAPHIC = re.compile(r"\\includegraphics")
 VENDORED = re.compile(r"(?:^|/)(?:build|estilo[^/]*|styles?|packages|assets|refs?|templates?)(?:/|$)", re.IGNORECASE)
 FLAG = re.compile(r"^\s*%.*\b(?:FLAG|TODO|FIXME|XXX|EDITOR|AUTHORS? (?:TO|SHOULD|MUST)|PLEASE (?:SUPPLY|CONFIRM|ADD|STATE))\b", re.IGNORECASE)
 UNFINISHED = [
@@ -63,6 +67,15 @@ def check_source(path, root, problems):
             problems.append(f"{name}:{number}: the abstract runs {count} words; keep it under {ABSTRACT_MAX_WORDS}, with the problem, the contribution and the main result")
 
 
+def check_figures(paper, problems):
+    texts = [without_comments(path.read_text(encoding="utf-8", errors="replace")) for path in sources(paper)]
+    figures = sum(len(GRAPHIC.findall(text)) for text in texts)
+    words = sum(words_of(text) for text in texts)
+    wanted = max(FIGURES_MIN, round(words / WORDS_PER_FIGURE))
+    if figures < wanted:
+        problems.append(f"paper: {figures} figures for {words} words; a paper this long needs at least {wanted}, so show each main result, the system and the method as figures and keep tables for inventories")
+
+
 def check_build(paper, problems):
     logs = sorted((paper / "build").glob("*.log")) if (paper / "build").is_dir() else []
     if not logs:
@@ -88,6 +101,7 @@ def main():
     problems = []
     for path in sources(paper):
         check_source(path, paper.parent, problems)
+    check_figures(paper, problems)
     check_build(paper, problems)
     for problem in problems:
         print(problem)

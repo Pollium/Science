@@ -15,8 +15,14 @@ export interface ToolCall{
     function: { name: string; arguments: string };
 }
 
+export interface Picture{
+    mediaType: string;
+    data: string;
+}
+
 export type LoopMessage =
     | ChatMessage
+    | { role: 'user'; content: string; pictures: Picture[] }
     | { role: 'assistant'; content: string; tool_calls: ToolCall[] }
     | { role: 'tool'; tool_call_id: string; content: string };
 
@@ -101,6 +107,12 @@ const parseGrounding = typia.json.createIsParse<Grounding>();
 
 export class GatewayError extends Error{}
 
+const wireOf = (message: LoopMessage): object => 'pictures' in message
+    ? { role: message.role, content: [{ type: 'text', text: message.content }, ...message.pictures.map(({ mediaType, data }) => ({ type: 'image_url', image_url: { url: `data:${mediaType};base64,${data}` } }))] }
+    : message;
+
+export const unseen = (message: LoopMessage): LoopMessage => 'pictures' in message ? { role: message.role, content: `${message.content} [${message.pictures.length === 1 ? 'The image was' : 'The images were'} shown to you once and are no longer attached.]` } : message;
+
 export const authHeaders = (key: string): Record<string, string> => ({ 'Authorization': `Bearer ${key}`, 'X-Subscription-Token': key });
 
 const gather = (calls: ToolCall[], deltas: CallDelta[]): ToolCall[] => {
@@ -178,7 +190,7 @@ export class Llm{
             const response = await fetch(`${this.#access.baseUrl}${CHAT_PATH}`, {
                 method: 'POST',
                 headers: { ...authHeaders(this.#access.key), 'Content-Type': 'application/json' },
-                body: JSON.stringify({ model, messages, max_tokens: maxTokens, stream: true, stream_options: { include_usage: true }, ...(tools.length === 0 ? {} : { tools }) }),
+                body: JSON.stringify({ model, messages: messages.map(wireOf), max_tokens: maxTokens, stream: true, stream_options: { include_usage: true }, ...(tools.length === 0 ? {} : { tools }) }),
                 signal: signal === undefined ? quiet.signal : AbortSignal.any([signal, quiet.signal])
             });
             if(!response.ok || response.body === null) throw new GatewayError(`The gateway answered ${response.status}`);

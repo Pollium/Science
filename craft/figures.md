@@ -433,6 +433,8 @@ What `check` detects, and the move that fixes each.
 | `line-weight` | A visible spine, tick, line or line collection under 0.5 pt at print | Thicken it |
 | `style` | Default matplotlib `tab10` colours | `figkit.setup`, the Okabe-Ito cycle |
 | `3d` | A 3D axes | Colour, contours or small multiples |
+| `code-name` | A label holding a name from the code, such as `MgO_edge100` or `fig_b1t` | Write what it is in the words of the paper |
+| `unnamed-ticks` | An axis whose ticks no tick label or axis label names, in any panel that shares it | Name every row and column, or remove the ticks |
 
 `check` cannot judge the message, the chart choice, whether axis ranges are honest, whether raw
 data are shown, whether uncertainty is declared, whether colours mean the same thing across figures,

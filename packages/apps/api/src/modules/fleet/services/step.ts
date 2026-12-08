@@ -13,7 +13,7 @@ import { claim, stepSoon, wake } from '@/modules/fleet/services/schedule';
 import { toolsOf } from '@/modules/fleet/services/tools/roles';
 import { Stop, ToolContext, ToolResult, said } from '@/modules/fleet/services/tools/tool';
 import { FleetWorkspace } from '@/modules/fleet/services/workspace';
-import { Answer, LoopMessage, QUIET_MS, ToolCall, llmFor } from '@/modules/gateways/services/llm';
+import { Answer, LoopMessage, Picture, QUIET_MS, ToolCall, llmFor, unseen } from '@/modules/gateways/services/llm';
 import { modelFor } from '@/modules/gateways/services/role-models';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
@@ -47,6 +47,7 @@ const ANSWER_TOKENS = 8_000;
 const FAILURES_BEFORE_BLOCKED = 3;
 // oxlint-disable-next-line no-control-regex -- Postgres refuses NUL inside text and jsonb, and binary files or output can carry it
 const NUL = /\u0000/g;
+const SHOWN = 'These are the images you asked to look at.';
 
 const agents = new AgentService();
 const pipelines = new PipelineService();
@@ -74,11 +75,14 @@ const resultOf = async (context: ToolContext, call: ToolCall): Promise<ToolResul
 const toolsRun = async (context: ToolContext, calls: ToolCall[]): Promise<Ran> => {
     const messages: LoopMessage[] = [];
     const stops: Stop[] = [];
+    const pictures: Picture[] = [];
     for(const call of calls){
-        const { content, stop } = await resultOf(context, call);
+        const { content, stop, pictures: shown = [] } = await resultOf(context, call);
         messages.push({ role: 'tool', tool_call_id: call.id, content: content.replace(NUL, '') });
         stops.push(stop);
+        pictures.push(...shown);
     }
+    if(pictures.length > 0) messages.push({ role: 'user', content: SHOWN, pictures });
 
     return { messages, stops };
 };
@@ -133,7 +137,7 @@ const think = async (step: Step) => {
     await pipelines.addSpend(pipeline.id, { agentId: agent.id, ...answer.usage, computeHours: 0 });
     const workspace = new FleetWorkspace(await Workspace.findOneByOrFail({ pipelineId: pipeline.id }));
     const { messages, stops } = await toolsRun({ run, pipeline, agent, loop, workspace, llm }, answer.calls);
-    const memory = await compacted({ llm, model, pipelineId: pipeline.id, agentId: agent.id, summary: loop.summary, history: [...history, assistantOf(answer), ...messages] });
+    const memory = await compacted({ llm, model, pipelineId: pipeline.id, agentId: agent.id, summary: loop.summary, history: [...history.map(unseen), assistantOf(answer), ...messages] });
     await settle(step, { ...memory, calls: answer.calls.length, stops });
 };
 
