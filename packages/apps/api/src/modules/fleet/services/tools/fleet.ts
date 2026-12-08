@@ -5,6 +5,7 @@ import AgentNote from '@/modules/fleet/models/AgentNote';
 import { deliver } from '@/modules/fleet/services/inbox';
 import { finishRun } from '@/modules/fleet/services/finish';
 import { gateOf } from '@/modules/fleet/services/gates';
+import { releasePaperAgents } from '@/modules/fleet/services/paper-hold';
 import { NO_PARAMETERS, Tool, ToolContext, toolOf } from '@/modules/fleet/services/tools/tool';
 import { modelFor } from '@/modules/gateways/services/role-models';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
@@ -109,6 +110,7 @@ export const advanceStage: Tool = toolOf<object>({
         }
         const advanced = await pipelines.advanceStage(pipeline.id);
         const active = advanced.stages.find((stage) => stage.state === 'active');
+        if(active?.id === 'write') await releasePaperAgents(pipeline.id);
         if(active !== undefined) return `The pipeline moved to ${active.id}.`;
         await finishRun(pipeline.id);
 

@@ -1,11 +1,15 @@
+import AgentModel from '@/modules/agents/models/Agent';
 import AgentService from '@/modules/agents/services/agents';
 import { runnerUrl } from '@/modules/clusters/tests/support';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import { CommandResult, StartedRun, commandRunner } from '@/modules/fleet/services/commands';
+import { releasePaperAgents } from '@/modules/fleet/services/paper-hold';
 import { commandWait } from '@/modules/fleet/services/tools/files';
 import { Asked, Call, RESOLVED_DOI, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
 import DraftService from '@/modules/papers/services/drafts';
+import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import PipelineService from '@/modules/pipelines/services/pipelines';
+import { StagePosition } from '@/modules/pipelines/services/stages';
 import { Signed, aLab } from '@/modules/pipelines/tests/fixtures';
 import ReviewService from '@/modules/reviews/services/reviews';
 import { GatewayClient } from '@pollium/readable/gateway/client';
@@ -26,6 +30,14 @@ const TERMINAL_ID = '0193a4c2-7b1e-7c3d-9f00-4a5b6c7d8e01';
 const INLINE_MS = commandWait.inlineMs;
 
 const started = (result: CommandResult): StartedRun => ({ terminalId: TERMINAL_ID, ending: Promise.resolve(result) });
+
+const toolHeardBy = async (pipelineId: string, name: string): Promise<string> => {
+    const agent = await AgentModel.findOneByOrFail({ pipelineId, name });
+    const { history } = await AgentLoop.findOneByOrFail({ agentId: agent.id });
+    const said = history.findLast((message) => message.role === 'tool');
+
+    return said?.content ?? '';
+};
 
 const toolSaidTo = (asked: Asked[], agent: string): string => asked.filter((entry) => entry.agent === agent).at(-1)?.messages.findLast((message) => message.role === 'tool')?.content ?? '';
 
@@ -49,17 +61,18 @@ describe('tools', () => {
         vi.restoreAllMocks();
     });
 
-    const run = async (role: AgentRole, name: string, calls: Call[]) => {
+    const run = async (role: AgentRole, name: string, calls: Call[], stage: StagePosition = 'survey') => {
         const asked = scriptedGateway({ 'Orchestrator': [created(role, name)], [name]: [{ calls }] });
         const { files, answers } = workspaceFiles();
         const machine = await machineOf(ada.labId);
         runner = await connectRunner(url, answers);
         const drain = jobsRunner();
         const pipeline = await startPipeline(ada.labId, machine, {});
+        await PipelineModel.update({ id: pipeline.id }, { stage });
 
         expect(await drain()).toEqual([]);
 
-        return { asked, files, pipeline };
+        return { asked, files, pipeline, drain };
     };
 
     it('resolves a paper from its DOI link in OpenAlex', async () => {
@@ -76,7 +89,7 @@ describe('tools', () => {
     });
 
     it('tells the agent when OpenAlex holds no work with the DOI', async () => {
-        const { asked } = await run('citations', 'Citations', [{ name: 'resolve_paper', args: { identifier: 'doi:10.9999/none.000' } }]);
+        const { asked } = await run('citations', 'Citations', [{ name: 'resolve_paper', args: { identifier: 'doi:10.9999/none.000' } }], 'write');
 
         expect(toolSaidTo(asked, 'Citations')).toBe('OpenAlex holds no work with DOI 10.9999/none.000. The identifier is wrong or too new to be indexed, so search for the title with literature_search.');
     });
@@ -108,27 +121,27 @@ describe('tools', () => {
         commandWait.inlineMs = 0;
         const detach = vi.spyOn(commandRunner, 'detach').mockResolvedValue();
         vi.spyOn(commandRunner, 'startCommand').mockResolvedValue({ terminalId: TERMINAL_ID, ending: new Promise(() => undefined) });
-        const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
+        const { pipeline } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
         commandWait.inlineMs = INLINE_MS;
 
         expect(detach).toHaveBeenCalledWith(TERMINAL_ID);
-        expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps is still running after 0 minutes and carries on on the machine. Its exit code and last lines reach you as a message when it ends, so work on what does not need its result, or end your step and you are woken then.');
+        expect(await toolHeardBy(pipeline.id, 'Environment')).toBe('sudo apt-get install -y lammps is still running after 0 minutes and carries on on the machine. You rest until it ends or someone writes to you, and its exit code and last lines reach you as a message then. Start every other run you need in the same answer as this one, since they all go on while you rest.');
     });
 
     it('follows a command the agent already has running instead of starting it twice', async () => {
         const detach = vi.spyOn(commandRunner, 'detach').mockResolvedValue();
         vi.spyOn(commandRunner, 'runningOf').mockResolvedValue({ terminalId: TERMINAL_ID, startedAt: new Date(Date.now() - 42 * 60_000) });
         const start = vi.spyOn(commandRunner, 'startCommand');
-        const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
+        const { pipeline } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
 
         expect(start).not.toHaveBeenCalled();
         expect(detach).toHaveBeenCalledWith(TERMINAL_ID);
-        expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps is already running in this workspace, started 42 minutes ago, so it was not started again. Its exit code and last lines reach you as a message when it ends.');
+        expect(await toolHeardBy(pipeline.id, 'Environment')).toBe('sudo apt-get install -y lammps is already running in this workspace, started 42 minutes ago, so it was not started again. You rest until it ends or someone writes to you, and its exit code and last lines reach you as a message then.');
     });
 
     it('keeps the paper from the researcher while ready_check cannot run', async () => {
         vi.spyOn(commandRunner, 'runCommand').mockRejectedValue(RunnerErrors.Offline());
-        const { asked, pipeline } = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
+        const { asked, pipeline } = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }], 'write');
 
         expect(toolSaidTo(asked, 'Writer')).toBe('The paper cannot reach the researcher yet, because ready_check has to pass first and it could not run: the machine is offline (Runner::Offline).\n\nThe paper cannot reach the researcher yet, because prose_lint has to pass first and it could not run: the machine is offline (Runner::Offline).\n\nThe paper cannot reach the researcher yet, because figkit has to pass first and it could not run: the machine is offline (Runner::Offline).');
         expect(await new ReviewService().listOf(ada.labId, pipeline.id)).toEqual([]);
@@ -136,14 +149,14 @@ describe('tools', () => {
 
     it('sends the paper back when prose_lint fails, and asks the researcher once every gate passes', async () => {
         const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValueOnce({ exitCode: 0, end: 'exit', tail: '' }).mockResolvedValueOnce({ exitCode: 1, end: 'exit', tail: 'FAIL colons 4.2 per 1,000 words' }).mockResolvedValueOnce({ exitCode: 0, end: 'exit', tail: '' });
-        const first = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
+        const first = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }], 'write');
 
         expect(toolSaidTo(first.asked, 'Writer')).toBe('prose_lint failed, so the paper goes back to the fleet before it reaches the researcher.\nFAIL colons 4.2 per 1,000 words');
 
         runner?.close();
         seam.mockResolvedValue({ exitCode: 0, end: 'exit', tail: '' });
         ada = await aLab('grace@lab.test');
-        const second = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }]);
+        const second = await run('writer', 'Writer', [{ name: 'ask_researcher', args: SIGN_OFF }], 'write');
 
         expect(seam.mock.calls.slice(3).map(([, call]) => call.title)).toEqual(['ready_check on the paper', 'prose_lint on the paper', 'figkit check on every figure']);
         expect(await new ReviewService().listOf(ada.labId, second.pipeline.id)).toEqual([expect.objectContaining({ kind: 'paper', state: 'waiting' })]);
@@ -159,8 +172,28 @@ describe('tools', () => {
         expect(JSON.stringify(loop.history)).not.toContain('pictures');
     });
 
+    it('holds the writer while the runs go on and starts it when the pipeline reaches write', async () => {
+        const { asked, pipeline, drain } = await run('writer', 'Writer', [{ name: 'list_files', args: { folder: 'paper' } }], 'run');
+
+        expect(asked.filter((entry) => entry.agent === 'Writer')).toEqual([]);
+
+        await PipelineModel.update({ id: pipeline.id }, { stage: 'write' });
+        await releasePaperAgents(pipeline.id);
+
+        expect(await drain()).toEqual([]);
+        expect(asked.find((entry) => entry.agent === 'Writer')?.messages.at(-1)?.content).toContain('The runs are done and the pipeline is now in the write stage');
+    });
+
+    it('refuses to wait inside a command with sleep', async () => {
+        const start = vi.spyOn(commandRunner, 'startCommand');
+        const { asked } = await run('experimenter', 'Experimenter', [{ name: 'run_command', args: { ...INSTALL, command: 'sleep 600; tail -n 5 runs/T1/log.lammps' } }]);
+
+        expect(start).not.toHaveBeenCalled();
+        expect(toolSaidTo(asked, 'Experimenter')).toContain('Do not wait inside a command with sleep');
+    });
+
     it('writes the paper and refreshes the draft from a build', async () => {
-        const { asked, files, pipeline } = await run('writer', 'Writer', [{ name: 'write_file', args: { path: 'paper/sections/introduction.tex', text: INTRODUCTION } }, { name: 'compile', args: {} }]);
+        const { asked, files, pipeline } = await run('writer', 'Writer', [{ name: 'write_file', args: { path: 'paper/sections/introduction.tex', text: INTRODUCTION } }, { name: 'compile', args: {} }], 'write');
         const [draft] = await new DraftService().listOf(ada.labId, pipeline.id);
 
         expect(files.get('paper/sections/introduction.tex')).toBe(INTRODUCTION);

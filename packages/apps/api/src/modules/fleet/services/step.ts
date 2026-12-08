@@ -8,6 +8,7 @@ import { compacted } from '@/modules/fleet/services/compact';
 import { reasonOf } from '@/modules/fleet/services/failures';
 import { hasUnread, markRead, unreadOf } from '@/modules/fleet/services/inbox';
 import { halt, mayStartCall, reachedOf } from '@/modules/fleet/services/limits';
+import { isHeldForPaper } from '@/modules/fleet/services/paper-hold';
 import { systemPromptOf } from '@/modules/fleet/services/prompts';
 import { claim, stepSoon, wake } from '@/modules/fleet/services/schedule';
 import { toolsOf } from '@/modules/fleet/services/tools/roles';
@@ -48,6 +49,7 @@ const FAILURES_BEFORE_BLOCKED = 3;
 // oxlint-disable-next-line no-control-regex -- Postgres refuses NUL inside text and jsonb, and binary files or output can carry it
 const NUL = /\u0000/g;
 const SHOWN = 'These are the images you asked to look at.';
+const HELD = 'Waiting for the runs to finish before the paper is written';
 
 const agents = new AgentService();
 const pipelines = new PipelineService();
@@ -107,6 +109,11 @@ const hold = async (loop: AgentLoop) => {
     if(agent.status === 'working') await agents.setStatus(agent.id, { status: 'idle', task: agent.task });
 };
 
+const rest = async (loop: AgentLoop, agent: AgentModel) => {
+    await AgentLoop.update({ id: loop.id }, { state: 'idle', claimedBy: null });
+    if(agent.status === 'working') await agents.setStatus(agent.id, { status: 'idle', task: HELD });
+};
+
 const callsInFlight = (loop: AgentLoop): Promise<number> => AgentLoop.countBy({ pipelineId: loop.pipelineId, state: 'thinking', id: Not(loop.id) });
 
 const resumeHeld = async (loop: AgentLoop) => {
@@ -151,6 +158,8 @@ const stepClaimed = async (loop: AgentLoop) => {
         await halt(run, pipeline, reached);
         return hold(loop);
     }
+    const agent = await AgentModel.findOneByOrFail({ id: loop.agentId });
+    if(isHeldForPaper(pipeline, agent.role)) return rest(loop, agent);
     if(!mayStartCall(pipeline, await callsInFlight(loop))) return release(loop, 'ready');
     const notes = await unreadOf(loop.agentId);
     const history: LoopMessage[] = notes.length === 0 ? loop.history : [...loop.history, { role: 'user', content: notes.map((note) => note.text).join('\n\n') }];

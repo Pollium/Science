@@ -8,6 +8,7 @@ import { continueLoops } from '@/modules/fleet/services/runs';
 import { PROCESS, startSoon } from '@/modules/fleet/services/schedule';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import ReviewItemModel from '@/modules/reviews/models/ReviewItem';
+import Terminal from '@/modules/terminals/models/Terminal';
 import { closeLostTerminals } from '@/modules/terminals/services/endings';
 import { In, Not } from 'typeorm';
 
@@ -26,8 +27,9 @@ export const nudgeDue = (run: FleetRun, now: number): boolean => {
 const isStalled = async (pipeline: PipelineModel): Promise<boolean> => {
     if(pipeline.stage === 'complete') return false;
     const busy = await AgentLoop.existsBy({ pipelineId: pipeline.id, state: In(['ready', 'thinking', 'waiting']) });
+    if(busy || await Terminal.existsBy({ pipelineId: pipeline.id, state: 'running' })) return false;
 
-    return !busy && !(await ReviewItemModel.existsBy({ pipelineId: pipeline.id, state: 'waiting' }));
+    return !(await ReviewItemModel.existsBy({ pipelineId: pipeline.id, state: 'waiting' }));
 };
 
 const nudge = async (run: FleetRun) => {

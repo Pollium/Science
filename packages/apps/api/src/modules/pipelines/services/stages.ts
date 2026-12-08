@@ -15,4 +15,6 @@ export const stagesAt = (position: StagePosition): Stage[] => {
     }));
 };
 
+export const isBefore = (position: StagePosition, stage: StageId): boolean => position !== 'complete' && ORDER.indexOf(position) < ORDER.indexOf(stage);
+
 export const stageAfter = (stage: StageId): StagePosition => ORDER[ORDER.indexOf(stage) + 1] ?? 'complete';

@@ -1,6 +1,6 @@
 import { CommandResult, commandRunner, endingOf } from '@/modules/fleet/services/commands';
 import { refreshDraft } from '@/modules/fleet/services/paper';
-import { NO_PARAMETERS, Tool, ToolContext, toolOf } from '@/modules/fleet/services/tools/tool';
+import { NO_PARAMETERS, Tool, ToolContext, ToolResult, toolOf } from '@/modules/fleet/services/tools/tool';
 import typia, { tags } from 'typia';
 
 interface PathArgs{
@@ -26,6 +26,8 @@ interface CommandArgs{
 const READ_CHARS = 40_000;
 const LISTED = 300;
 const MINUTE_MS = 60_000;
+const WAITING = /\bsleep\s+(?:[3-9]\d|\d{3,})|\bwatch\s|\btail\s+(?:-\w+\s+)*-[fF]\b/;
+const NO_WAITING = 'Do not wait inside a command with sleep, watch or tail -f, because the fleet pays for every step you spend waiting. Start the run with run_command and end your step, and the exit code and last lines of every run you started reach you as a message when it ends.';
 
 export const readFile: Tool = toolOf<PathArgs>({
     name: 'read_file',
@@ -93,13 +95,16 @@ const minutesSince = (from: Date): number => Math.max(1, Math.round((Date.now() 
 
 const saidOf = (command: string, result: CommandResult): string => `${command} ${endingOf(result)}.\n${result.tail}`;
 
-const runOrFollow = async ({ run, pipeline, agent, workspace }: ToolContext, { title, command, cwd, timeoutMinutes }: CommandArgs): Promise<string> => {
+const resting = (content: string): ToolResult => ({ content, stop: 'wait' });
+
+const runOrFollow = async ({ run, pipeline, agent, workspace }: ToolContext, { title, command, cwd, timeoutMinutes }: CommandArgs): Promise<string | ToolResult> => {
+    if(WAITING.test(command)) return NO_WAITING;
     const request = { workspaceId: workspace.id, pipelineId: pipeline.id, agentId: agent.id, title, command, cwd, timeoutMs: timeoutMinutes * MINUTE_MS };
     const running = await commandRunner.runningOf(request);
     if(running !== null){
         await commandRunner.detach(running.terminalId);
 
-        return `${command} is already running in this workspace, started ${minutesSince(running.startedAt)} minutes ago, so it was not started again. Its exit code and last lines reach you as a message when it ends.`;
+        return resting(`${command} is already running in this workspace, started ${minutesSince(running.startedAt)} minutes ago, so it was not started again. You rest until it ends or someone writes to you, and its exit code and last lines reach you as a message then.`);
     }
     const started = await commandRunner.startCommand(run.labId, request);
     const inline = await settledWithin(started.ending, commandWait.inlineMs);
@@ -109,12 +114,12 @@ const runOrFollow = async ({ run, pipeline, agent, workspace }: ToolContext, { t
     const finished = await settledWithin(started.ending, 0);
     if(finished !== null) return saidOf(command, finished);
 
-    return `${command} is still running after ${Math.round(commandWait.inlineMs / MINUTE_MS)} minutes and carries on on the machine. Its exit code and last lines reach you as a message when it ends, so work on what does not need its result, or end your step and you are woken then.`;
+    return resting(`${command} is still running after ${Math.round(commandWait.inlineMs / MINUTE_MS)} minutes and carries on on the machine. You rest until it ends or someone writes to you, and its exit code and last lines reach you as a message then. Start every other run you need in the same answer as this one, since they all go on while you rest.`);
 };
 
 export const runCommand: Tool = toolOf<CommandArgs>({
     name: 'run_command',
-    description: 'Run a shell command in the workspace container, where you have root through sudo. The title names the run for the researcher, who watches it in the Terminals tab. The cwd is a folder from the workspace root, and the run stops after timeoutMinutes. A command that ends within three minutes returns its exit code and the last lines of output. A longer one keeps running on the machine, and the same report reaches you as a message when it ends.',
+    description: 'Run a shell command in the workspace container, where you have root through sudo. The title names the run for the researcher, who watches it in the Terminals tab. The cwd is a folder from the workspace root, and the run stops after timeoutMinutes. A command that ends within three minutes returns its exit code and the last lines of output. A longer one keeps running on the machine, you rest until it ends or someone writes to you, and the same report reaches you as a message then, so start every independent run in one answer and never poll a run or wait with sleep.',
     parameters: typia.llm.parameters<CommandArgs>(),
     validate: typia.createValidate<CommandArgs>(),
     run: runOrFollow
