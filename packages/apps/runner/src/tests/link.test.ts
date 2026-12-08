@@ -1,11 +1,11 @@
-import { answerOf, channelUrl, handlersOf, pushOf, streamsOf } from '@/link';
+import { answerOf, channelUrl, handlersOf, pushOf, streamsOf, watchStuck } from '@/link';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { ExecExit } from '@science/contracts/runner/domain';
 import { Binary } from '@pollium/readable-contracts/gateway';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('answering the api', () => {
     let root = '';
@@ -63,5 +63,26 @@ describe('answering the api', () => {
         push('exec.exit', { execId: 'b', exitCode: 1, cause: 'exit' });
 
         expect(missed).toEqual([{ execId: 'a', exitCode: 0, cause: 'exit' }]);
+    });
+
+    it('dials again when the link has been reconnecting for a minute without opening', () => {
+        vi.useFakeTimers();
+        let clock = 0;
+        let status = 'reconnecting';
+        const reconnect = vi.fn();
+        const client = { get status(){ return status; }, onStatus: () => () => undefined, reconnect } as unknown as GatewayClient;
+        const timer = watchStuck(client, () => clock);
+        clock = 45_000;
+        vi.advanceTimersByTime(45_000);
+        expect(reconnect).not.toHaveBeenCalled();
+        clock = 75_000;
+        vi.advanceTimersByTime(30_000);
+        expect(reconnect).toHaveBeenCalledTimes(1);
+        status = 'open';
+        clock = 300_000;
+        vi.advanceTimersByTime(240_000);
+        expect(reconnect).toHaveBeenCalledTimes(1);
+        clearInterval(timer);
+        vi.useRealTimers();
     });
 });

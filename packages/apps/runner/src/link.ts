@@ -68,6 +68,7 @@ const isTunnelTarget = typia.createIs<TunnelTarget>();
 const isExecExit = typia.createIs<ExecExit>();
 
 const HEARTBEAT_MS = 15_000;
+const STUCK_MS = 60_000;
 
 const isCall = (type: string): type is RunnerCall => type in INPUTS;
 
@@ -144,6 +145,20 @@ const listen = (client: GatewayClient, { execs, tunnels }: Streams, missed: Exec
     });
 };
 
+export const watchStuck = (client: GatewayClient, now = () => Date.now()) => {
+    let changedAt = now();
+    client.onStatus(() => {
+        changedAt = now();
+    });
+    const check = () => {
+        if(client.status === 'open' || client.status === 'closed' || now() - changedAt < STUCK_MS) return;
+        changedAt = now();
+        client.reconnect();
+    };
+
+    return setInterval(check, HEARTBEAT_MS).unref();
+};
+
 export const startRunner = async (options: RunnerOptions): Promise<GatewayClient> => {
     const facts = await factsOf(options.root, options.runtime);
     const client = new GatewayClient(channelUrl(options.api), { token: options.credential });
@@ -153,12 +168,19 @@ export const startRunner = async (options: RunnerOptions): Promise<GatewayClient
     client.join('runner.hello', { protocol: RUNNER_PROTOCOL, version: options.version, facts });
     for(const type of Object.keys(handlers).filter(isCall)) client.answer(type, answerOf(type, handlers));
     listen(client, streams, missed);
+    let isSampling = false;
     const beat = () => {
+        if(isSampling) return;
+        isSampling = true;
         void usageOf(options.root, options.runtime, options.prefix)
             .catch(() => ({}))
-            .then((usage) => client.send('runner.heartbeat', { load: loadOf(), ...usage }, { queue: false }));
+            .then((usage) => client.send('runner.heartbeat', { load: loadOf(), ...usage }, { queue: false }))
+            .finally(() => {
+                isSampling = false;
+            });
     };
     setInterval(beat, HEARTBEAT_MS).unref();
+    watchStuck(client);
     client.onStatus((status) => {
         if(status === 'open') beat();
     });
