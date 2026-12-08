@@ -15,6 +15,7 @@ import { RunningExecs } from '@science/contracts/runner/domain';
 import { CommandEnd, CommandResult, RunCommand } from '@science/contracts/terminals/domain';
 import { WorkspaceErrors } from '@science/contracts/workspaces/errors';
 import { In } from 'typeorm';
+import { posix } from 'node:path';
 
 export interface CommandEnded{
     terminalId: string;
@@ -41,10 +42,13 @@ declare global{
 }
 
 const HOUR_MS = 3_600_000;
+const CONTAINER_ROOT = '/workspace';
+
+export const inContainer = (cwd: string): string => posix.resolve(CONTAINER_ROOT, cwd);
 
 const openTerminal = async (labId: string, workspace: Workspace, input: RunCommand): Promise<Terminal> => {
     const { pipelineId, agentId, title, cwd, command } = input;
-    const terminal = await Terminal.create({ labId, workspaceId: workspace.id, pipelineId, agentId, title, cwd, command, state: 'running', exitCode: null, isDetached: false, startedAt: new Date() }).save();
+    const terminal = await Terminal.create({ labId, workspaceId: workspace.id, pipelineId, agentId, title, cwd: inContainer(cwd), command, state: 'running', exitCode: null, isDetached: false, startedAt: new Date() }).save();
     await publish(labId, 'terminal.opened', viewOf(terminal, []));
 
     return terminal;
@@ -74,7 +78,7 @@ export const startCommand = async (labId: string, input: RunCommand): Promise<St
     const { promise, resolve } = Promise.withResolvers<Ending>();
     const { command, cwd, env, timeoutMs } = input;
     try{
-        await runnerExecs.start(workspace.clusterId, { ...specOf(workspace), execId: terminal.id, command, cwd, env, timeoutMs }, listenerOf(log, resolve));
+        await runnerExecs.start(workspace.clusterId, { ...specOf(workspace), execId: terminal.id, command, cwd: inContainer(cwd), env, timeoutMs }, listenerOf(log, resolve));
     }catch(cause: unknown){
         await refuseTerminal(terminal, log, cause);
         throw cause;

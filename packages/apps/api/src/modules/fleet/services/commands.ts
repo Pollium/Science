@@ -1,5 +1,5 @@
 import Terminal from '@/modules/terminals/models/Terminal';
-import { detachCommand, runCommand, startCommand } from '@/modules/terminals/services/run-command';
+import { detachCommand, inContainer, runCommand, startCommand } from '@/modules/terminals/services/run-command';
 import { CommandEnd, CommandResult as TerminalResult } from '@science/contracts/terminals/domain';
 
 export interface CommandRun{
@@ -55,7 +55,7 @@ export const commandRunner: CommandRunner = {
     },
     detach: detachCommand,
     runningOf: async ({ workspaceId, agentId, command, cwd }) => {
-        const terminal = await Terminal.findOne({ where: { workspaceId, agentId, command, cwd, state: 'running' }, order: { startedAt: 'DESC' } });
+        const terminal = await Terminal.findOne({ where: { workspaceId, agentId, command, cwd: inContainer(cwd), state: 'running' }, order: { startedAt: 'DESC' } });
 
         return terminal === null ? null : { terminalId: terminal.id, startedAt: terminal.startedAt };
     }

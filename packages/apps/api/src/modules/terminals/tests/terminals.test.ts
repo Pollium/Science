@@ -90,6 +90,15 @@ describe('terminals', () => {
         return frames;
     };
 
+    it('runs a command given a folder from the workspace root inside the container\'s workspace', async () => {
+        const { ada, command } = await setUp();
+        const started = await runnerPlaying((spec, runner) => exit(runner, spec.execId, 0, 'exit'));
+        await runCommand(ada.labId, { ...command, cwd: '.' });
+        await runCommand(ada.labId, { ...command, cwd: 'runs/T1128' });
+
+        expect(started.map((spec) => spec.cwd)).toEqual(['/workspace', '/workspace/runs/T1128']);
+    });
+
     it('runs a command on the workspace\'s machine and resolves with its exit and the tail of its output', async () => {
         const { ada, workspace, command } = await setUp();
         const started = await runnerPlaying((spec, runner) => {
