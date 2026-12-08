@@ -30,6 +30,8 @@ describe('moving an archive between machines', () => {
 
     const call = <T extends RunnerCall>(type: T, input: RunnerInput<T>) => answerOf(type, handlers)(input) as Promise<RunnerOutput<T>>;
 
+    const pulled = async (archive: string, offset: number): Promise<Buffer> => Buffer.from((await call('archive.pull', { archive, offset })).bytes);
+
     it('keeps the parts in order and gives them back in chunks', async () => {
         const first = new Uint8Array(ARCHIVE_CHUNK_BYTES).fill(1);
         const second = new Uint8Array(10).fill(2);
@@ -41,10 +43,16 @@ describe('moving an archive between machines', () => {
         expect((await call('archive.pull', { archive: 'a1', offset: ARCHIVE_CHUNK_BYTES + 10 })).bytes).toEqual(new Uint8Array());
     });
 
-    it('refuses a part that does not follow the last one, an unknown archive and an id that names a path', async () => {
+    it('puts parts together whatever order they arrive in', async () => {
+        const parts = [new Uint8Array(ARCHIVE_CHUNK_BYTES).fill(1), new Uint8Array(ARCHIVE_CHUNK_BYTES).fill(2), new Uint8Array(7).fill(3)];
+        for(const index of [2, 0, 1]) await call('archive.push', { archive: 'a1', offset: index * ARCHIVE_CHUNK_BYTES, bytes: parts[index] ?? new Uint8Array() });
+
+        expect(Buffer.concat([...Array(3).keys()].map((index) => Buffer.from(parts[index] ?? new Uint8Array())))).toEqual(Buffer.concat([await pulled('a1', 0), await pulled('a1', ARCHIVE_CHUNK_BYTES), await pulled('a1', 2 * ARCHIVE_CHUNK_BYTES)]));
+    });
+
+    it('refuses an unknown archive and an id that names a path', async () => {
         await call('archive.push', { archive: 'a1', offset: 0, bytes: new Uint8Array(4) });
 
-        await expect(call('archive.push', { archive: 'a1', offset: 9, bytes: new Uint8Array(4) })).rejects.toMatchObject({ message: 'Runner::MalformedRequest:offset' });
         await expect(call('archive.pull', { archive: 'missing', offset: 0 })).rejects.toMatchObject({ message: 'Runner::ArchiveMissing' });
         await expect(call('archive.pull', { archive: '../credential', offset: 0 })).rejects.toMatchObject({ message: 'Runner::MalformedRequest:archive' });
     });

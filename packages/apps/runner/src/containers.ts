@@ -8,6 +8,7 @@ type Presence = ContainerState | 'absent';
 
 const RUNNING = 'true';
 const LABEL = 'science.workspace';
+const TRANSFER_CPU_SHARES = 4096;
 
 export class Containers{
     #runtime: ContainerRuntime | null;
@@ -48,11 +49,11 @@ export class Containers{
     }
 
     packer(directory: string, image: string): ChildProcessWithoutNullStreams{
-        return spawn(this.#command(), ['run', '--rm', '-i', '--network', 'none', '--user', 'root', '--entrypoint', 'tar', '-v', `${directory}:/workspace:ro`, image, '-czf', '-', '-C', '/workspace', '.']);
+        return spawn(this.#command(), ['run', '--rm', '-i', '--network', 'none', '--cpu-shares', String(TRANSFER_CPU_SHARES), '--user', 'root', '--entrypoint', 'tar', '-v', `${directory}:/workspace:ro`, image, '-c', '-I', 'gzip -1', '-f', '-', '-C', '/workspace', '.']);
     }
 
     unpacker(directory: string, image: string): ChildProcessWithoutNullStreams{
-        return spawn(this.#command(), ['run', '--rm', '-i', '--network', 'none', '--user', 'root', '--entrypoint', 'tar', '-v', `${directory}:/workspace`, image, '-xzf', '-', '-C', '/workspace']);
+        return spawn(this.#command(), ['run', '--rm', '-i', '--network', 'none', '--cpu-shares', String(TRANSFER_CPU_SHARES), '--user', 'root', '--entrypoint', 'tar', '-v', `${directory}:/workspace`, image, '-xzf', '-', '-C', '/workspace']);
     }
 
     nameOf(workspaceId: string): string{

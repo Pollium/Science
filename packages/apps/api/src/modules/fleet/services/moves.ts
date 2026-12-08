@@ -21,10 +21,11 @@ import { parseId } from '@pollium/readable/http/params';
 import { RESEARCHER } from '@science/contracts/agents/domain';
 import { Pipeline } from '@science/contracts/pipelines/domain';
 import { PipelineErrors } from '@science/contracts/pipelines/errors';
-import { WorkspaceTarget } from '@science/contracts/runner/domain';
+import { ARCHIVE_CHUNK_BYTES, WorkspaceTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
-import { randomUUID } from 'node:crypto';
 import { IsNull, Not } from 'typeorm';
+
+const COPY_LANES = 12;
 
 const agents = new AgentService();
 const pipelines = new PipelineService();
@@ -77,19 +78,33 @@ export const requestMove = async (labId: string, pipelineId: string, clusterId: 
 const dropArchive = (clusterId: string, archive: string) => runnerHub.call(clusterId, { type: 'archive.drop', archive });
 
 const copyArchive = async (from: string, to: string, archive: string, size: number) => {
-    let offset = 0;
-    while(offset < size){
-        const { bytes } = await runnerHub.call(from, { type: 'archive.pull', archive, offset });
-        if(bytes.length === 0) throw RunnerErrors.ArchiveCorrupt();
-        offset = (await runnerHub.call(to, { type: 'archive.push', archive, offset, bytes })).size;
-    }
+    const offsets = Array.from({ length: Math.ceil(size / ARCHIVE_CHUNK_BYTES) }, (_, index) => index * ARCHIVE_CHUNK_BYTES);
+    let next = 0;
+    let isStopped = false;
+    const lane = async () => {
+        try{
+            while(!isStopped && next < offsets.length){
+                const offset = offsets[next++];
+                const { bytes } = await runnerHub.call(from, { type: 'archive.pull', archive, offset });
+                if(bytes.length === 0) throw RunnerErrors.ArchiveCorrupt();
+                await runnerHub.call(to, { type: 'archive.push', archive, offset, bytes });
+            }
+        }catch(error: unknown){
+            isStopped = true;
+            throw error;
+        }
+    };
+    const settled = await Promise.allSettled(Array.from({ length: Math.min(COPY_LANES, offsets.length) }, lane));
+    const failed = settled.find((entry): entry is PromiseRejectedResult => entry.status === 'rejected');
+    if(failed !== undefined) throw failed.reason;
 };
 
 const transfer = async (workspace: Workspace, destination: Cluster) => {
     const target: WorkspaceTarget = { workspaceId: workspace.id, directory: workspace.path };
     const { clusterId: sourceId, image } = workspace;
-    const archive = `move-${randomUUID()}`;
+    const archive = `move-${workspace.id}`;
     try{
+        await dropArchive(destination.id, archive);
         await runnerHub.call(sourceId, { type: 'workspace.stop', ...target });
         const packed = await runnerHub.call(sourceId, { type: 'workspace.pack', ...target, image, archive });
         await copyArchive(sourceId, destination.id, archive, packed.size);

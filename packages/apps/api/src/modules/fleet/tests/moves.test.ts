@@ -22,7 +22,8 @@ import typia from 'typia';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const SECOND = 'scr_second-machine';
-const PAYLOAD = new Uint8Array(ARCHIVE_CHUNK_BYTES + 1_000).map((_, index) => index % 251);
+const PAYLOAD = new Uint8Array(ARCHIVE_CHUNK_BYTES * 5 + 1_000).map((_, index) => index % 251);
+const PULL_MS = 15;
 const SHA256 = 'a'.repeat(64);
 
 const assertRange = typia.createAssert<ArchiveRange>();
@@ -33,7 +34,8 @@ const assertSpec = typia.createAssert<WorkspaceSpec>();
 const machine = (options: { corrupt?: boolean } = {}) => {
     const { removed, answers } = workspaceFiles();
     const calls: string[] = [];
-    const held = new Map<string, Buffer>();
+    const held = new Map<string, Map<number, Buffer>>();
+    const lanes = { open: 0, peak: 0 };
     const unpacked: UnpackJob[] = [];
     const started: WorkspaceSpec[] = [];
     Object.assign(answers, {
@@ -52,14 +54,18 @@ const machine = (options: { corrupt?: boolean } = {}) => {
 
             return { size: PAYLOAD.length, sha256: SHA256 };
         },
-        'archive.pull': (data: unknown) => {
+        'archive.pull': async (data: unknown) => {
             const { offset } = assertRange(data);
+            lanes.open += 1;
+            lanes.peak = Math.max(lanes.peak, lanes.open);
+            await new Promise((done) => setTimeout(done, PULL_MS));
+            lanes.open -= 1;
 
             return binary({}, PAYLOAD.subarray(offset, offset + ARCHIVE_CHUNK_BYTES));
         },
         'archive.push': (data: unknown, bytes?: Uint8Array) => {
             const { archive, offset } = assertRange(data);
-            held.set(archive, Buffer.concat([held.get(archive) ?? Buffer.alloc(0), bytes ?? new Uint8Array()]));
+            held.set(archive, (held.get(archive) ?? new Map()).set(offset, Buffer.from(bytes ?? new Uint8Array())));
 
             return { size: offset + (bytes?.length ?? 0) };
         },
@@ -77,7 +83,7 @@ const machine = (options: { corrupt?: boolean } = {}) => {
         }
     });
 
-    return { removed, answers, calls, held, unpacked, started };
+    return { removed, answers, calls, held, lanes, unpacked, started };
 };
 
 describe('moving a pipeline to another cluster', () => {
@@ -136,8 +142,9 @@ describe('moving a pipeline to another cluster', () => {
         expect(after).toMatchObject({ clusterId: second.id, cpuLimit: 16, memoryGb: 32 });
         expect((await FleetRun.findOneByOrFail({ pipelineId: pipeline.id })).state).toBe('running');
         expect(from.calls).toEqual(['stop', 'pack', 'drop']);
-        expect(to.calls).toEqual(['drop']);
-        expect([...to.held.values()].map((bytes) => Buffer.compare(bytes, PAYLOAD))).toEqual([0]);
+        expect(to.calls).toEqual(['drop', 'drop']);
+        expect([...to.held.values()].map((parts) => Buffer.compare(Buffer.concat([...parts].sort(([left], [right]) => left - right).map(([, bytes]) => bytes)), PAYLOAD))).toEqual([0]);
+        expect(from.lanes.peak).toBeGreaterThan(1);
         expect(to.unpacked).toEqual([expect.objectContaining({ workspaceId: before.id, directory: before.path, size: PAYLOAD.length, sha256: SHA256 })]);
         expect(to.started).toEqual([expect.objectContaining({ workspaceId: before.id, cpuLimit: 16, memoryGb: 32 })]);
         expect(from.removed).toEqual([{ workspaceId: before.id, directory: before.path, image: before.image }]);

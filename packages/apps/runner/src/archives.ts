@@ -5,7 +5,7 @@ import { ARCHIVE_CHUNK_BYTES, ArchiveChunk, ArchivePart, ArchiveRange, ArchiveRe
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { constants, createReadStream, createWriteStream } from 'node:fs';
 import { mkdir, open, rm, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -82,10 +82,7 @@ export class Archives{
     }
 
     async push({ archive, offset, bytes }: ArchivePart): Promise<ArchiveReceived>{
-        const file = await this.#fileOf(archive);
-        const held = offset === 0 ? 0 : (await this.#sizeOf(file));
-        if(held !== offset) throw RunnerErrors.MalformedRequest('offset');
-        const handle = await open(file, offset === 0 ? 'w' : 'r+', PRIVATE_FILE);
+        const handle = await open(await this.#fileOf(archive), constants.O_RDWR | constants.O_CREAT, PRIVATE_FILE);
         try{
             await handle.write(bytes, 0, bytes.length, offset);
         }finally{
