@@ -6,7 +6,7 @@ export interface StepJob{
     agentId: string;
 }
 
-const STEPS_AT_ONCE = 16;
+const STEPS_AT_ONCE = 64;
 const ATTEMPTS = 3;
 const RETRY_MS = 5_000;
 const FAILED_KEPT = 200;

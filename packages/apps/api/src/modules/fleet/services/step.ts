@@ -45,7 +45,6 @@ interface Ran{
 
 const ANSWER_TOKENS = 8_000;
 const FAILURES_BEFORE_BLOCKED = 3;
-const CALLS_PER_PIPELINE = 3;
 // oxlint-disable-next-line no-control-regex -- Postgres refuses NUL inside text and jsonb, and binary files or output can carry it
 const NUL = /\u0000/g;
 
@@ -148,8 +147,7 @@ const stepClaimed = async (loop: AgentLoop) => {
         await halt(run, pipeline, reached);
         return hold(loop);
     }
-    const inFlight = await callsInFlight(loop);
-    if(inFlight >= CALLS_PER_PIPELINE || !mayStartCall(pipeline, inFlight)) return release(loop, 'ready');
+    if(!mayStartCall(pipeline, await callsInFlight(loop))) return release(loop, 'ready');
     const notes = await unreadOf(loop.agentId);
     const history: LoopMessage[] = notes.length === 0 ? loop.history : [...loop.history, { role: 'user', content: notes.map((note) => note.text).join('\n\n') }];
     if(!hasWork(history)) return release(loop, await isAsking(loop.agentId) ? 'waiting' : 'idle');
