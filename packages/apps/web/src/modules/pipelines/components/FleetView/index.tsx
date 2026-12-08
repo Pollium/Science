@@ -4,9 +4,11 @@ import MessageThread from '@/modules/pipelines/components/MessageThread';
 import TasksPanel from '@/modules/pipelines/components/TasksPanel';
 import { useSendMessage } from '@/modules/pipelines/hooks/use-send-message';
 import { toastFailure } from '@/modules/pipelines/utils/copy';
+import { MESSAGE_FILTERS, MessageFilter, filterMessages, unansweredOf } from '@/modules/pipelines/utils/messages';
 import DecisionCard from '@/modules/review/components/DecisionCard';
 import Composer from '@/shared/components/Composer';
 import StatusText, { StatusTone } from '@/shared/components/StatusText';
+import ViewTabs from '@/shared/components/ViewTabs';
 import { ScrollShadow, toast } from '@heroui/react';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
 import { Agent, AgentMessage, AgentStatus } from '@science/contracts/agents/domain';
@@ -52,6 +54,7 @@ const FleetView = ({ pipelineId, agents, lanes, messages, reviews, tasks, isLive
     const [isTalkOpen, setTalkOpen] = useState(() => window.matchMedia(ROOMY).matches);
     const [isCardFolded, setCardFolded] = useState(() => !window.matchMedia(WIDE).matches);
     const [isTasksFolded, setTasksFolded] = useState(() => !window.matchMedia(WIDE).matches);
+    const [filter, setFilter] = useState<MessageFilter>('all');
     const addTask = useMutation(taskRoutes.add, { path: { id: pipelineId } });
     const send = useSendMessage(pipelineId);
     const thread = useRef<HTMLDivElement>(null);
@@ -59,9 +62,11 @@ const FleetView = ({ pipelineId, agents, lanes, messages, reviews, tasks, isLive
     const selected = agents.find((agent) => agent.id === selectedId);
     const waiting = agents.find((agent) => agent.status === 'waiting');
     const review = waiting === undefined ? undefined : reviews.find((item) => item.agentId === waiting.id && item.state === 'waiting');
-    const feed = messages.slice(-FEED);
+    const feed = filterMessages(messages, filter).slice(-FEED);
+    const openCount = unansweredOf(messages).size;
+    const emptyCopy = MESSAGE_FILTERS.find((choice) => choice.id === filter)?.empty ?? '';
     const freshIds = tasks.filter((task) => isFresh(task.addedAt)).map((task) => task.id);
-    const freshCount = messages.some((message) => isFresh(message.at)) ? 1 : 0;
+    const freshCount = filter === 'all' && messages.some((message) => isFresh(message.at)) ? 1 : 0;
     const lead = agents.find((agent) => agent.role === 'lead');
     const [recipient, setRecipient] = useState(lead?.name ?? 'Lead');
     const people = agents.filter((agent) => agent.status !== 'planned' && agent.role !== 'orchestrator').map((agent) => agent.name);
@@ -69,7 +74,7 @@ const FleetView = ({ pipelineId, agents, lanes, messages, reviews, tasks, isLive
     useEffect(() => {
         const element = thread.current;
         if(element !== null) element.scrollTop = element.scrollHeight;
-    }, [feed.length, isTalkOpen]);
+    }, [feed.length, filter, isTalkOpen]);
 
     const add = async (title: string, ownerId: string | null) => {
         try{
@@ -115,8 +120,9 @@ const FleetView = ({ pipelineId, agents, lanes, messages, reviews, tasks, isLive
                             <ChevronDown className='size-4 rotate-180' aria-hidden='true' />
                         </button>
                     </header>
+                    <ViewTabs value={filter} onChange={setFilter} className='flex px-3 pb-2' options={MESSAGE_FILTERS.map((choice) => ({ id: choice.id, label: choice.label, count: choice.id === 'open' && openCount > 0 ? String(openCount) : undefined }))} />
                     <ScrollShadow ref={thread} hideScrollBar size={28} className='min-h-0 flex-1'>
-                        <MessageThread messages={feed} agents={agents} freshCount={freshCount} />
+                        {feed.length === 0 ? <p className='px-4 py-10 text-center text-[13px] text-muted'>{emptyCopy}</p> : <MessageThread messages={feed} agents={agents} freshCount={freshCount} />}
                     </ScrollShadow>
                     <div className='shrink-0 p-2.5'>
                         <Composer placeholder='Message the fleet…' choice={{ label: 'Send to', value: recipient, options: people, onChange: setRecipient }} onSend={(turn) => sendToRecipient(turn.text)} />

@@ -119,7 +119,10 @@ it float the decision an agent waits for (`review/components/DecisionCard`, fold
 selected agent, each tied to its node by a thin line that runs behind the other nodes. The list lies on a
 `veil`, a blurred band of the canvas that fades out at its right edge, so a node panned under it blurs
 away instead of colliding with the text. Messages floats alone on the right, oldest first, and the box
-under it writes to any agent. Deciding on the graph or in Review is the same request, so the node stops
+under it writes to any agent. Its rows have no card: each leads with the first sentence of the message,
+cut by `headlineOf` in `utils/messages.ts`, and the rest folds under it in two lines until a click opens
+it. Four tabs filter the feed, and Open collects the questions and objections whose pair of agents has
+said nothing since, judged over every message and not only over the last thirty that are drawn. Deciding on the graph or in Review is the same request, so the node stops
 waiting when its `agent.changed` frame arrives. Besides approving, sending back and rejecting, the
 researcher can leave the choice to the agent (`delegated`), which reports what it chose.
 

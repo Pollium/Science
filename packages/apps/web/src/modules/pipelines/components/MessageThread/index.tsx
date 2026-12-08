@@ -42,15 +42,15 @@ const continues = (previous: AgentMessage | undefined, message: AgentMessage): b
     && Date.parse(message.at) - Date.parse(previous.at) < CONTINUE_MS;
 
 const MessageThread = ({ messages, agents, freshCount = 0, className = '', ref }: MessageThreadProps) => (
-    <ol ref={ref} className={`flex flex-col px-3 pb-3 ${className}`}>
+    <ol ref={ref} className={`flex flex-col pb-3 ${className}`}>
         {daysOf(messages).map((day) => (
             <li key={day.label} className='flex flex-col'>
-                <span className='flex items-center gap-3 py-2.5 text-[11.5px] font-medium text-faint'>
+                <span className='flex items-center gap-3 px-4 py-2.5 text-[11.5px] font-medium text-faint'>
                     <span className='h-px flex-1 bg-line' aria-hidden='true' />
                     {day.label}
                     <span className='h-px flex-1 bg-line' aria-hidden='true' />
                 </span>
-                <ul className='flex flex-col gap-1.5'>
+                <ul className='flex flex-col'>
                     {day.messages.map((message, index) => (
                         <MessageRow
                             key={message.id}
