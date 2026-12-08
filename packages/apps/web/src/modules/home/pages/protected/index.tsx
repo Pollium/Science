@@ -6,6 +6,7 @@ import NewChat from '@/modules/chats/components/NewChat';
 import SelectField from '@/shared/components/SelectField';
 import StatusText from '@/shared/components/StatusText';
 import { AnalyticsRange } from '@science/contracts/analytics/domain';
+import { Pipeline } from '@science/contracts/pipelines/domain';
 import { STATUS_LABEL, STATUS_TONE } from '@/modules/pipelines/utils/labels';
 import { elapsed } from '@/shared/utils/format';
 import { useRecents } from '@/app/navigation/recents';
@@ -16,6 +17,7 @@ import { reviewRoutes } from '@science/contracts/reviews/routes';
 import { useState } from 'react';
 
 const ROWS = 5;
+const ACTIVITY_MS = 10_000;
 const RANGES: AnalyticsRange[] = ['24h', '7d'];
 const RANGE_LABEL: Record<AnalyticsRange, string> = { '24h': 'Last 24 hours', '7d': 'Last 7 days' };
 const LARGE = 2;
@@ -28,6 +30,13 @@ const HomePage = () => {
     const open = (useQuery(pipelineRoutes.list).data ?? []).filter((pipeline) => pipeline.status !== 'done');
     const waiting = (useQuery(reviewRoutes.list).data ?? []).filter((item) => item.state === 'waiting').sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
     const metrics = useQuery(analyticsRoutes.metrics, { query: { range } }).data ?? [];
+    const activity = useQuery(analyticsRoutes.activity, {}, { pollMs: ACTIVITY_MS }).data;
+    const workingIn = new Map((activity?.pipelines ?? []).map((entry) => [entry.pipelineId, entry.working]));
+    const asideOf = (pipeline: Pipeline) => {
+        const working = workingIn.get(pipeline.id) ?? 0;
+
+        return pipeline.status === 'running' && working > 0 ? <StatusText tone='live'>{working} working</StatusText> : <StatusText tone={STATUS_TONE[pipeline.status]}>{STATUS_LABEL[pipeline.status]}</StatusText>;
+    };
 
     return (
         <div className='flex min-h-0 flex-1 flex-col'>
@@ -43,7 +52,7 @@ const HomePage = () => {
                             title='Pipelines'
                             to='/pipelines'
                             empty='No pipeline is running.'
-                            rows={open.slice(0, ROWS).map((pipeline) => ({ to: `/pipelines/${pipeline.id}`, children: pipeline.title, aside: <StatusText tone={STATUS_TONE[pipeline.status]}>{STATUS_LABEL[pipeline.status]}</StatusText> }))}
+                            rows={open.slice(0, ROWS).map((pipeline) => ({ to: `/pipelines/${pipeline.id}`, children: pipeline.title, aside: asideOf(pipeline) }))}
                         />
                         <LinkColumn
                             title='Waiting for you'
@@ -62,7 +71,10 @@ const HomePage = () => {
 
                     <section aria-label='Analytics' className='flex flex-col gap-3'>
                         <div className='flex items-center justify-between gap-3'>
-                            <h2 className='text-[17px] font-semibold tracking-[-0.01em]'>Analytics</h2>
+                            <div className='flex min-w-0 items-baseline gap-3'>
+                                <h2 className='text-[17px] font-semibold tracking-[-0.01em]'>Analytics</h2>
+                                {activity === null || activity === undefined ? null : <span className='text-[13px] tabular-nums'><StatusText tone={activity.working > 0 ? 'live' : 'idle'}>{activity.working} {activity.working === 1 ? 'agent' : 'agents'} working now</StatusText></span>}
+                            </div>
                             <SelectField label='Time range' value={range} options={RANGES} labelOf={(option) => isRange(option) ? RANGE_LABEL[option] : option} onChange={(option) => { if(isRange(option)) setRange(option); }} />
                         </div>
                         <div className='grid gap-3 md:grid-cols-2'>

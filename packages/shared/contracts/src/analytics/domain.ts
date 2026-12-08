@@ -15,3 +15,13 @@ export interface Metric{
     change: number | null;
     better: Better;
 }
+
+export interface PipelineActivity{
+    pipelineId: string;
+    working: number;
+}
+
+export interface Activity{
+    working: number;
+    pipelines: PipelineActivity[];
+}
