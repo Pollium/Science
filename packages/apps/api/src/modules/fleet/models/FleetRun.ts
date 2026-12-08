@@ -21,8 +21,11 @@ export default class FleetRun extends BaseModel{
     @JsonColumn()
     firstLimits!: Limits;
 
-    @Column({ type: 'boolean', default: false })
-    isNudged!: boolean;
+    @Column({ type: 'integer', default: 0 })
+    nudges!: number;
+
+    @Column({ type: Date, nullable: true })
+    nudgedAt!: Date | null;
 
     @Column({ type: 'boolean', default: false })
     resumesAfterMove!: boolean;

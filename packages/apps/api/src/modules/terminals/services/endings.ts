@@ -19,7 +19,8 @@ interface Closing{
 
 const SECOND_MS = 1_000;
 const STARTING_MS = 60_000;
-const LOST: Line = { text: 'Science lost this command when the api restarted, and the machine stopped it', tone: 'warn' };
+const ORPHAN_MS = 600_000;
+const LOST: Line = { text: 'The machine no longer runs this command, so Science could not follow it to its end', tone: 'warn' };
 const MINUTE_SECONDS = 60;
 const HOUR_MINUTES = 60;
 
@@ -68,10 +69,13 @@ const nextSeqOf = async (terminal: Terminal): Promise<number> => {
     return last === null ? 0 : last.seq + 1;
 };
 
-export const closeLostTerminals = async (pipelineIds: string[]) => {
-    if(pipelineIds.length === 0) return;
+export const closeLost = async (terminal: Terminal) => {
+    await closeTerminal(terminal, new TerminalLog(terminal, await nextSeqOf(terminal)), { state: 'failed', exitCode: null, line: LOST });
+};
+
+export const closeLostTerminals = async (pipelineIds: string[], graceMs = ORPHAN_MS) => {
+    runnerExecs.endOrphans(graceMs);
+    if(pipelineIds.length === 0 || process.uptime() * SECOND_MS < graceMs) return;
     const running = await Terminal.findBy({ pipelineId: In(pipelineIds), state: 'running', startedAt: LessThan(new Date(Date.now() - STARTING_MS)) });
-    for(const terminal of running.filter((each) => !runnerExecs.isWatching(each.id))){
-        await closeTerminal(terminal, new TerminalLog(terminal, await nextSeqOf(terminal)), { state: 'failed', exitCode: null, line: LOST });
-    }
+    for(const terminal of running.filter((each) => !runnerExecs.isWatching(each.id))) await closeLost(terminal);
 };

@@ -13,7 +13,7 @@ import { claim, stepSoon, wake } from '@/modules/fleet/services/schedule';
 import { toolsOf } from '@/modules/fleet/services/tools/roles';
 import { Stop, ToolContext, ToolResult, said } from '@/modules/fleet/services/tools/tool';
 import { FleetWorkspace } from '@/modules/fleet/services/workspace';
-import { Answer, LoopMessage, ToolCall, llmFor } from '@/modules/gateways/services/llm';
+import { Answer, LoopMessage, QUIET_MS, ToolCall, llmFor } from '@/modules/gateways/services/llm';
 import { modelFor } from '@/modules/gateways/services/role-models';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
 import { pipelineModel } from '@/modules/pipelines/services/owned';
@@ -113,7 +113,7 @@ const settle = async ({ run, pipeline, loop, notes }: Step, outcome: Outcome) =>
     const state = await stateAfter(loop.agentId, outcome);
     await AgentLoop.update({ id: loop.id }, { state, claimedBy: null, history: outcome.history, summary: outcome.summary, steps: loop.steps + 1, failures: 0 });
     await markRead(notes);
-    if(outcome.calls > 0 && run.isNudged) await FleetRun.update({ id: run.id }, { isNudged: false });
+    if(outcome.calls > 0 && run.nudges > 0) await FleetRun.update({ id: run.id }, { nudges: 0, nudgedAt: null });
     const agent = await AgentModel.findOneByOrFail({ id: loop.agentId });
     if(state === 'idle' && agent.status === 'working') await agents.setStatus(agent.id, { status: 'idle', task: agent.task });
     if(state === 'ready') await stepSoon(loop.agentId);
@@ -128,7 +128,7 @@ const think = async (step: Step) => {
     const llm = await llmFor(run.labId, pipeline.gatewayId);
     const model = await modelFor(run.labId, agent.role);
     const system = await systemPromptOf({ pipeline, agent, summary: loop.summary });
-    const answer = await llm.converse({ model, messages: [{ role: 'system', content: system }, ...history], tools: toolsOf(agent.role).map((tool) => tool.spec), maxTokens: ANSWER_TOKENS, pipelineId: pipeline.id });
+    const answer = await llm.converse({ model, messages: [{ role: 'system', content: system }, ...history], tools: toolsOf(agent.role).map((tool) => tool.spec), maxTokens: ANSWER_TOKENS, pipelineId: pipeline.id, quietMs: QUIET_MS });
     await pipelines.addSpend(pipeline.id, { agentId: agent.id, ...answer.usage, computeHours: 0 });
     const workspace = new FleetWorkspace(await Workspace.findOneByOrFail({ pipelineId: pipeline.id }));
     const { messages, stops } = await toolsRun({ run, pipeline, agent, loop, workspace, llm }, answer.calls);

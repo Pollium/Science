@@ -1,5 +1,6 @@
-import { runCommand } from '@/modules/terminals/services/run-command';
-import { CommandEnd } from '@science/contracts/terminals/domain';
+import Terminal from '@/modules/terminals/models/Terminal';
+import { detachCommand, runCommand, startCommand } from '@/modules/terminals/services/run-command';
+import { CommandEnd, CommandResult as TerminalResult } from '@science/contracts/terminals/domain';
 
 export interface CommandRun{
     workspaceId: string;
@@ -17,8 +18,21 @@ export interface CommandResult{
     tail: string;
 }
 
+export interface StartedRun{
+    terminalId: string;
+    ending: Promise<CommandResult>;
+}
+
+export interface RunningRun{
+    terminalId: string;
+    startedAt: Date;
+}
+
 export interface CommandRunner{
     runCommand: (labId: string, run: CommandRun) => Promise<CommandResult>;
+    startCommand: (labId: string, run: CommandRun) => Promise<StartedRun>;
+    detach: (terminalId: string) => Promise<void>;
+    runningOf: (run: CommandRun) => Promise<RunningRun | null>;
 }
 
 const STOPPED: Record<Exclude<CommandEnd, 'exit'>, string> = {
@@ -28,12 +42,21 @@ const STOPPED: Record<Exclude<CommandEnd, 'exit'>, string> = {
     offline: 'stopped when its machine went offline'
 };
 
-export const endingOf = ({ exitCode, end }: CommandResult): string => end === 'exit' ? `exited with ${exitCode ?? 'no code'}` : STOPPED[end];
+export const endingOf = ({ exitCode, end }: Pick<CommandResult, 'exitCode' | 'end'>): string => end === 'exit' ? `exited with ${exitCode ?? 'no code'}` : STOPPED[end];
+
+const resultOf = ({ exitCode, end, output }: TerminalResult): CommandResult => ({ exitCode, end, tail: output });
 
 export const commandRunner: CommandRunner = {
-    runCommand: async (labId, run) => {
-        const { exitCode, end, output } = await runCommand(labId, { ...run, env: {} });
+    runCommand: async (labId, run) => resultOf(await runCommand(labId, { ...run, env: {} })),
+    startCommand: async (labId, run) => {
+        const { terminalId, ending } = await startCommand(labId, { ...run, env: {} });
 
-        return { exitCode, end, tail: output };
+        return { terminalId, ending: ending.then(resultOf) };
+    },
+    detach: detachCommand,
+    runningOf: async ({ workspaceId, agentId, command, cwd }) => {
+        const terminal = await Terminal.findOne({ where: { workspaceId, agentId, command, cwd, state: 'running' }, order: { startedAt: 'DESC' } });
+
+        return terminal === null ? null : { terminalId: terminal.id, startedAt: terminal.startedAt };
     }
 };

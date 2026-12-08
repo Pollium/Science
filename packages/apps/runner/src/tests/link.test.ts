@@ -1,4 +1,6 @@
-import { answerOf, channelUrl, handlersOf, streamsOf } from '@/link';
+import { answerOf, channelUrl, handlersOf, pushOf, streamsOf } from '@/link';
+import { GatewayClient } from '@pollium/readable/gateway/client';
+import { ExecExit } from '@science/contracts/runner/domain';
 import { Binary } from '@pollium/readable-contracts/gateway';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -48,5 +50,18 @@ describe('answering the api', () => {
     it('refuses a request that does not fit the protocol', async () => {
         await expect(answerOf('files.write', handlers())({ workspaceId: 'w', directory, path: 'paper/main.tex' })).rejects.toMatchObject({ message: 'Runner::MalformedRequest:files.write' });
         await expect(answerOf('files.list', handlers())({ directory })).rejects.toMatchObject({ message: 'Runner::MalformedRequest:files.list' });
+    });
+
+    it('keeps the exit of a command that ends while the api is away, for the next connection', () => {
+        let isOpen = false;
+        const client = { send: () => isOpen } as unknown as GatewayClient;
+        const missed: ExecExit[] = [];
+        const push = pushOf(client, missed);
+        push('exec.output', { execId: 'a', stream: 'stdout', bytes: new Uint8Array([65]) });
+        push('exec.exit', { execId: 'a', exitCode: 0, cause: 'exit' });
+        isOpen = true;
+        push('exec.exit', { execId: 'b', exitCode: 1, cause: 'exit' });
+
+        expect(missed).toEqual([{ execId: 'a', exitCode: 0, cause: 'exit' }]);
     });
 });

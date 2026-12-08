@@ -49,6 +49,7 @@ export interface ConverseInput{
     maxTokens: number;
     signal?: AbortSignal;
     onText?: (text: string) => void;
+    quietMs?: number;
     pipelineId?: string;
 }
 
@@ -91,6 +92,8 @@ type Amount = [UsageMetric, number];
 export const CHAT_PATH = '/v1/chat/completions';
 export const SEARCH_PATH = '/res/v1/llm/context';
 const DATA = 'data: ';
+const SECOND_MS = 1_000;
+export const QUIET_MS = 300_000;
 const DONE = `${DATA}[DONE]`;
 
 const parseChunk = typia.json.createIsParse<Chunk>();
@@ -117,7 +120,7 @@ const gather = (calls: ToolCall[], deltas: CallDelta[]): ToolCall[] => {
     return next;
 };
 
-const read = async (body: NonNullable<Response['body']>, onText?: (text: string) => void): Promise<Streamed> => {
+const read = async (body: NonNullable<Response['body']>, onText?: (text: string) => void, onChunk?: () => void): Promise<Streamed> => {
     const reader = body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
     let text = '';
@@ -125,6 +128,7 @@ const read = async (body: NonNullable<Response['body']>, onText?: (text: string)
     let usage: Usage | null = null;
     let next = await reader.read();
     while(!next.done){
+        onChunk?.();
         buffer += next.value;
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
@@ -162,15 +166,34 @@ export class Llm{
         this.#access = access;
     }
 
-    async converse({ model, messages, tools = [], maxTokens, signal, onText, pipelineId }: ConverseInput): Promise<Answer>{
-        const response = await fetch(`${this.#access.baseUrl}${CHAT_PATH}`, {
-            method: 'POST',
-            headers: { ...authHeaders(this.#access.key), 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model, messages, max_tokens: maxTokens, stream: true, stream_options: { include_usage: true }, ...(tools.length === 0 ? {} : { tools }) }),
-            signal
-        });
-        if(!response.ok || response.body === null) throw new GatewayError(`The gateway answered ${response.status}`);
-        const { text, calls, usage } = await read(response.body, onText);
+    async converse({ model, messages, tools = [], maxTokens, signal, onText, pipelineId, quietMs }: ConverseInput): Promise<Answer>{
+        const quiet = new AbortController();
+        let timer: NodeJS.Timeout | undefined;
+        const heard = () => {
+            clearTimeout(timer);
+            if(quietMs !== undefined) timer = setTimeout(() => quiet.abort(), quietMs);
+        };
+        heard();
+        try{
+            const response = await fetch(`${this.#access.baseUrl}${CHAT_PATH}`, {
+                method: 'POST',
+                headers: { ...authHeaders(this.#access.key), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ model, messages, max_tokens: maxTokens, stream: true, stream_options: { include_usage: true }, ...(tools.length === 0 ? {} : { tools }) }),
+                signal: signal === undefined ? quiet.signal : AbortSignal.any([signal, quiet.signal])
+            });
+            if(!response.ok || response.body === null) throw new GatewayError(`The gateway answered ${response.status}`);
+
+            return await this.#answerOf(response.body, onText, heard, pipelineId);
+        }catch(error: unknown){
+            if(quiet.signal.aborted && quietMs !== undefined) throw new GatewayError(`The gateway sent nothing for ${Math.round(quietMs / SECOND_MS)} seconds`);
+            throw error;
+        }finally{
+            clearTimeout(timer);
+        }
+    }
+
+    async #answerOf(body: NonNullable<Response['body']>, onText: ((text: string) => void) | undefined, heard: () => void, pipelineId: string | undefined): Promise<Answer>{
+        const { text, calls, usage } = await read(body, onText, heard);
         const tokens = usage === null ? 0 : usage.prompt_tokens + usage.completion_tokens;
         const costUsd = usage?.cost ?? 0;
         await this.#record(pipelineId, [['requests', 1], ['tokens', tokens], ['spend', costUsd]]);

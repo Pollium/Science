@@ -1,5 +1,5 @@
 import { COMPACT_PROMPT } from '@/modules/fleet/services/prompts';
-import { Llm, LoopMessage } from '@/modules/gateways/services/llm';
+import { Llm, LoopMessage, QUIET_MS } from '@/modules/gateways/services/llm';
 import PipelineService from '@/modules/pipelines/services/pipelines';
 
 export interface Memory{
@@ -46,7 +46,7 @@ export const compacted = async ({ llm, model, pipelineId, agentId, summary, hist
     const cut = cutOf(history);
     if(cut === -1) return { summary, history };
     const transcript = [summary === '' ? '' : `Your summary from before: ${summary}`, ...history.slice(0, cut).map(lineOf)].filter((line) => line !== '').join('\n\n');
-    const answer = await llm.converse({ model, messages: [{ role: 'system', content: COMPACT_PROMPT }, { role: 'user', content: transcript }], maxTokens: SUMMARY_TOKENS, pipelineId });
+    const answer = await llm.converse({ model, messages: [{ role: 'system', content: COMPACT_PROMPT }, { role: 'user', content: transcript }], maxTokens: SUMMARY_TOKENS, pipelineId, quietMs: QUIET_MS });
     await pipelines.addSpend(pipelineId, { agentId, ...answer.usage, computeHours: 0 });
 
     return { summary: answer.text, history: [{ role: 'user', content: RESUMED }, ...history.slice(cut)] };

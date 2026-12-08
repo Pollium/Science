@@ -11,7 +11,9 @@ export interface ExecListener{
 }
 
 interface Watched{
-    connection: Connection;
+    clusterId: string;
+    connection: Connection | null;
+    droppedAt: number;
     listener: ExecListener;
 }
 
@@ -23,7 +25,7 @@ export class RunnerExecs{
     #watched = new Map<string, Watched>();
 
     async start(clusterId: string, spec: ExecSpec, listener: ExecListener): Promise<ExecStarted>{
-        this.#watched.set(spec.execId, { connection: runnerHub.linkOf(clusterId), listener });
+        this.#watched.set(spec.execId, { clusterId, connection: runnerHub.linkOf(clusterId), droppedAt: 0, listener });
         try{
             return await runnerHub.call(clusterId, { type: 'exec.start', ...spec });
         }catch(error: unknown){
@@ -34,6 +36,33 @@ export class RunnerExecs{
 
     isWatching(execId: string): boolean{
         return this.#watched.has(execId);
+    }
+
+    adopt(execId: string, clusterId: string, connection: Connection, listener: ExecListener){
+        this.#watched.set(execId, { clusterId, connection, droppedAt: 0, listener });
+    }
+
+    rebind(connection: Connection, clusterIds: string[], execIds: string[]){
+        const alive = new Set(execIds);
+        for(const [execId, watched] of this.#watched){
+            if(!clusterIds.includes(watched.clusterId) || watched.connection === connection) continue;
+            if(alive.has(execId)) this.#watched.set(execId, { ...watched, connection, droppedAt: 0 });
+            else this.#end(execId, watched, null, 'offline');
+        }
+    }
+
+    endReported(clusterIds: string[], ended: ExecExit[]){
+        for(const { execId, exitCode, cause } of ended){
+            const watched = this.#watched.get(execId);
+            if(watched !== undefined && clusterIds.includes(watched.clusterId)) this.#end(execId, watched, exitCode, cause);
+        }
+    }
+
+    endOrphans(afterMs: number){
+        const now = Date.now();
+        for(const [execId, watched] of this.#watched){
+            if(watched.connection === null && now - watched.droppedAt >= afterMs) this.#end(execId, watched, null, 'offline');
+        }
     }
 
     async kill(clusterId: string, execId: string){
@@ -57,7 +86,7 @@ export class RunnerExecs{
 
     dropped(connection: Connection){
         for(const [execId, watched] of this.#watched){
-            if(watched.connection === connection) this.#end(execId, watched, null, 'offline');
+            if(watched.connection === connection) this.#watched.set(execId, { ...watched, connection: null, droppedAt: Date.now() });
         }
     }
 

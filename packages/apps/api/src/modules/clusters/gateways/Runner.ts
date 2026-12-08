@@ -3,11 +3,12 @@ import { runnerExecs } from '@/modules/clusters/services/runner-execs';
 import { RunnerCredentialRoute } from '@/modules/clusters/services/runner-guard';
 import { runnerHub } from '@/modules/clusters/services/runner-hub';
 import { runnerTunnels } from '@/modules/clusters/services/runner-tunnels';
+import { reattachCommands } from '@/modules/terminals/services/run-command';
 import { CurrentUser } from '@pollium/readable/auth/params';
 import { eventBus } from '@pollium/readable/events/EventBus';
 import BaseGateway, { Bytes, Channel, Connection, OnConnect, OnDisconnect, OnMessage, Payload } from '@pollium/readable/gateway/Gateway';
 import { Middleware } from '@pollium/readable/http/middleware';
-import { ExecExit, ExecOutput, RUNNER_PROTOCOL, RunnerHeartbeat, RunnerHello, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
+import { ExecExit, ExecOutput, RUNNER_PROTOCOL, RunnerHeartbeat, RunnerHello, RunningExecs, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { runnerGateway } from '@science/contracts/runner/routes';
 import { fromWire } from '@science/contracts/runner/wire';
@@ -20,6 +21,7 @@ const isHello = typia.createIs<RunnerHello>();
 const isHeartbeat = typia.createIs<RunnerHeartbeat>();
 const isExecOutput = typia.createIs<ExecOutput>();
 const isExecExit = typia.createIs<ExecExit>();
+const isRunningExecs = typia.createIs<RunningExecs>();
 const isTunnelData = typia.createIs<TunnelData>();
 const isTunnelTarget = typia.createIs<TunnelTarget>();
 
@@ -66,6 +68,12 @@ export default class RunnerGateway extends BaseGateway{
     exit(@Payload() frame: unknown, @Connection() connection: Connection){
         if(!isExecExit(frame)) throw RunnerErrors.MalformedRequest('exec.exit');
         runnerExecs.exited(connection, frame);
+    }
+
+    @OnMessage('exec.running')
+    async running(@Payload() frame: unknown, @Connection() connection: Connection){
+        if(!isRunningExecs(frame)) throw RunnerErrors.MalformedRequest('exec.running');
+        await reattachCommands(connection, runnerHub.clustersOf(connection), frame);
     }
 
     @OnMessage('tunnel.data')

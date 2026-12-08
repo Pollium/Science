@@ -26,6 +26,11 @@ export interface WorkspaceUsage{
     memoryGb: number;
 }
 
+export interface RunningExecs{
+    execIds: string[];
+    ended: ExecExit[];
+}
+
 export interface RunnerHeartbeat{
     load: number;
     memoryUsedGb?: number;
@@ -156,6 +161,7 @@ export interface RunnerMessages{
     'runner.heartbeat': RunnerHeartbeat;
     'exec.output': ExecOutput;
     'exec.exit': ExecExit;
+    'exec.running': RunningExecs;
     'tunnel.data': TunnelData;
     'tunnel.close': TunnelTarget;
 }

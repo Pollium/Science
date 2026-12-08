@@ -1,7 +1,6 @@
 import { CommandResult, commandRunner, endingOf } from '@/modules/fleet/services/commands';
 import { refreshDraft } from '@/modules/fleet/services/paper';
 import { NO_PARAMETERS, Tool, ToolContext, toolOf } from '@/modules/fleet/services/tools/tool';
-import PipelineService from '@/modules/pipelines/services/pipelines';
 import typia, { tags } from 'typia';
 
 interface PathArgs{
@@ -27,9 +26,6 @@ interface CommandArgs{
 const READ_CHARS = 40_000;
 const LISTED = 300;
 const MINUTE_MS = 60_000;
-const HOUR_MS = 3_600_000;
-
-const pipelines = new PipelineService();
 
 export const readFile: Tool = toolOf<PathArgs>({
     name: 'read_file',
@@ -86,22 +82,40 @@ export const compilePaper: Tool = toolOf<object>({
     }
 });
 
-const ran = async ({ run, pipeline, agent, workspace }: ToolContext, { title, command, cwd, timeoutMinutes }: CommandArgs): Promise<CommandResult> => {
-    const started = performance.now();
-    const result = await commandRunner.runCommand(run.labId, { workspaceId: workspace.id, pipelineId: pipeline.id, agentId: agent.id, title, command, cwd, timeoutMs: timeoutMinutes * MINUTE_MS });
-    await pipelines.addSpend(pipeline.id, { agentId: null, tokens: 0, costUsd: 0, computeHours: (performance.now() - started) / HOUR_MS });
+export const commandWait = { inlineMs: 180_000 };
 
-    return result;
+const settledWithin = <T>(promise: Promise<T>, ms: number): Promise<T | null> => Promise.race([
+    promise,
+    new Promise<null>((done) => setTimeout(() => done(null), ms).unref())
+]);
+
+const minutesSince = (from: Date): number => Math.max(1, Math.round((Date.now() - from.getTime()) / MINUTE_MS));
+
+const saidOf = (command: string, result: CommandResult): string => `${command} ${endingOf(result)}.\n${result.tail}`;
+
+const runOrFollow = async ({ run, pipeline, agent, workspace }: ToolContext, { title, command, cwd, timeoutMinutes }: CommandArgs): Promise<string> => {
+    const request = { workspaceId: workspace.id, pipelineId: pipeline.id, agentId: agent.id, title, command, cwd, timeoutMs: timeoutMinutes * MINUTE_MS };
+    const running = await commandRunner.runningOf(request);
+    if(running !== null){
+        await commandRunner.detach(running.terminalId);
+
+        return `${command} is already running in this workspace, started ${minutesSince(running.startedAt)} minutes ago, so it was not started again. Its exit code and last lines reach you as a message when it ends.`;
+    }
+    const started = await commandRunner.startCommand(run.labId, request);
+    const inline = await settledWithin(started.ending, commandWait.inlineMs);
+    if(inline !== null) return saidOf(command, inline);
+    started.ending.catch(() => undefined);
+    await commandRunner.detach(started.terminalId);
+    const finished = await settledWithin(started.ending, 0);
+    if(finished !== null) return saidOf(command, finished);
+
+    return `${command} is still running after ${Math.round(commandWait.inlineMs / MINUTE_MS)} minutes and carries on on the machine. Its exit code and last lines reach you as a message when it ends, so work on what does not need its result, or end your step and you are woken then.`;
 };
 
 export const runCommand: Tool = toolOf<CommandArgs>({
     name: 'run_command',
-    description: 'Run a shell command in the workspace container, where you have root through sudo, and wait for it to end. The title names the run for the researcher, who watches it in the Terminals tab. The cwd is a folder from the workspace root, and the run stops after timeoutMinutes. Returns the exit code and the last lines of output.',
+    description: 'Run a shell command in the workspace container, where you have root through sudo. The title names the run for the researcher, who watches it in the Terminals tab. The cwd is a folder from the workspace root, and the run stops after timeoutMinutes. A command that ends within three minutes returns its exit code and the last lines of output. A longer one keeps running on the machine, and the same report reaches you as a message when it ends.',
     parameters: typia.llm.parameters<CommandArgs>(),
     validate: typia.createValidate<CommandArgs>(),
-    run: async (context, args) => {
-        const result = await ran(context, args);
-
-        return `${args.command} ${endingOf(result)}.\n${result.tail}`;
-    }
+    run: runOrFollow
 });

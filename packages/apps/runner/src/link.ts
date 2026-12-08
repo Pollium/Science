@@ -13,7 +13,7 @@ import { Tunnels } from '@/tunnels';
 import { usageOf } from '@/usage';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { binary } from '@pollium/readable-contracts/gateway';
-import { RUNNER_PROTOCOL, RunnerCall, RunnerInput, RunnerOutput, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
+import { ExecExit, RUNNER_PROTOCOL, RunnerCall, RunnerInput, RunnerMessages, RunnerOutput, TunnelData, TunnelTarget } from '@science/contracts/runner/domain';
 import { RunnerErrors } from '@science/contracts/runner/errors';
 import { runnerGateway } from '@science/contracts/runner/routes';
 import { fromWire, toWire } from '@science/contracts/runner/wire';
@@ -64,6 +64,7 @@ const INPUTS: { [T in RunnerCall]: InputGuard<T> } = {
 
 const isTunnelData = typia.createIs<TunnelData>();
 const isTunnelTarget = typia.createIs<TunnelTarget>();
+const isExecExit = typia.createIs<ExecExit>();
 
 const HEARTBEAT_MS = 15_000;
 
@@ -115,12 +116,15 @@ export const answerOf = <T extends RunnerCall>(type: T, handlers: Handlers) => a
     return answer.bytes === undefined ? answer.fields : binary(answer.fields, answer.bytes);
 };
 
-export const pushOf = (client: GatewayClient): Push => (type, frame) => {
+const exitOf = (type: keyof RunnerMessages, frame: unknown): ExecExit | null => type === 'exec.exit' && isExecExit(frame) ? frame : null;
+
+export const pushOf = (client: GatewayClient, missed: ExecExit[]): Push => (type, frame) => {
     const { fields, bytes } = toWire(frame);
-    client.send(type, fields, { bytes, queue: false });
+    const exit = exitOf(type, frame);
+    if(!client.send(type, fields, { bytes, queue: false }) && exit !== null) missed.push(exit);
 };
 
-const listen = (client: GatewayClient, { execs, tunnels }: Streams) => {
+const listen = (client: GatewayClient, { execs, tunnels }: Streams, missed: ExecExit[]) => {
     client.on('tunnel.data', (data, bytes) => {
         const frame = fromWire(data, bytes);
         if(isTunnelData(frame)) tunnels.write(frame);
@@ -129,20 +133,24 @@ const listen = (client: GatewayClient, { execs, tunnels }: Streams) => {
         if(isTunnelTarget(data)) tunnels.end(data);
     });
     client.onStatus((status) => {
-        if(status === 'open') return;
-        execs.stopAll();
+        if(status === 'open'){
+            client.send('exec.running', { execIds: execs.runningIds(), ended: missed.splice(0) }, { queue: false });
+            return;
+        }
         tunnels.closeAll();
+        if(status === 'closed') execs.stopAll();
     });
 };
 
 export const startRunner = async (options: RunnerOptions): Promise<GatewayClient> => {
     const facts = await factsOf(options.root, options.runtime);
     const client = new GatewayClient(channelUrl(options.api), { token: options.credential });
-    const streams = streamsOf(options.runtime, pushOf(client));
+    const missed: ExecExit[] = [];
+    const streams = streamsOf(options.runtime, pushOf(client, missed));
     const handlers = handlersOf(options, streams);
     client.join('runner.hello', { protocol: RUNNER_PROTOCOL, version: options.version, facts });
     for(const type of Object.keys(handlers).filter(isCall)) client.answer(type, answerOf(type, handlers));
-    listen(client, streams);
+    listen(client, streams, missed);
     const beat = () => {
         void usageOf(options.root, options.runtime, options.prefix)
             .catch(() => ({}))

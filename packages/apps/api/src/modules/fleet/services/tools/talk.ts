@@ -11,6 +11,7 @@ import PaperDraftModel from '@/modules/papers/models/PaperDraft';
 import CommentService from '@/modules/reviews/services/comments';
 import ReviewItemModel from '@/modules/reviews/models/ReviewItem';
 import ReviewService from '@/modules/reviews/services/reviews';
+import { advisoryLock } from '@pollium/readable/database/queries';
 import { AgentRole, MessageKind, RESEARCHER } from '@science/contracts/agents/domain';
 import { Claim, CommentAuthor } from '@science/contracts/reviews/domain';
 import { extensionOf } from '@science/contracts/workspaces/files';
@@ -58,6 +59,7 @@ const KIND_WORDS: Record<MessageKind, string> = {
     note: 'a note'
 };
 
+const QUESTION_LOCK = 4_202;
 const SHOWN_FIGURES = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.svg']);
 const FIGURE_UNNAMED = 'Name the figure in figure, by its \\label in the paper or by its file in the workspace, a PDF, PNG, JPG or SVG such as figures/fig1.pdf, and ask again.';
 
@@ -117,7 +119,7 @@ const asked = async (context: ToolContext, { kind, title, summary, claims }: Ask
     return { content: `You asked the researcher "${title}". Your turn ends here, and you will hear their decision.`, stop: 'wait' };
 };
 
-const askAboutQuestion = async (context: ToolContext, args: AskArgs): Promise<ToolResult> => {
+const askingAboutQuestion = async (context: ToolContext, args: AskArgs): Promise<ToolResult> => {
     const pending = await ReviewItemModel.findOneBy({ pipelineId: context.pipeline.id, kind: 'question', state: 'waiting' });
     if(pending !== null) return said(`The researcher already has "${pending.title}" to decide, and only one question goes to them at a time. Their decision reaches whoever asked and the orchestrator, so carry on with other work or finish your turn.`);
     const chosen = await chooseQuestion(context, args.question);
@@ -128,6 +130,12 @@ const askAboutQuestion = async (context: ToolContext, args: AskArgs): Promise<To
 
     return said('The researcher asked not to be consulted before compute is spent on a question, so the question is chosen and the work goes on with it.');
 };
+
+const askAboutQuestion = (context: ToolContext, args: AskArgs): Promise<ToolResult> => ReviewItemModel.getRepository().manager.transaction(async (manager) => {
+    await advisoryLock(manager, QUESTION_LOCK, context.pipeline.id);
+
+    return askingAboutQuestion(context, args);
+});
 
 const askAboutPaper = async (context: ToolContext, args: AskArgs): Promise<ToolResult> => {
     if(!context.pipeline.checks.draft) return said('The researcher asked not to sign off the draft, so there is nothing to ask. Tell the orchestrator the paper is ready.');

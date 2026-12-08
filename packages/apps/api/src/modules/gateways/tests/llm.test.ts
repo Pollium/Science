@@ -103,4 +103,16 @@ describe('llm', () => {
 
         expect(await UsageEvent.countBy({ labId })).toBe(0);
     });
+
+    it('gives up on a gateway that goes quiet in the middle of an answer', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (_input: string | URL | Request, init?: RequestInit) => new Response(new ReadableStream({
+            start(controller){
+                controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(ANSWER)}\n\n`));
+                init?.signal?.addEventListener('abort', () => controller.error(new Error('aborted')));
+            }
+        }))));
+        const call = new Llm({ baseUrl: 'http://gateway.test', key: 'test-key' }).converse({ model: 'gpt-5', messages: QUESTION, maxTokens: 100, quietMs: 50 });
+
+        await expect(call).rejects.toThrow('The gateway sent nothing for 0 seconds');
+    });
 });

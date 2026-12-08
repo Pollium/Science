@@ -69,7 +69,7 @@ export class RunnerHub{
     }
 
     detach(connection: Connection): string[]{
-        const released = [...this.#links].filter(([, held]) => held === connection).map(([clusterId]) => clusterId);
+        const released = this.clustersOf(connection);
         for(const clusterId of released) this.#links.delete(clusterId);
 
         return released;
@@ -80,6 +80,10 @@ export class RunnerHub{
         this.#links.delete(clusterId);
         if(connection === undefined || [...this.#links.values()].includes(connection)) return;
         connection.close(SocketClose.AccessRevoked, ClusterErrors.InvalidCredential().message);
+    }
+
+    clustersOf(connection: Connection): string[]{
+        return [...this.#links].filter(([, held]) => held === connection).map(([clusterId]) => clusterId);
     }
 
     isConnected(clusterId: string): boolean{

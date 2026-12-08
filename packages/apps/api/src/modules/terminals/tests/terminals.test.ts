@@ -2,9 +2,12 @@ import UsageEvent from '@/modules/analytics/models/UsageEvent';
 import { clusterOf, fakeRunner, runnerUrl, signIn, SignedIn } from '@/modules/clusters/tests/support';
 import Terminal from '@/modules/terminals/models/Terminal';
 import TerminalLine from '@/modules/terminals/models/TerminalLine';
-import { runCommand } from '@/modules/terminals/services/run-command';
+import { runnerExecs } from '@/modules/clusters/services/runner-execs';
+import { runnerHub } from '@/modules/clusters/services/runner-hub';
+import { CommandEnded, runCommand } from '@/modules/terminals/services/run-command';
 import Workspace from '@/modules/workspaces/models/Workspace';
 import { useApp } from '@tests/app';
+import { eventBus } from '@pollium/readable/events/EventBus';
 import { GatewayClient } from '@pollium/readable/gateway/client';
 import { expectError, request } from '@pollium/readable/testing/request';
 import { ExecSpec, ExecTarget } from '@science/contracts/runner/domain';
@@ -185,16 +188,61 @@ describe('terminals', () => {
         expect(killed.lines).toEqual([{ text: 'Step Temp', tone: 'muted' }, { text: 'Stopped', tone: 'muted' }]);
     });
 
-    it('ends a command whose machine goes offline', async () => {
+    it('ends a command whose machine stays offline past the grace', async () => {
         const { ada, command } = await setUp();
         await runnerPlaying((spec, runner) => {
             say(runner, spec.execId, 'stdout', 'Loaded 400 snapshots\n');
             setTimeout(() => runner.close(), 0);
         });
-        const result = await runCommand(ada.labId, command);
+        const running = runCommand(ada.labId, command);
+        await vi.waitFor(async () => {
+            const [terminal] = await Terminal.findBy({ labId: ada.labId });
+            expect(terminal).toBeDefined();
+            expect(runnerHub.isConnected((await Workspace.findOneByOrFail({ id: command.workspaceId })).clusterId)).toBe(false);
+        });
+        runnerExecs.endOrphans(0);
+        const result = await running;
 
         expect(result).toMatchObject({ exitCode: null, end: 'offline', output: 'Loaded 400 snapshots\nThe machine went offline and stopped the command' });
         expect((await Terminal.findOneByOrFail({ id: result.terminalId })).state).toBe('failed');
+    });
+
+    it('keeps following a command across a reconnect and takes the exit the runner kept for it', async () => {
+        const { ada, command } = await setUp();
+        let execId = '';
+        await runnerPlaying((spec, runner) => {
+            execId = spec.execId;
+            say(runner, spec.execId, 'stdout', 'Step 1000\n');
+            setTimeout(() => runner.close(), 0);
+        });
+        const running = runCommand(ada.labId, command);
+        await vi.waitFor(() => expect(execId).not.toBe(''));
+        await vi.waitFor(async () => expect(runnerHub.isConnected((await Workspace.findOneByOrFail({ id: command.workspaceId })).clusterId)).toBe(false));
+        const back = await fakeRunner(url, CREDENTIAL, {});
+        clients.push(back);
+        back.send('exec.running', { execIds: [], ended: [{ execId, exitCode: 0, cause: 'exit' }] });
+        const result = await running;
+
+        expect(result).toMatchObject({ exitCode: 0, end: 'exit' });
+        expect((await Terminal.findOneByOrFail({ id: result.terminalId })).state).toBe('finished');
+    });
+
+    it('adopts a command the machine still runs after the api restarted, and reports its end', async () => {
+        const { ada, workspace, command } = await setUp();
+        const terminal = await Terminal.create({ labId: ada.labId, workspaceId: workspace.id, pipelineId: PIPELINE_ID, agentId: AGENT_ID, title: command.title, cwd: command.cwd, command: command.command, state: 'running', exitCode: null, isDetached: false, startedAt: new Date() }).save();
+        const gone = await Terminal.create({ labId: ada.labId, workspaceId: workspace.id, pipelineId: PIPELINE_ID, agentId: AGENT_ID, title: 'Old run', cwd: command.cwd, command: 'lmp -in old.in', state: 'running', exitCode: null, isDetached: false, startedAt: new Date() }).save();
+        const heard = new Promise<CommandEnded>((done) => eventBus.on('command.ended', done));
+        const runner = await fakeRunner(url, CREDENTIAL, {});
+        clients.push(runner);
+        runner.send('exec.running', { execIds: [terminal.id], ended: [] });
+        await vi.waitFor(() => expect(runnerExecs.isWatching(terminal.id)).toBe(true));
+        say(runner, terminal.id, 'stdout', 'Step 2000\n');
+        exit(runner, terminal.id, 0, 'exit');
+        const ended = await heard;
+
+        expect(ended).toMatchObject({ terminalId: terminal.id, exitCode: 0, end: 'exit', isDetached: true, output: expect.stringContaining('Step 2000') });
+        expect((await Terminal.findOneByOrFail({ id: terminal.id })).state).toBe('finished');
+        expect((await Terminal.findOneByOrFail({ id: gone.id })).state).toBe('failed');
     });
 
     it('fails the terminal and the call when the machine cannot start the command', async () => {

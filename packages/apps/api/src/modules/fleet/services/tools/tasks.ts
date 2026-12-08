@@ -2,10 +2,12 @@ import AgentModel from '@/modules/agents/models/Agent';
 import AgentService from '@/modules/agents/services/agents';
 import { deliver } from '@/modules/fleet/services/inbox';
 import { Tool, ToolContext, toolOf } from '@/modules/fleet/services/tools/tool';
+import { pipelineModel } from '@/modules/pipelines/services/owned';
 import PipelineTaskModel from '@/modules/tasks/models/PipelineTask';
 import TaskService from '@/modules/tasks/services/tasks';
 import { TaskState } from '@science/contracts/tasks/domain';
 import typia, { tags } from 'typia';
+import { In } from 'typeorm';
 
 type TaskNumber = number & tags.Type<'uint32'> & tags.Minimum<1>;
 
@@ -104,13 +106,22 @@ export const takeTask: Tool = toolOf<TaskArgs>({
     }
 });
 
+const clearedOf = async ({ pipeline }: ToolContext): Promise<string> => {
+    if(await PipelineTaskModel.existsBy({ pipelineId: pipeline.id, state: In(['pending', 'active']) })) return '';
+    const { stage } = await pipelineModel(pipeline.id);
+    if(stage === 'complete') return '';
+
+    return ` That closes every task on the board, so nothing is left to do in the ${stage} stage. If its work is done, call advance_stage, and if it is not, add the tasks that remain.`;
+};
+
 const close = (state: Extract<TaskState, 'done' | 'dropped'>, verb: string) => async (context: ToolContext, { task, note }: CloseArgs): Promise<string> => {
     const found = await taskOf(context.pipeline.id, task);
     if(found === null) return missingTask(task);
     await tasks.move(found.id, { state, ownerId: found.ownerId ?? context.agent.id, note });
-    await tellOrchestrator(context, `${context.agent.name} ${verb} task ${task}, "${found.title}". ${note}`);
+    const cleared = await clearedOf(context);
+    await tellOrchestrator(context, `${context.agent.name} ${verb} task ${task}, "${found.title}". ${note}${cleared}`);
 
-    return `Task ${task} is ${state}.`;
+    return `Task ${task} is ${state}.${context.agent.role === 'orchestrator' ? cleared : ''}`;
 };
 
 export const finishTask: Tool = toolOf<CloseArgs>({

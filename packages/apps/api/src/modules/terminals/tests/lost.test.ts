@@ -29,7 +29,7 @@ describe('lost terminals', () => {
         const starting = await terminalOf(ada.labId, workspace.id, RUN_PIPELINE, 0);
         const sample = await terminalOf(ada.labId, workspace.id, SAMPLE_PIPELINE, 5);
 
-        await closeLostTerminals([RUN_PIPELINE]);
+        await closeLostTerminals([RUN_PIPELINE], 0);
         const lines = await TerminalLine.find({ where: { terminalId: lost.id }, order: { seq: 'ASC' } });
 
         expect(await Terminal.findOneByOrFail({ id: lost.id })).toMatchObject({ state: 'failed', exitCode: null });

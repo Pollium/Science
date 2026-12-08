@@ -32,6 +32,9 @@ export default class Terminal extends BaseModel{
     @Column({ type: 'integer', nullable: true })
     exitCode!: number | null;
 
+    @Column({ type: 'boolean', default: false })
+    isDetached!: boolean;
+
     @Column()
     startedAt!: Date;
 }

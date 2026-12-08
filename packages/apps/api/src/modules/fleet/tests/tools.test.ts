@@ -1,5 +1,6 @@
 import { runnerUrl } from '@/modules/clusters/tests/support';
-import { commandRunner } from '@/modules/fleet/services/commands';
+import { CommandResult, StartedRun, commandRunner } from '@/modules/fleet/services/commands';
+import { commandWait } from '@/modules/fleet/services/tools/files';
 import { Asked, Call, RESOLVED_DOI, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
 import DraftService from '@/modules/papers/services/drafts';
 import PipelineService from '@/modules/pipelines/services/pipelines';
@@ -18,6 +19,11 @@ const RESULTS = '\\section{Results}\n\n\\begin{figure}[t]\n    \\includegraphics
 const INTRODUCTION = '\\section{Introduction}\n\\label{sec:introduction}\n\nClassifiers have been validated where validation is easiest.\nEach test counts atoms in a crystal without defects.\n';
 
 const created = (role: AgentRole, name: string) => ({ calls: [{ name: 'create_agent', args: { role, name, lane: 'Work', brief: 'Do your part.', start: true } }] });
+
+const TERMINAL_ID = '0193a4c2-7b1e-7c3d-9f00-4a5b6c7d8e01';
+const INLINE_MS = commandWait.inlineMs;
+
+const started = (result: CommandResult): StartedRun => ({ terminalId: TERMINAL_ID, ending: Promise.resolve(result) });
 
 const toolSaidTo = (asked: Asked[], agent: string): string => asked.filter((entry) => entry.agent === agent).at(-1)?.messages.findLast((message) => message.role === 'tool')?.content ?? '';
 
@@ -74,26 +80,48 @@ describe('tools', () => {
     });
 
     it('tells the agent why a command could not start', async () => {
-        vi.spyOn(commandRunner, 'runCommand').mockRejectedValue(RunnerErrors.Offline());
+        vi.spyOn(commandRunner, 'startCommand').mockRejectedValue(RunnerErrors.Offline());
         const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
 
         expect(toolSaidTo(asked, 'Environment')).toBe('run_command failed because the machine is offline (Runner::Offline).');
     });
 
     it('tells the agent when a command was stopped rather than exiting', async () => {
-        vi.spyOn(commandRunner, 'runCommand').mockResolvedValue({ exitCode: null, end: 'timeout', tail: 'Step 140000' });
+        vi.spyOn(commandRunner, 'startCommand').mockResolvedValue(started({ exitCode: null, end: 'timeout', tail: 'Step 140000' }));
         const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
 
         expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps was stopped at its time limit.\nStep 140000');
     });
 
     it('runs a command through the seam once it is pointed at a runner', async () => {
-        const seam = vi.spyOn(commandRunner, 'runCommand').mockResolvedValue({ exitCode: 0, end: 'exit', tail: 'lammps is already the newest version' });
+        const seam = vi.spyOn(commandRunner, 'startCommand').mockResolvedValue(started({ exitCode: 0, end: 'exit', tail: 'lammps is already the newest version' }));
         const { asked, pipeline } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
         const workspaceId = (await new PipelineService().read(ada.labId, pipeline.id)).workspaceId;
 
         expect(seam).toHaveBeenCalledWith(ada.labId, expect.objectContaining({ workspaceId, pipelineId: pipeline.id, title: INSTALL.title, command: INSTALL.command, cwd: '.', timeoutMs: 1_800_000 }));
         expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps exited with 0.\nlammps is already the newest version');
+    });
+
+    it('lets a long command run on and says the result will come as a message', async () => {
+        commandWait.inlineMs = 0;
+        const detach = vi.spyOn(commandRunner, 'detach').mockResolvedValue();
+        vi.spyOn(commandRunner, 'startCommand').mockResolvedValue({ terminalId: TERMINAL_ID, ending: new Promise(() => undefined) });
+        const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
+        commandWait.inlineMs = INLINE_MS;
+
+        expect(detach).toHaveBeenCalledWith(TERMINAL_ID);
+        expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps is still running after 0 minutes and carries on on the machine. Its exit code and last lines reach you as a message when it ends, so work on what does not need its result, or end your step and you are woken then.');
+    });
+
+    it('follows a command the agent already has running instead of starting it twice', async () => {
+        const detach = vi.spyOn(commandRunner, 'detach').mockResolvedValue();
+        vi.spyOn(commandRunner, 'runningOf').mockResolvedValue({ terminalId: TERMINAL_ID, startedAt: new Date(Date.now() - 42 * 60_000) });
+        const start = vi.spyOn(commandRunner, 'startCommand');
+        const { asked } = await run('environment', 'Environment', [{ name: 'run_command', args: INSTALL }]);
+
+        expect(start).not.toHaveBeenCalled();
+        expect(detach).toHaveBeenCalledWith(TERMINAL_ID);
+        expect(toolSaidTo(asked, 'Environment')).toBe('sudo apt-get install -y lammps is already running in this workspace, started 42 minutes ago, so it was not started again. Its exit code and last lines reach you as a message when it ends.');
     });
 
     it('keeps the paper from the researcher while prose_lint cannot run', async () => {

@@ -11,7 +11,7 @@ export const startRun = async (labId: string, pipelineId: string) => {
     if(!isFleetEnabled()) return;
     const pipeline = await PipelineModel.findOneBy({ id: pipelineId, labId });
     if(pipeline === null) return;
-    await FleetRun.create({ pipelineId, labId, state: 'starting', claimedBy: null, firstLimits: pipeline.limits, isNudged: false }).save();
+    await FleetRun.create({ pipelineId, labId, state: 'starting', claimedBy: null, firstLimits: pipeline.limits, nudges: 0, nudgedAt: null }).save();
     await startSoon(pipelineId);
 };
 

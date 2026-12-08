@@ -56,6 +56,10 @@ export class Execs{
         return { execId };
     }
 
+    runningIds(): string[]{
+        return [...this.#running.keys()];
+    }
+
     stopAll(){
         for(const execId of this.#running.keys()) void this.#stop(execId, 'killed');
     }
