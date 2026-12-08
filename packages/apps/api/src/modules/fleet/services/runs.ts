@@ -1,9 +1,14 @@
+import AgentModel from '@/modules/agents/models/Agent';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
 import FleetRun from '@/modules/fleet/models/FleetRun';
 import { isFleetEnabled } from '@/modules/fleet/services/enabled';
 import { hasUnread } from '@/modules/fleet/services/inbox';
+import { isHeldForPaper } from '@/modules/fleet/services/paper-hold';
 import { startSoon, stepSoon, wake } from '@/modules/fleet/services/schedule';
 import PipelineModel from '@/modules/pipelines/models/Pipeline';
+
+export const FAILURES_BEFORE_BLOCKED = 3;
+const RETRY_BLOCKED_MS = 900_000;
 
 export const runOf = async (pipelineId: string): Promise<FleetRun | null> => isFleetEnabled() ? FleetRun.findOneBy({ pipelineId }) : null;
 
@@ -15,10 +20,17 @@ export const startRun = async (labId: string, pipelineId: string) => {
     await startSoon(pipelineId);
 };
 
+const isFailedLongAgo = (loop: AgentLoop, now: number): boolean => loop.state === 'idle' && loop.failures >= FAILURES_BEFORE_BLOCKED && now - loop.updatedAt.getTime() >= RETRY_BLOCKED_MS;
+
 export const continueLoops = async (pipelineId: string) => {
-    const loops = await AgentLoop.findBy({ pipelineId });
-    for(const loop of loops){
+    const pipeline = await PipelineModel.findOneByOrFail({ id: pipelineId });
+    const roles = new Map((await AgentModel.findBy({ pipelineId })).map((agent) => [agent.id, agent.role]));
+    const now = Date.now();
+    for(const loop of await AgentLoop.findBy({ pipelineId })){
+        const role = roles.get(loop.agentId);
+        if(role !== undefined && isHeldForPaper(pipeline, role)) continue;
         if(loop.state === 'ready') await stepSoon(loop.agentId);
+        else if(isFailedLongAgo(loop, now)) await wake(loop.agentId);
         else if(loop.state !== 'thinking' && await hasUnread(loop.agentId)) await wake(loop.agentId);
     }
 };

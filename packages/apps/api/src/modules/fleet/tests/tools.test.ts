@@ -2,8 +2,10 @@ import AgentModel from '@/modules/agents/models/Agent';
 import AgentService from '@/modules/agents/services/agents';
 import { runnerUrl } from '@/modules/clusters/tests/support';
 import AgentLoop from '@/modules/fleet/models/AgentLoop';
+import AgentNote from '@/modules/fleet/models/AgentNote';
 import { CommandResult, StartedRun, commandRunner } from '@/modules/fleet/services/commands';
 import { releasePaperAgents } from '@/modules/fleet/services/paper-hold';
+import { continueLoops } from '@/modules/fleet/services/runs';
 import { commandWait } from '@/modules/fleet/services/tools/files';
 import { Asked, Call, RESOLVED_DOI, connectRunner, jobsRunner, machineOf, scriptedGateway, startPipeline, workspaceFiles } from '@/modules/fleet/tests/support';
 import DraftService from '@/modules/papers/services/drafts';
@@ -182,6 +184,17 @@ describe('tools', () => {
 
         expect(await drain()).toEqual([]);
         expect(asked.find((entry) => entry.agent === 'Writer')?.messages.at(-1)?.content).toContain('The runs are done and the pipeline is now in the write stage');
+    });
+
+    it('leaves a held writer with an unread message asleep, so the sweep still sees an idle fleet', async () => {
+        const { pipeline, drain } = await run('writer', 'Writer', [{ name: 'list_files', args: { folder: 'paper' } }], 'run');
+        const writer = await AgentModel.findOneByOrFail({ pipelineId: pipeline.id, name: 'Writer' });
+        await AgentNote.create({ agentId: writer.id, text: 'Draft the methods once the runs end.', isRead: false }).save();
+        await continueLoops(pipeline.id);
+
+        expect((await AgentLoop.findOneByOrFail({ agentId: writer.id })).state).toBe('idle');
+        expect(await drain()).toEqual([]);
+        expect(await AgentNote.existsBy({ agentId: writer.id, isRead: false })).toBe(true);
     });
 
     it('refuses to wait inside a command with sleep', async () => {
