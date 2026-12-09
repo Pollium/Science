@@ -7,8 +7,6 @@ until you have signed off every claim.
 
 ![The fleet working on a methods paper, with its tasks on the left](docs/screenshots/fleet.png)
 
-Every screenshot here is the running app with the sample lab that a development sign-in opens.
-
 ## How a pipeline goes
 
 You start by saying what you want to research, in your own words or with the papers attached, and the
