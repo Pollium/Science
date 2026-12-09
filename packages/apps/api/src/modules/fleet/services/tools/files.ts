@@ -28,6 +28,16 @@ const LISTED = 300;
 const MINUTE_MS = 60_000;
 const WAITING = /\bsleep\s+(?:[3-9]\d|\d{3,})|\bwatch\s|\btail\s+(?:-\w+\s+)*-[fF]\b/;
 const NO_WAITING = 'Do not wait inside a command with sleep, watch or tail -f, because the fleet pays for every step you spend waiting. Start the run with run_command and end your step, and the exit code and last lines of every run you started reach you as a message when it ends.';
+const DETACHING = /\b(?:nohup|setsid|disown)\b/;
+const BACKGROUND = /(?<![&>|<])&\s*(?:$|[;)]|done\b)/m;
+const WAITS = /\bwait\b/;
+const HEREDOC = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2\s*(?:\n|$)/g;
+const isDetaching = (command: string): boolean => {
+    const shell = command.replace(HEREDOC, '\n');
+
+    return DETACHING.test(shell) || (BACKGROUND.test(shell) && !WAITS.test(shell));
+};
+const NO_DETACHING = 'Do not start a run in the background with nohup, setsid, disown or &, because then the command returns at once and nobody can tell you when the run ends, so the fleet waits on it forever. Start each long run as its own run_command, and every independent run in one answer, and its exit code and last lines reach you as a message when it ends.';
 
 export const readFile: Tool = toolOf<PathArgs>({
     name: 'read_file',
@@ -99,6 +109,7 @@ const resting = (content: string): ToolResult => ({ content, stop: 'wait' });
 
 const runOrFollow = async ({ run, pipeline, agent, workspace }: ToolContext, { title, command, cwd, timeoutMinutes }: CommandArgs): Promise<string | ToolResult> => {
     if(WAITING.test(command)) return NO_WAITING;
+    if(isDetaching(command)) return NO_DETACHING;
     const request = { workspaceId: workspace.id, pipelineId: pipeline.id, agentId: agent.id, title, command, cwd, timeoutMs: timeoutMinutes * MINUTE_MS };
     const running = await commandRunner.runningOf(request);
     if(running !== null){

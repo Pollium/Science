@@ -205,6 +205,28 @@ describe('tools', () => {
         expect(toolSaidTo(asked, 'Experimenter')).toContain('Do not wait inside a command with sleep');
     });
 
+    it('refuses to start a run in the background, where its end would reach no one', async () => {
+        const start = vi.spyOn(commandRunner, 'startCommand');
+        const { asked } = await run('experimenter', 'Experimenter', [
+            { name: 'run_command', args: { ...INSTALL, command: 'for T in 300 500; do (setsid nohup python runs/c2.py $T > runs/c2_$T.out 2>&1 &); done' } },
+            { name: 'run_command', args: { ...INSTALL, command: 'lmp -in in.lmp > log.txt 2>&1 &' } }
+        ]);
+        const said = (asked.filter((entry) => entry.agent === 'Experimenter').at(-1)?.messages ?? []).filter((message) => message.role === 'tool').map((message) => message.content);
+
+        expect(start).not.toHaveBeenCalled();
+        expect(said.filter((content) => String(content).startsWith('Do not start a run in the background'))).toHaveLength(2);
+    });
+
+    it('lets a command wait for the jobs it starts, and write a LAMMPS input whose lines go on with &', async () => {
+        const start = vi.spyOn(commandRunner, 'startCommand');
+        await run('experimenter', 'Experimenter', [
+            { name: 'run_command', args: { ...INSTALL, command: 'for T in 300 500; do lmp -in in.$T > out.$T 2>&1 & done; wait' } },
+            { name: 'run_command', args: { ...INSTALL, command: "cat > in.pot <<'EOF'\nif \"${pot} == jw\" then &\n  \"pair_style eam/fs\"\nEOF\nlmp -in in.pot" } }
+        ]);
+
+        expect(start).toHaveBeenCalledTimes(2);
+    });
+
     it('writes the paper and refreshes the draft from a build', async () => {
         const { asked, files, pipeline } = await run('writer', 'Writer', [{ name: 'write_file', args: { path: 'paper/sections/introduction.tex', text: INTRODUCTION } }, { name: 'compile', args: {} }], 'write');
         const [draft] = await new DraftService().listOf(ada.labId, pipeline.id);
