@@ -50,6 +50,22 @@ sha256(){
     fi
 }
 
+distro(){
+    (. /etc/os-release 2>/dev/null && printf '%s' "${ID:-}") || true
+}
+
+install_docker(){
+    case "$(distro)" in
+        amzn)
+            if has dnf; then as_root dnf install -y docker
+            elif has amazon-linux-extras; then as_root amazon-linux-extras install -y docker
+            else as_root yum install -y docker
+            fi
+            ;;
+        *) curl -fsSL https://get.docker.com | as_root sh ;;
+    esac
+}
+
 node_is_recent(){
     [ -x "$1" ] && [ "$("$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -ge "$NODE_MAJOR" ]
 }
@@ -86,7 +102,7 @@ elif [ "$OS" = darwin ]; then
     fail 'install Docker Desktop or Podman, start it, and run this command again.'
 else
     say 'installing Docker'
-    curl -fsSL https://get.docker.com | as_root sh
+    install_docker
     if [ "$IS_ROOT" -eq 0 ]; then
         as_root usermod -aG docker "$USER_NAME"
         DOCKER_FRESH=1
