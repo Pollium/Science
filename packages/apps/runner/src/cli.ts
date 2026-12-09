@@ -11,11 +11,12 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const USAGE = `Usage:
-  science-runner connect --api <url> --token <one-time token> [--root <dir>]
+  science-runner connect --api <url> --token <one-time token> [--root <dir>] [--no-start]
   science-runner [run] [--root <dir>]
 
 connect trades the token from the Clusters page for this machine's credential,
-keeps it in ${configDir()} and starts the runner. run starts it again later.
+keeps it in ${configDir()} and starts the runner, unless --no-start leaves that
+to a service. run starts it again later.
 Workspaces live under --root, ~/science by default.`;
 
 const DEFAULT_ROOT = join(homedir(), 'science');
@@ -30,6 +31,7 @@ const { positionals, values } = parseArgs({
         token: { type: 'string' },
         root: { type: 'string' },
         prefix: { type: 'string' },
+        'no-start': { type: 'boolean' },
         help: { type: 'boolean' }
     }
 });
@@ -54,6 +56,7 @@ const main = async () => {
     await mkdir(root, { recursive: true });
     const machine: Machine = { root, ledger: ledgerDir(), prefix: values.prefix ?? DEFAULT_PREFIX, runtime: await detectRuntime() };
     if(command === 'connect') await connect(machine);
+    if(command === 'connect' && values['no-start'] === true) return;
     const { api, credential } = await loadCredential(configDir());
     const client = await startRunner({ ...machine, api, credential, version: manifest.version });
     report(client, () => process.exit(FAILURE_EXIT));

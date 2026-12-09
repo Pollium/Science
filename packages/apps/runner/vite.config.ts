@@ -13,6 +13,6 @@ export default defineConfig({
         target: 'node22',
         rollupOptions: { output: { banner: '#!/usr/bin/env node' } }
     },
-    ssr: { noExternal: ['@pollium/readable', '@science/contracts'] },
+    ssr: { noExternal: true },
     test: { include: ['src/**/*.test.ts'], hookTimeout: 60_000, testTimeout: 60_000 }
 });
