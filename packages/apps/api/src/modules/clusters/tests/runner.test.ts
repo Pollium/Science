@@ -62,17 +62,19 @@ describe('the runner channel', () => {
         expect(read.status).toBe('busy');
     });
 
-    it('keeps the memory and disk in use and what each of its workspaces takes', async () => {
+    it('keeps the memory, swap and disk in use and what each of its workspaces takes', async () => {
         const ada = await signIn(ctx.app, 'ada@lab.test');
         const cluster = await clusterOf(ada.labId, CREDENTIAL);
         const other = await clusterOf(ada.labId, null);
         const mine = await Workspace.create({ labId: ada.labId, pipelineId: cluster.id, clusterId: cluster.id, image: 'i', path: '/a', editorUrl: 'e', cpuLimit: 4, memoryGb: 8, tools: [] }).save();
         const theirs = await Workspace.create({ labId: ada.labId, pipelineId: other.id, clusterId: other.id, image: 'i', path: '/b', editorUrl: 'e', cpuLimit: 4, memoryGb: 8, tools: [] }).save();
         const runner = await connect();
-        await runner.request('runner.heartbeat', { load: 0.4, memoryUsedGb: 41.5, diskUsedGb: 620, workspaces: [{ workspaceId: mine.id, memoryGb: 6.2 }, { workspaceId: theirs.id, memoryGb: 7 }] });
+        await runner.request('runner.heartbeat', { load: 0.4, memoryUsedGb: 41.5, swapGb: 8, swapUsedGb: 2.5, diskUsedGb: 620, workspaces: [{ workspaceId: mine.id, memoryGb: 6.2 }, { workspaceId: theirs.id, memoryGb: 7 }] });
         const read = await statusOf(ada.headers, cluster.id);
 
         expect(read.memoryUsedGb).toBeCloseTo(41.5);
+        expect(read.swapGb).toBe(8);
+        expect(read.swapUsedGb).toBeCloseTo(2.5);
         expect(read.diskUsedGb).toBe(620);
         expect((await Workspace.findOneByOrFail({ id: mine.id })).memoryUsedGb).toBeCloseTo(6.2);
         expect((await Workspace.findOneByOrFail({ id: theirs.id })).memoryUsedGb).toBeNull();

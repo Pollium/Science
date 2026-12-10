@@ -3,7 +3,8 @@ import ConnectService from '@/modules/clusters/services/connect';
 import { CurrentLab } from '@/modules/labs/services/current-lab';
 import { AuthenticatedController } from '@pollium/readable/auth/guards';
 import { Route, Status } from '@pollium/readable/http/Controller';
-import { IdParam } from '@pollium/readable/http/params';
+import { Body, IdParam } from '@pollium/readable/http/params';
+import { RenameClusterInput } from '@science/contracts/clusters/domain';
 import { clusterRoutes } from '@science/contracts/clusters/routes';
 
 export default class ClusterController extends AuthenticatedController{
@@ -18,6 +19,11 @@ export default class ClusterController extends AuthenticatedController{
     @Route(clusterRoutes.read)
     read(@CurrentLab() labId: string, @IdParam('id') id: string){
         return this.#clusters.read(labId, id);
+    }
+
+    @Route(clusterRoutes.rename)
+    rename(@CurrentLab() labId: string, @IdParam('id') id: string, @Body() input: RenameClusterInput){
+        return this.#clusters.rename(labId, id, input);
     }
 
     @Route(clusterRoutes.remove)

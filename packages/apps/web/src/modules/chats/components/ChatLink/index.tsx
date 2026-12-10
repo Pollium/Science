@@ -1,6 +1,6 @@
-import RenameField from '@/modules/chats/components/RenameField';
 import { toastFailure } from '@/modules/chats/utils/copy';
 import ConfirmDialog from '@/shared/components/ConfirmDialog';
+import RenameField from '@/shared/components/RenameField';
 import { Dropdown } from '@heroui/react';
 import { removeData, updateData } from '@pollium/readable-react/query/data';
 import { useMutation } from '@pollium/readable-react/query/useMutation';
@@ -56,6 +56,8 @@ const ChatLink = ({ chat }: { chat: ChatSummary }) => {
             {isRenaming ? (
                 <RenameField
                     value={chat.title}
+                    label='Chat name'
+                    className='h-full min-w-0 flex-1 px-2 text-[13px]'
                     onCommit={(title) => void rename(title)}
                     onCancel={() => setRenaming(false)}
                 />

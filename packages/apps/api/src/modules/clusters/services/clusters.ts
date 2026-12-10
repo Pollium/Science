@@ -4,11 +4,12 @@ import Pipeline from '@/modules/pipelines/models/Pipeline';
 import { runnerHub } from '@/modules/clusters/services/runner-hub';
 import Workspace from '@/modules/workspaces/models/Workspace';
 import { findOrThrow } from '@pollium/readable/database/queries';
-import { Activity, ClusterStatus, Cluster as ClusterView, Workload } from '@science/contracts/clusters/domain';
+import { Activity, ClusterStatus, Cluster as ClusterView, RenameClusterInput, Workload } from '@science/contracts/clusters/domain';
 import { ClusterErrors } from '@science/contracts/clusters/errors';
 import { In } from 'typeorm';
 
 const BUSY_LOAD = 0.8;
+const MAX_NAME_CHARS = 120;
 const STALE_MS = 45_000;
 
 export const statusOf = (cluster: Cluster, now: number): ClusterStatus => {
@@ -73,6 +74,8 @@ const viewOf = (cluster: Cluster, hosted: Hosted, now: number): ClusterView => (
     runtime: cluster.runtime,
     load: cluster.load,
     memoryUsedGb: cluster.memoryUsedGb,
+    swapGb: cluster.swapGb,
+    swapUsedGb: cluster.swapUsedGb,
     diskUsedGb: cluster.diskUsedGb,
     workloads: hosted.workspaces.filter((workspace) => workspace.clusterId === cluster.id).flatMap((workspace) => workloadOf(workspace, hosted)),
     connectedAt: cluster.connectedAt.toISOString(),
@@ -94,6 +97,16 @@ export default class ClusterService{
         const workspaces = await Workspace.find({ where: { clusterId: id }, order: { createdAt: 'ASC' } });
 
         return viewOf(cluster, await hostedOf(workspaces), Date.now());
+    }
+
+    async rename(labId: string, id: string, input: RenameClusterInput): Promise<ClusterView>{
+        const name = input.name.trim();
+        if(name === '' || name.length > MAX_NAME_CHARS) throw ClusterErrors.InvalidName();
+        const cluster = await findOrThrow(Cluster, { id, labId }, ClusterErrors.NotFound);
+        cluster.name = name;
+        await cluster.save();
+
+        return this.read(labId, id);
     }
 
     async remove(labId: string, id: string): Promise<void>{

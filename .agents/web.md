@@ -203,8 +203,12 @@ A review shows what is being approved before asking. The paper is drawn from its
 the chosen candidate, a figure from its file in the workspace. The researcher signs off each claim, and the decision card
 asks one question per kind (`review/utils/decision`) and names what approving does. The ticked claims
 live only in the page (`review/utils/store`), and the decision sends the outcome and the note. Clusters
-lists the lab's machines and refreshes every 5 s, and its connect dialog asks the api for a one-time
-token with the command for each system, then polls until the machine calls in. Gateways shows each
+lists the lab's machines and refreshes every 5 s. A machine's memory names its swap when it has some,
+which the runner reads with each heartbeat. A click on a machine folds its pipelines away, a double
+click on its name renames it in place with the chat's `shared/components/RenameField`, and a right
+click opens a glass menu at the pointer whose Delete asks first and shows the api's refusal while
+workspaces remain. The connect dialog asks the api for a one-time token with the command for each
+system, then polls until the machine calls in. Gateways shows each
 gateway's status from the api's probe, adds one through a form the api tests before saving, and sets the
 model for each role. Templates sets the lab's default, and Settings switches the gates.
 

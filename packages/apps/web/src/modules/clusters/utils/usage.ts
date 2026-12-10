@@ -12,4 +12,13 @@ export const pairOf = (used: number, total: number): string => {
     return `${round(used)} / ${round(total)} ${unit}`;
 };
 
+export const usageLabel = (used: number | null, total: number): string => used === null ? amountOf(total) : pairOf(used, total);
+
+export const memoryLabel = (cluster: Cluster): string => {
+    const memory = usageLabel(cluster.memoryUsedGb, cluster.memoryGb);
+    if(cluster.swapGb === null || cluster.swapGb === 0) return memory;
+
+    return `${memory} · swap ${usageLabel(cluster.swapUsedGb, cluster.swapGb)}`;
+};
+
 export const scienceMemoryOf = (cluster: Cluster): number => cluster.workloads.reduce((sum, workload) => sum + (workload.memoryUsedGb ?? 0), 0);

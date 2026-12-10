@@ -48,6 +48,8 @@ const CLUSTER: Cluster = {
     runtime: 'Docker 27',
     load: 0.25,
     memoryUsedGb: 40,
+    swapGb: 8,
+    swapUsedGb: 0,
     diskUsedGb: 600,
     workloads: [{ workspaceId: 'w1', pipelineId: 'p1', title: 'Stacking faults near melting', kind: 'frontier', stage: 'run', status: 'running', cpuLimit: 16, memoryGb: 64, memoryUsedGb: 31, activity: null, startedAt: AT }],
     connectedAt: AT,

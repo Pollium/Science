@@ -30,8 +30,8 @@ export default class PresenceService{
     }
 
     async beat(credentialHash: string, beat: RunnerHeartbeat){
-        const { load, memoryUsedGb = null, diskUsedGb = null, workspaces = [] } = beat;
-        await Cluster.update({ credentialHash }, { load: clampedLoad(load), memoryUsedGb, diskUsedGb, lastSeenAt: new Date() });
+        const { load, memoryUsedGb = null, swapGb = null, swapUsedGb = null, diskUsedGb = null, workspaces = [] } = beat;
+        await Cluster.update({ credentialHash }, { load: clampedLoad(load), memoryUsedGb, swapGb, swapUsedGb, diskUsedGb, lastSeenAt: new Date() });
         const clusterIds = (await Cluster.findBy({ credentialHash })).map((cluster) => cluster.id);
         if(clusterIds.length === 0) return;
         const used = new Map(workspaces.map((usage) => [usage.workspaceId, usage.memoryGb]));
@@ -42,6 +42,6 @@ export default class PresenceService{
 
     async detach(clusterIds: string[]){
         if(clusterIds.length === 0) return;
-        await Cluster.update({ id: In(clusterIds) }, { isConnected: false, load: 0, memoryUsedGb: null, diskUsedGb: null });
+        await Cluster.update({ id: In(clusterIds) }, { isConnected: false, load: 0, memoryUsedGb: null, swapGb: null, swapUsedGb: null, diskUsedGb: null });
     }
 }

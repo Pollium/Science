@@ -34,6 +34,8 @@ export interface RunningExecs{
 export interface RunnerHeartbeat{
     load: number;
     memoryUsedGb?: number;
+    swapGb?: number;
+    swapUsedGb?: number;
     diskUsedGb?: number;
     workspaces?: WorkspaceUsage[];
 }

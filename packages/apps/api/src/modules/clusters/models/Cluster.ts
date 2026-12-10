@@ -41,6 +41,12 @@ export default class Cluster extends BaseModel{
     memoryUsedGb!: number | null;
 
     @Column({ type: 'real', nullable: true })
+    swapGb!: number | null;
+
+    @Column({ type: 'real', nullable: true })
+    swapUsedGb!: number | null;
+
+    @Column({ type: 'real', nullable: true })
     diskUsedGb!: number | null;
 
     @Column()

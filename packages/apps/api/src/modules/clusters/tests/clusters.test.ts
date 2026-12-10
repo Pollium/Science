@@ -46,6 +46,18 @@ describe('clusters', () => {
         expectError(await request(ctx.app, clusterRoutes.remove, { headers: grace.headers, params: { id: cluster.id } }), 404, 'Cluster::NotFound');
     });
 
+    it('renames a cluster, trimming the name and refusing an empty one', async () => {
+        const ada = await signIn(ctx.app, 'ada@lab.test');
+        const grace = await signIn(ctx.app, 'grace@lab.test');
+        const cluster = await clusterOf(ada.labId, null);
+        const renamed = await request(ctx.app, clusterRoutes.rename, { headers: ada.headers, params: { id: cluster.id }, body: { name: '  Cold room  ' } });
+
+        expect(renamed.data().name).toBe('Cold room');
+        expect((await request(ctx.app, clusterRoutes.read, { headers: ada.headers, params: { id: cluster.id } })).data().name).toBe('Cold room');
+        expectError(await request(ctx.app, clusterRoutes.rename, { headers: ada.headers, params: { id: cluster.id }, body: { name: '   ' } }), 400, 'Cluster::InvalidName');
+        expectError(await request(ctx.app, clusterRoutes.rename, { headers: grace.headers, params: { id: cluster.id }, body: { name: 'Mine now' } }), 404, 'Cluster::NotFound');
+    });
+
     it('removes a cluster that runs no workspace', async () => {
         const ada = await signIn(ctx.app, 'ada@lab.test');
         const cluster = await clusterOf(ada.labId, null);

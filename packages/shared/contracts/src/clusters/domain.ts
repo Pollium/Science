@@ -46,10 +46,16 @@ export interface Cluster extends MachineFacts{
     status: ClusterStatus;
     load: number;
     memoryUsedGb: number | null;
+    swapGb: number | null;
+    swapUsedGb: number | null;
     diskUsedGb: number | null;
     workloads: Workload[];
     connectedAt: string;
     lastSeenAt: string;
+}
+
+export interface RenameClusterInput{
+    name: string;
 }
 
 export type ConnectMethod = ClusterOs | 'docker';

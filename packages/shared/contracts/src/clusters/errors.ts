@@ -5,6 +5,7 @@ export const ClusterErrors = defineErrors({
     causes: {
         NotFound: 404,
         InUse: 409,
+        InvalidName: 400,
         TokenNotFound: 404,
         InvalidToken: 401,
         InvalidCredential: 401

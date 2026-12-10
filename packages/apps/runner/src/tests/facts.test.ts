@@ -1,6 +1,6 @@
 import { gpusOf, osVersionOf } from '@/facts';
 import { runtimeLabel } from '@/runtime';
-import { bytesOf, workspaceUsageOf } from '@/usage';
+import { bytesOf, meminfoSwapOf, swapUsageOf, workspaceUsageOf } from '@/usage';
 import { describe, expect, it } from 'vitest';
 
 describe('machine facts', () => {
@@ -39,5 +39,15 @@ describe('machine facts', () => {
         ]);
         expect(bytesOf('12kB')).toBe(12_000);
         expect(bytesOf('nonsense')).toBeNull();
+    });
+
+    it('reads the swap a machine has and uses', () => {
+        const meminfo = 'MemTotal:       16318108 kB\nSwapCached:        12044 kB\nSwapTotal:       4194300 kB\nSwapFree:        3145724 kB\n';
+
+        expect(meminfoSwapOf(meminfo)).toEqual({ swapGb: 4, swapUsedGb: 1 });
+        expect(meminfoSwapOf('SwapTotal:             0 kB\nSwapFree:              0 kB\n')).toEqual({ swapGb: 0, swapUsedGb: 0 });
+        expect(meminfoSwapOf('MemTotal:       16318108 kB\n')).toBeNull();
+        expect(swapUsageOf('total = 2048.00M  used = 1035.25M  free = 1012.75M  (encrypted)\n')).toEqual({ swapGb: 2, swapUsedGb: 1 });
+        expect(swapUsageOf('')).toBeNull();
     });
 });
