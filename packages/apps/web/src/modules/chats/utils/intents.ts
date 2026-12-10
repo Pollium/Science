@@ -38,7 +38,7 @@ export const INTENTS: ComposerIntent[] = [
 export const MODEL_COMMAND: CommandCopy = {
     label: 'Choose the model',
     description: 'Which model the lead answers with',
-    keywords: 'model modelo claude opus sonnet',
+    keywords: 'model modelo claude opus sonnet gemini',
     icon: Cpu
 };
 

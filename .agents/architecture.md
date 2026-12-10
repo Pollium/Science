@@ -52,7 +52,7 @@ gateway uses the server's `GATEWAY_KEY` and never stores it, while a key the lab
 `SecretCipher` under `ENCRYPTION_KEY` and shown only as its first 8 characters, an ellipsis and its last
 4. Adding a gateway and checking its status probe it with an empty chat request and a search with no
 query, which cost nothing. `modelFor(labId, role)` gives each role the model assigned on the Gateways
-page, or else Sonnet for the surveyor, environment, experimenter, figures and citations agents and Opus
+page, or else Gemini 4 Carbon for the surveyor, environment, experimenter, figures and citations agents and Opus
 for the rest, and the reviewer should run on a different model from the writer where one is offered.
 `llmFor(labId)` gives `converse` and `search`, and every call records its requests, tokens and spend in
 the usage ledger (`recordEntries`, or `recordUsage` for one entry), from which `/metrics` and each

@@ -22,22 +22,22 @@ interface Fleet{
 }
 
 const OPUS = 'claude-opus-5-5';
-const SONNET = 'claude-sonnet-5-5';
+const GEMINI = 'gemini-4-carbon';
 
 const MODEL_OF: Record<AgentRole, string> = {
     orchestrator: OPUS,
     lead: OPUS,
-    surveyor: SONNET,
+    surveyor: GEMINI,
     novelty: OPUS,
     methodologist: OPUS,
-    environment: SONNET,
-    experimenter: SONNET,
+    environment: GEMINI,
+    experimenter: GEMINI,
     analyst: OPUS,
-    figures: SONNET,
+    figures: GEMINI,
     writer: OPUS,
     editor: OPUS,
     reviewer: OPUS,
-    citations: SONNET
+    citations: GEMINI
 };
 
 const FLEETS: Fleet[] = [
