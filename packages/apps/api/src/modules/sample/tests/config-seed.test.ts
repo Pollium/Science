@@ -22,7 +22,7 @@ describe('the sample config', () => {
         const stored = await Gateway.findOneByOrFail({ labId });
 
         expect(gateway).toMatchObject({ id: sampleId(labId, 'gateway:pollium'), name: 'Pollium Gateway', baseUrl: 'http://gateway.test', isDefault: true, keyHint: '…-key' });
-        expect(gateway.models).toEqual(['claude-opus-5-5', 'gemini-4-carbon', 'claude-sonnet-4-5']);
+        expect(gateway.models).toEqual(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-sonnet-4-5']);
         expect(stored.encryptedKey).toBeNull();
         expect(JSON.stringify(stored)).not.toContain('test-key');
         expect(listed.body).not.toContain('test-key');
@@ -33,7 +33,7 @@ describe('the sample config', () => {
         await seedConfig(labId);
         const assigned = (await request(ctx.app, gatewayRoutes.roleModels, { as: researcherId })).data();
 
-        expect(assigned.filter((entry) => entry.model === 'gemini-4-carbon').map((entry) => entry.role)).toEqual(['surveyor', 'environment', 'experimenter', 'figures', 'citations']);
+        expect(assigned.filter((entry) => entry.model === 'claude-sonnet-5-5').map((entry) => entry.role)).toEqual(['surveyor', 'environment', 'experimenter', 'figures', 'citations']);
         expect(assigned.filter((entry) => entry.model === 'claude-opus-5-5')).toHaveLength(8);
     });
 

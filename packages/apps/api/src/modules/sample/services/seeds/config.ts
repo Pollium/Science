@@ -8,7 +8,7 @@ import { ROLES, defaultModelOf } from '@/modules/gateways/services/role-models';
 import { sampleId } from '@/modules/sample/services/sample-id';
 import { SampleSeed } from '@/modules/sample/services/seed';
 
-const POLLIUM_MODELS = ['claude-opus-5-5', 'gemini-4-carbon', 'claude-sonnet-4-5'];
+const POLLIUM_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-sonnet-4-5'];
 
 export const seedConfig: SampleSeed = async (labId) => {
     const gateway = await Gateway.create({

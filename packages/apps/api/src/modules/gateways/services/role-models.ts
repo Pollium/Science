@@ -5,16 +5,16 @@ import { RoleModel as Assignment } from '@science/contracts/gateways/domain';
 import { GatewayErrors } from '@science/contracts/gateways/errors';
 
 const OPUS = 'claude-opus-5-5';
-const GEMINI = 'gemini-4-carbon';
+const SONNET = 'claude-sonnet-5-5';
 
 export const ROLES: AgentRole[] = ['orchestrator', 'lead', 'surveyor', 'novelty', 'methodologist', 'environment', 'experimenter', 'analyst', 'figures', 'writer', 'editor', 'reviewer', 'citations'];
 
-const GEMINI_ROLES = new Set<AgentRole>(['surveyor', 'environment', 'experimenter', 'figures', 'citations']);
+const SONNET_ROLES = new Set<AgentRole>(['surveyor', 'environment', 'experimenter', 'figures', 'citations']);
 
 const offeredModels = async (labId: string): Promise<string[]> => [...new Set((await gatewaysOf(labId)).flatMap((gateway) => gateway.models))];
 
 export const defaultModelOf = (role: AgentRole, offered: string[]): string => {
-    const preferred = GEMINI_ROLES.has(role) ? GEMINI : OPUS;
+    const preferred = SONNET_ROLES.has(role) ? SONNET : OPUS;
 
     return offered.length === 0 || offered.includes(preferred) ? preferred : offered[0];
 };

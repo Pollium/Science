@@ -150,10 +150,10 @@ describe('chats', () => {
     it('sets the model the lead answers with', async () => {
         const ada = await researcher('ada@lab.test');
         const chat = await started(ada);
-        const chosen = await request(ctx.app, chatRoutes.chooseModel, { as: ada, params: { id: chat.id }, body: { model: 'gemini-4-carbon' } });
+        const chosen = await request(ctx.app, chatRoutes.chooseModel, { as: ada, params: { id: chat.id }, body: { model: 'claude-sonnet-5-5' } });
 
-        expect(chosen.data().model).toBe('gemini-4-carbon');
-        expect((await request(ctx.app, chatRoutes.read, { as: ada, params: { id: chat.id } })).data().model).toBe('gemini-4-carbon');
+        expect(chosen.data().model).toBe('claude-sonnet-5-5');
+        expect((await request(ctx.app, chatRoutes.read, { as: ada, params: { id: chat.id } })).data().model).toBe('claude-sonnet-5-5');
     });
 
     it('deletes a chat with its turns', async () => {
