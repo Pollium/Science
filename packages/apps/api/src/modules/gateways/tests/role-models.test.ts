@@ -7,7 +7,7 @@ import { expectError, request, route } from '@pollium/readable/testing/request';
 import { gatewayRoutes } from '@science/contracts/gateways/routes';
 import { describe, expect, it } from 'vitest';
 
-const POLLIUM_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-sonnet-4-5'];
+const POLLIUM_MODELS = ['claude-opus-5-5', 'gemini-4-carbon', 'claude-sonnet-4-5'];
 
 const addGateway = (labId: string, models: string[]) => Gateway.create({
     labId,
@@ -30,7 +30,7 @@ describe('role models', () => {
 
         expect(assigned).toHaveLength(13);
         expect(assigned.find((entry) => entry.role === 'writer')?.model).toBe('claude-opus-5-5');
-        expect(assigned.find((entry) => entry.role === 'surveyor')?.model).toBe('claude-sonnet-5-5');
+        expect(assigned.find((entry) => entry.role === 'surveyor')?.model).toBe('gemini-4-carbon');
     });
 
     it('falls back to a model the lab\'s gateway serves', async () => {

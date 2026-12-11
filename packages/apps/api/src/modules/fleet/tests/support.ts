@@ -156,7 +156,7 @@ export const connectRunner = (url: string, answers: Record<string, (data: unknow
 
 export const machineOf = async (labId: string): Promise<Machine> => {
     const cluster = await clusterOf(labId, CREDENTIAL);
-    const gateway = await Gateway.create({ labId, name: 'Sentinel', baseUrl: 'https://gateway.test', encryptedKey: null, keyHint: '', isDefault: true, endpoints: [CHAT_ENDPOINT, SEARCH_ENDPOINT], models: ['claude-opus-5-5', 'claude-sonnet-5-5'] }).save();
+    const gateway = await Gateway.create({ labId, name: 'Sentinel', baseUrl: 'https://gateway.test', encryptedKey: null, keyHint: '', isDefault: true, endpoints: [CHAT_ENDPOINT, SEARCH_ENDPOINT], models: ['claude-opus-5-5', 'gemini-4-carbon'] }).save();
 
     return { cluster, gateway };
 };
